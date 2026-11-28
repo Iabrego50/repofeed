@@ -40,6 +40,7 @@ const StudyPage = lazy(() => import("./pages/studies/detail/page.tsx"));
 const InsightsPage = lazy(() => import("./pages/insights/page.tsx"));
 const DeckPage = lazy(() => import("./pages/insights/deck/page.tsx"));
 const SettingsPage = lazy(() => import("./pages/settings/page.tsx"));
+const ResearchAdminPage = lazy(() => import("./pages/research-admin/page.tsx"));
 const BillingPage = lazy(() => import("./pages/billing/page.tsx"));
 const HelpPage = lazy(() => import("./pages/help/page.tsx"));
 const TermsPage = lazy(() => import("./pages/legal/terms.tsx"));
@@ -325,6 +326,7 @@ export default function App() {
                           <Route path="/studies/:studyId" element={<StudyPage />} />
                           <Route element={<ResearchersOnly fallback={FEED_PATH} />}>
                             <Route path="/insights" element={<InsightsPage />} />
+                            <Route path="/research-admin" element={<ResearchAdminPage />} />
                           </Route>
                           <Route path="/billing" element={<BillingPage />} />
                         </Route>
