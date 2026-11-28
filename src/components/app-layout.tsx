@@ -1,6 +1,6 @@
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Bookmark, Check, ChevronsUpDown, CircleHelp, Compass, Clapperboard, CreditCard, FileText, GraduationCap, Layers, LifeBuoy, LogOut, Mail, Plus, Presentation, Search, Settings, Shield, TrendingUp } from "lucide-react";
+import { BarChart3, Bookmark, Check, ChevronsUpDown, CircleHelp, Compass, Clapperboard, CreditCard, FileText, GraduationCap, Layers, LifeBuoy, LogOut, Mail, Plus, Presentation, Search, Settings, Shield, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { SUPPORT_MAILTO } from "@/lib/site.ts";
 import { api } from "@/lib/api/complete";
 import { useAuth, useUser } from "@/hooks/use-auth.ts";
@@ -42,6 +42,7 @@ const MAKE: NavItem[] = [
 
 // Members only watch; they reach workspace settings (to see people or leave) from the workspace menu.
 const MANAGE: NavItem[] = [
+  { to: "/research-admin", label: "Research admin", icon: SlidersHorizontal, editorOnly: true },
   { to: "/settings", label: "Workspace", icon: Settings, editorOnly: true },
   { to: "/billing", label: "Plan", icon: CreditCard, editorOnly: true },
 ];
