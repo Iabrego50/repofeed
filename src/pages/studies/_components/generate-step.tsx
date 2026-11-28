@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { logEntryTime } from "@/lib/generation-log.ts";
 import { AlertTriangle, CircleStop, Loader2, Play } from "lucide-react";
 import { SlopPill } from "@/components/slop/slop-shell.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -215,7 +215,8 @@ export default function GenerateStep({ studyId, study, onNext }: GenerateStepPro
           <ol ref={logRef} className="mt-3 max-h-64 space-y-1 overflow-y-auto rounded-lg bg-black/40 p-3 text-xs">
             {job.log.map((entry: any, i: number) => (
               <li key={i} style={{ color: "#94a3b8" }}>
-                [{format(new Date(entry.timestamp), "HH:mm:ss")}] {entry.message}
+                {logEntryTime(entry) ? `[${logEntryTime(entry)}] ` : ""}
+                {entry.message}
               </li>
             ))}
           </ol>
