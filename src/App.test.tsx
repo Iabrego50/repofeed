@@ -319,6 +319,23 @@ describe("App routes", () => {
     expect(document.title).toMatch(/Feed/);
   });
 
+  it("lets an invited member who never saw the story reach the feed instead of looping to /welcome", async () => {
+    signedInSession();
+    const original = mockUser.user_metadata;
+    const { story_onboarding_completed_at: _done, ...withoutStory } = original;
+    mockUser.user_metadata = withoutStory as typeof original;
+    try {
+      renderAt("/feed");
+      await waitFor(() => {
+        expect(window.location.pathname).toBe("/feed");
+        expect(document.body.textContent).toMatch(/Acme Research/);
+      });
+      expect(document.body.textContent).not.toMatch(/Nobody reads the report/i);
+    } finally {
+      mockUser.user_metadata = original;
+    }
+  });
+
   it("sends a signed-in visitor from /signin to /feed", async () => {
     signedInSession();
     renderAt("/signin");

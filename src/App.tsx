@@ -203,6 +203,7 @@ function Gate() {
 function StoryOnboardingGate() {
   const { user, loading } = useAuth();
   const { loading: viewerLoading } = useNativeViewer();
+  const { workspaces, loading: workspacesLoading } = useWorkspace();
   const location = useLocation();
 
   if (loading || (isNativePlatform() && viewerLoading)) return <FullScreenLoader />;
@@ -213,6 +214,11 @@ function StoryOnboardingGate() {
     location.pathname !== "/welcome" &&
     location.pathname !== "/join"
   ) {
+    // Someone who was invited (or used a join code) already belongs to a
+    // workspace and never sees the researcher story. Sending them to /welcome
+    // would bounce straight back here, forever.
+    if (workspacesLoading || workspaces === undefined) return <FullScreenLoader />;
+    if (workspaces.length > 0) return <Outlet />;
     return <Navigate to="/welcome" replace />;
   }
   return <Outlet />;

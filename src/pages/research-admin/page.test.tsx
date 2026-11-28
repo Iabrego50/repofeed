@@ -22,6 +22,7 @@ const apiMock = vi.hoisted(() => ({
   search: vi.fn(),
   listMembers: vi.fn(),
   setMemberRole: vi.fn(),
+  createInvite: vi.fn(),
 }));
 
 vi.mock("@/lib/api/complete", () => ({
@@ -33,7 +34,11 @@ vi.mock("@/lib/api/complete", () => ({
       archive: apiMock.archive,
     },
     feed: { search: apiMock.search },
-    workspaces: { listMembers: apiMock.listMembers, setMemberRole: apiMock.setMemberRole },
+    workspaces: {
+      listMembers: apiMock.listMembers,
+      setMemberRole: apiMock.setMemberRole,
+      createInvite: apiMock.createInvite,
+    },
   },
 }));
 
@@ -74,6 +79,23 @@ describe("ResearchAdminPage", () => {
     apiMock.archive.mockResolvedValue(undefined);
     apiMock.setMemberRole.mockResolvedValue(undefined);
     apiMock.search.mockResolvedValue([]);
+    apiMock.createInvite.mockResolvedValue({ token: "tok123" });
+  });
+
+  it("creates a viewer-only feed link that lands stakeholders on the channels", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Create feed link" }));
+
+    const field = await screen.findByLabelText("Feed link");
+    expect((field as HTMLInputElement).value).toMatch(/\/invite\/tok123\?to=channels$/);
+    // Always a viewer invite: a feed link must never hand out editor access.
+    expect(apiMock.createInvite.mock.calls[0][0]).toEqual({
+      workspaceId: "ws1",
+      role: "member",
+      expiresInDays: 30,
+      maxUses: 500,
+    });
   });
 
   it("blocks members who are not editors and loads nothing", () => {
