@@ -277,10 +277,14 @@ export default function ReviewStep({ studyId, study }: ReviewStepProps) {
             type="button"
             className="slop-btn slop-btn-primary slop-btn-lg"
             onClick={() => publishMutation.mutate()}
-            disabled={busy || enabled.length === 0}
+            disabled={busy || publishMutation.isPending || enabled.length === 0}
           >
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            {isPublished ? "Update" : "Pick a channel"}
+            {busy || publishMutation.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Send className="size-4" />
+            )}
+            {isPublished ? "Update" : "Publish"}
           </button>
         </div>
       </div>

@@ -88,16 +88,11 @@ export default function SourcesStep({ studyId, study, sources, onNext }: Sources
     [processFile],
   );
 
-  const accept = Object.fromEntries(
-    ACCEPTED_EXTENSIONS.map((ext) => [`.${ext}`, []]),
-  );
-
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     noClick: true,
     multiple: true,
     disabled: uploading,
-    accept,
   });
 
   const savePaste = async () => {
@@ -240,7 +235,7 @@ export default function SourcesStep({ studyId, study, sources, onNext }: Sources
                   </button>
                 </div>
                 <span className="font-mono text-[13px]" style={{ color: "#94a3b8" }}>
-                  {ACCEPTED_EXTENSIONS.join(" · ")}
+                  {ACCEPTED_EXTENSIONS.join(" · ")} · and most other text files
                 </span>
               </>
             )}
