@@ -26,6 +26,8 @@ vi.mock("@/lib/api/complete", () => ({
       peekInvite: vi.fn(async () => ({ status: "ok", workspaceName: "Acme Research", role: "member" })),
     },
     billing: { actions: { acceptInvite: vi.fn(async () => "ws1") } },
+    // Only the Auto channel has anything published.
+    feed: { list: vi.fn(async ({ division }: { division: string }) => (division === "auto" ? [{}] : [])) },
   },
 }));
 
@@ -33,6 +35,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import InvitePage from "./page";
 import { prefersChannelHome, setChannelHomePreference } from "@/lib/native-access.ts";
+import { VIEWER_ONBOARDING_DONE_KEY } from "@/lib/story-onboarding.ts";
 
 function Where() {
   const loc = useLocation();
@@ -58,8 +61,12 @@ describe("InvitePage", () => {
     bag.user = { id: "u1" };
     bag.joinedRole = "member";
     setChannelHomePreference(false);
+    localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
   });
-  afterEach(() => setChannelHomePreference(false));
+  afterEach(() => {
+    setChannelHomePreference(false);
+    localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
+  });
 
   it("sends an ordinary invite to the feed", async () => {
     const user = userEvent.setup();
@@ -69,21 +76,29 @@ describe("InvitePage", () => {
     expect(prefersChannelHome()).toBe(false);
   });
 
-  it("sends a feed link to the channels and remembers that for viewers", async () => {
+  it("plays the stakeholder story after a feed link, then opens the feed and keeps viewers there", async () => {
     const user = userEvent.setup();
     renderAt("/invite/tok123?to=channels");
     expect(await screen.findByRole("heading", { name: "Watch the research feed" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /open the channels/i }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
+
+    expect(await screen.findByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Start watching" }));
+
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/auto"));
     expect(prefersChannelHome()).toBe(true);
   });
 
-  it("does not change an editor's home when they try their own feed link", async () => {
+  it("previews the same story and feed for a researcher trying their own link, without changing their home", async () => {
     bag.joinedRole = "owner";
     const user = userEvent.setup();
     renderAt("/invite/tok123?to=channels");
     await user.click(await screen.findByRole("button", { name: /open the channels/i }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
+    expect(await screen.findByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Skip" }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/auto"));
     expect(prefersChannelHome()).toBe(false);
   });
 

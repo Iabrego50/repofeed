@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Copy, Link2, Loader2, Search } from "lucide-react";
+import { ArrowRight, Copy, Eye, Link2, Loader2, Search } from "lucide-react";
 import { api } from "@/lib/api/complete";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -111,6 +111,17 @@ function ShareFeed({ workspaceId }: { workspaceId: string }) {
         </p>
         <p className="mt-2 font-mono text-2xl font-bold tracking-[0.2em]" aria-label="Join code">
           {joinCode ?? "········"}
+        </p>
+        {joinCode ? (
+          <Button asChild variant="outline" className="mt-3 h-11">
+            <Link to={`/join?code=${joinCode}`}>
+              <Eye className="size-4" /> Preview as a stakeholder
+            </Link>
+          </Button>
+        ) : null}
+        <p className="mt-2 text-xs text-muted-foreground">
+          The preview plays their intro and opens the feed with no researcher menus. Use the account menu to come
+          back.
         </p>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">

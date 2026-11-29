@@ -89,6 +89,11 @@ describe("ResearchAdminPage", () => {
     renderPage();
     expect(await screen.findByText("AB12CD34")).toBeInTheDocument();
     expect(screen.getByText(/\/join$/)).toBeInTheDocument();
+    // The researcher can see exactly what a stakeholder gets.
+    expect(screen.getByRole("link", { name: /Preview as a stakeholder/i })).toHaveAttribute(
+      "href",
+      "/join?code=AB12CD34",
+    );
   });
 
   it("creates a viewer-only feed link that lands stakeholders on the channels", async () => {
