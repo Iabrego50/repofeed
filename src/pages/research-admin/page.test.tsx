@@ -23,6 +23,7 @@ const apiMock = vi.hoisted(() => ({
   listMembers: vi.fn(),
   setMemberRole: vi.fn(),
   createInvite: vi.fn(),
+  getJoinCode: vi.fn(),
 }));
 
 vi.mock("@/lib/api/complete", () => ({
@@ -38,6 +39,7 @@ vi.mock("@/lib/api/complete", () => ({
       listMembers: apiMock.listMembers,
       setMemberRole: apiMock.setMemberRole,
       createInvite: apiMock.createInvite,
+      getJoinCode: apiMock.getJoinCode,
     },
   },
 }));
@@ -80,6 +82,13 @@ describe("ResearchAdminPage", () => {
     apiMock.setMemberRole.mockResolvedValue(undefined);
     apiMock.search.mockResolvedValue([]);
     apiMock.createInvite.mockResolvedValue({ token: "tok123" });
+    apiMock.getJoinCode.mockResolvedValue("AB12CD34");
+  });
+
+  it("shows the join address and code stakeholders can type instead of a link", async () => {
+    renderPage();
+    expect(await screen.findByText("AB12CD34")).toBeInTheDocument();
+    expect(screen.getByText(/\/join$/)).toBeInTheDocument();
   });
 
   it("creates a viewer-only feed link that lands stakeholders on the channels", async () => {

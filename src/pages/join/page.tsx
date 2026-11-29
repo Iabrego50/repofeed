@@ -1,30 +1,85 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api/complete";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
-import { appHomePath } from "@/lib/native-access.ts";
+import { appHomePath, setChannelHomePreference } from "@/lib/native-access.ts";
+import { useAuth } from "@/lib/auth";
+import { signInPath } from "@/app-paths.ts";
+import { DIVISION_HOME_PATH } from "@/lib/divisions.ts";
+import { hasCompletedViewerOnboarding } from "@/lib/story-onboarding.ts";
+import ViewerOnboarding from "@/components/viewer-onboarding/viewer-onboarding.tsx";
 import { isNativePlatform } from "@/lib/native";
 import SlopShell, { SlopBrand, SlopPill } from "@/components/slop/slop-shell.tsx";
 import Logo from "@/components/logo.tsx";
 import { Spinner } from "@/components/ui/spinner.tsx";
 import { cn } from "@/lib/utils.ts";
 
+const cleanCode = (raw: string | null | undefined) =>
+  (raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+
 /**
  * Redeem a short team join code.
  * On native: after the product story, before division home.
- * Web uses a lighter SlopShell restyle.
+ *
+ * On the web this is the public front door for people who are not researchers:
+ * open /join, type the code, sign in once, watch a short viewer story, and land
+ * on the channels. The page works signed out; the code travels through sign-in
+ * as ?code= and is redeemed automatically on the way back.
  */
 export default function JoinPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const switching = params.get("switch") === "1";
-  const { refresh, setCurrent, workspaces, loading: workspacesLoading } = useWorkspace();
+  const codeFromLink = cleanCode(params.get("code"));
+  const { user, isLoading: authLoading } = useAuth();
+  const { refresh, setCurrent, workspaces, loading: workspaceQueryLoading } = useWorkspace();
   const { nativeViewerMode, loading: adminLoading } = useNativeViewer();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(codeFromLink);
   const [busy, setBusy] = useState(false);
+  const [showStory, setShowStory] = useState(false);
+  const autoRedeemed = useRef(false);
+  // Signed out there are no workspaces to wait for.
+  const workspacesLoading = authLoading || (Boolean(user) && workspaceQueryLoading);
+
+  const redeem = useCallback(
+    async (raw: string) => {
+      setBusy(true);
+      try {
+        const workspaceId = await api.workspaces.redeemJoinCode({ code: raw });
+        const list = await refresh();
+        const joined = list.find((w) => w._id === workspaceId || w.id === workspaceId);
+        if (joined) setCurrent(joined);
+        toast.success("Connected to the research channel");
+        if (isNativePlatform()) {
+          navigate(appHomePath(), { replace: true });
+          return;
+        }
+        // Editors typing their own code keep the full app; everyone else gets channels only.
+        if (joined && joined.role !== "member") {
+          navigate(appHomePath(), { replace: true });
+          return;
+        }
+        setChannelHomePreference(true);
+        if (hasCompletedViewerOnboarding()) navigate(DIVISION_HOME_PATH, { replace: true });
+        else setShowStory(true);
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : "Couldn’t join that team");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [navigate, refresh, setCurrent],
+  );
+
+  // Back from sign-in with the code in the address: finish the join without asking again.
+  useEffect(() => {
+    if (autoRedeemed.current || !user || workspacesLoading || codeFromLink.length < 6) return;
+    autoRedeemed.current = true;
+    void redeem(codeFromLink);
+  }, [user, workspacesLoading, codeFromLink, redeem]);
 
   const hasTeam = (workspaces?.length ?? 0) > 0;
   const nativeShell = isNativePlatform() || nativeViewerMode;
@@ -49,19 +104,16 @@ export default function JoinPage() {
       toast.error("Enter the short code from your researcher");
       return;
     }
-    setBusy(true);
-    try {
-      const workspaceId = await api.workspaces.redeemJoinCode({ code: trimmed });
-      const list = await refresh();
-      const joined = list.find((w) => w._id === workspaceId || w.id === workspaceId);
-      if (joined) setCurrent(joined);
-      toast.success("Connected to the research channel");
-      navigate(appHomePath(), { replace: true });
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Couldn’t join that team");
-    } finally {
-      setBusy(false);
+    if (!user) {
+      // Membership needs an account, so sign in once and come straight back with the code.
+      navigate(signInPath(`/join?code=${trimmed}`));
+      return;
     }
+    await redeem(trimmed);
+  }
+
+  if (showStory) {
+    return <ViewerOnboarding joined onDone={() => navigate(DIVISION_HOME_PATH, { replace: true })} />;
   }
 
   if (nativeShell) {
@@ -128,7 +180,9 @@ export default function JoinPage() {
             )}
           </h1>
           <p className="slop-lead m-0 max-w-[44ch]">
-            Ask your researcher for the code from Workspace settings. You’ll land straight in their feed.
+            {user
+              ? "Ask your researcher for the code from Workspace settings. You’ll land straight in their feed."
+              : "Type the code your research team gave you. You’ll sign in once on the next step, then go straight to their feed."}
           </p>
           <JoinForm
             code={code}

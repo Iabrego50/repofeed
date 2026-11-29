@@ -49,6 +49,10 @@ const feedShareUrl = (token: string) => `${SHAREABLE_ORIGIN}/invite/${token}?to=
  */
 function ShareFeed({ workspaceId }: { workspaceId: string }) {
   const [url, setUrl] = useState<string | null>(null);
+  const { data: joinCode } = useQuery({
+    queryKey: ["workspaces", "joinCode", workspaceId],
+    queryFn: () => api.workspaces.getJoinCode({ workspaceId }),
+  });
   const createMutation = useMutation({
     mutationFn: () =>
       api.workspaces.createInvite({ workspaceId, role: "member", expiresInDays: 30, maxUses: 500 }),
@@ -98,12 +102,23 @@ function ShareFeed({ workspaceId }: { workspaceId: string }) {
           Create feed link
         </Button>
       )}
+      <div className="mt-5 rounded-2xl border border-border p-4">
+        <p className="text-sm font-semibold">Or give them a code</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          They go to{" "}
+          <span className="font-mono text-foreground">{SHAREABLE_ORIGIN.replace(/^https?:\/\//, "")}/join</span>, type
+          the code, sign in once, watch a short intro and land on the channels.
+        </p>
+        <p className="mt-2 font-mono text-2xl font-bold tracking-[0.2em]" aria-label="Join code">
+          {joinCode ?? "········"}
+        </p>
+      </div>
       <p className="mt-3 text-xs text-muted-foreground">
         To turn a link off, revoke it under{" "}
         <Link className="underline" to="/settings">
           Invites
         </Link>
-        . To remove one person, use People below.
+        . To retire the code, regenerate it in Settings. To remove one person, use People below.
       </p>
     </section>
   );

@@ -10,8 +10,30 @@ function rpcErrorMessage(error: { message?: string } | null): string {
   return raw;
 }
 
+/**
+ * Membership points at the user's profile row. Straight after a first sign-in
+ * that row may not have been written yet, and the join would fail on it.
+ */
+async function ensureProfileRow(): Promise<void> {
+  try {
+    const { data } = await supabase.auth.getUser();
+    const user = data?.user;
+    if (!user) return;
+    const name = typeof user.user_metadata?.name === "string" ? user.user_metadata.name : null;
+    await supabase
+      .from("users")
+      .upsert(
+        { id: user.id, token_identifier: user.id, email: user.email ?? null, name },
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+  } catch {
+    // The join call below reports any real problem.
+  }
+}
+
 /** Redeem a short team code; returns the workspace id. Adds the user as `member`. */
 export async function redeemJoinCode(args: { code: string }): Promise<string> {
+  await ensureProfileRow();
   const { data, error } = await supabase.rpc("redeem_join_code", {
     p_code: args.code.trim(),
   });
