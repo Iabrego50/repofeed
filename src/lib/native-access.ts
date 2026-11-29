@@ -18,7 +18,30 @@ export function isNativeAdminAccess(isAdmin: boolean | null | undefined): boolea
   return isNativePlatform() && isAdmin === true;
 }
 
-/** Home path after sign-in: division channels on native, Feed on web. */
+/** Set for people who joined through a "share the feed" link: channels are their home. */
+export const CHANNEL_HOME_KEY = "repofeed_channel_home";
+
+export function prefersChannelHome(): boolean {
+  try {
+    return localStorage.getItem(CHANNEL_HOME_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setChannelHomePreference(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(CHANNEL_HOME_KEY, "1");
+    else localStorage.removeItem(CHANNEL_HOME_KEY);
+  } catch {
+    // Private mode or storage disabled: they simply land on the feed next time.
+  }
+}
+
+/**
+ * Home path after sign-in: division channels on native, Feed on web. Web viewers
+ * who came in through a "share the feed" link also get the channels.
+ */
 export function appHomePath(): string {
-  return isNativePlatform() ? DIVISION_HOME_PATH : FEED_PATH;
+  return isNativePlatform() || prefersChannelHome() ? DIVISION_HOME_PATH : FEED_PATH;
 }

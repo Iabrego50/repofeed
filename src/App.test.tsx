@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { APP_PATHS, PROTECTED_APP_PATHS, PUBLIC_APP_PATHS } from "./app-paths";
 
-const { sessionBag, mockUser, bag, emptyInsightSummary } = vi.hoisted(() => {
+const { sessionBag, mockUser, bag, emptyInsightSummary, workspaceRow } = vi.hoisted(() => {
   const mockUser = {
     id: "user-1",
     email: "tester@example.com",
@@ -24,7 +24,7 @@ const { sessionBag, mockUser, bag, emptyInsightSummary } = vi.hoisted(() => {
 
   const workspaceRow = {
     workspace_id: "ws1",
-    role: "owner" as const,
+    role: "owner" as "owner" | "member",
     workspaces: {
       id: "ws1",
       name: "Acme Research",
@@ -136,7 +136,7 @@ const { sessionBag, mockUser, bag, emptyInsightSummary } = vi.hoisted(() => {
     rows: [],
   };
 
-  return { sessionBag, mockUser, bag: { client }, emptyInsightSummary };
+  return { sessionBag, mockUser, bag: { client }, emptyInsightSummary, workspaceRow };
 });
 
 vi.mock("@/lib/supabase", () => ({
@@ -317,6 +317,46 @@ describe("App routes", () => {
     });
     expect(document.body.textContent).not.toMatch(/Nobody reads the report/i);
     expect(document.title).toMatch(/Feed/);
+  });
+
+  it("lets an invited member who never saw the story reach the feed instead of looping to /welcome", async () => {
+    signedInSession();
+    const original = mockUser.user_metadata;
+    const { story_onboarding_completed_at: _done, ...withoutStory } = original;
+    mockUser.user_metadata = withoutStory as typeof original;
+    try {
+      renderAt("/feed");
+      await waitFor(() => {
+        expect(window.location.pathname).toBe("/feed");
+        expect(document.body.textContent).toMatch(/Acme Research/);
+      });
+      expect(document.body.textContent).not.toMatch(/Nobody reads the report/i);
+    } finally {
+      mockUser.user_metadata = original;
+    }
+  });
+
+  it("keeps a stakeholder who joined by code on the channels, away from the researcher app", async () => {
+    signedInSession();
+    workspaceRow.role = "member";
+    localStorage.setItem("repofeed_channel_home", "1");
+    try {
+      for (const path of ["/feed", "/studies", "/research-admin", "/settings"]) {
+        renderAt(path);
+        await waitFor(() => expect(window.location.pathname).toBe("/home"));
+        cleanup();
+      }
+    } finally {
+      workspaceRow.role = "owner";
+    }
+  });
+
+  it("leaves a researcher in the full app even if this browser was once used as a viewer", async () => {
+    signedInSession();
+    localStorage.setItem("repofeed_channel_home", "1");
+    renderAt("/studies");
+    await waitFor(() => expect(document.body.textContent).toMatch(/Acme Research/));
+    expect(window.location.pathname).toBe("/studies");
   });
 
   it("sends a signed-in visitor from /signin to /feed", async () => {

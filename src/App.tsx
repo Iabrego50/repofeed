@@ -14,7 +14,7 @@ import DocumentMeta from "./components/document-meta.tsx";
 import Logo from "./components/logo.tsx";
 import { Spinner } from "./components/ui/spinner.tsx";
 import { EXPLORE_PATH, FEED_PATH, signInPath } from "./app-paths.ts";
-import { appHomePath } from "./lib/native-access.ts";
+import { appHomePath, prefersChannelHome } from "./lib/native-access.ts";
 import { DIVISION_HOME_PATH } from "./lib/divisions.ts";
 import { resolveReturnTo } from "./pages/auth/return-to.ts";
 import { isNativePlatform } from "@/lib/native";
@@ -114,6 +114,19 @@ function RequireWorkspace() {
   return <Outlet />;
 }
 
+/**
+ * Web viewers who came in with a join code or a "share the feed" link get the
+ * channels and nothing else: every route inside the app shell sends them back.
+ * Editors and owners are never affected, whatever is stored in their browser.
+ */
+function ChannelViewersOnly() {
+  const { isEditor, loading, current } = useWorkspace();
+  if (isNativePlatform() || !prefersChannelHome()) return <Outlet />;
+  if (loading || !current) return <FullScreenLoader />;
+  if (!isEditor) return <Navigate to={DIVISION_HOME_PATH} replace />;
+  return <Outlet />;
+}
+
 /** Deck/editor routes: blocked for everyone on native; web members stay on feed. */
 function EditorsOnly() {
   const { isEditor, loading, current } = useWorkspace();
@@ -203,6 +216,7 @@ function Gate() {
 function StoryOnboardingGate() {
   const { user, loading } = useAuth();
   const { loading: viewerLoading } = useNativeViewer();
+  const { workspaces, loading: workspacesLoading } = useWorkspace();
   const location = useLocation();
 
   if (loading || (isNativePlatform() && viewerLoading)) return <FullScreenLoader />;
@@ -213,6 +227,11 @@ function StoryOnboardingGate() {
     location.pathname !== "/welcome" &&
     location.pathname !== "/join"
   ) {
+    // Someone who was invited (or used a join code) already belongs to a
+    // workspace and never sees the researcher story. Sending them to /welcome
+    // would bounce straight back here, forever.
+    if (workspacesLoading || workspaces === undefined) return <FullScreenLoader />;
+    if (workspaces.length > 0) return <Outlet />;
     return <Navigate to="/welcome" replace />;
   }
   return <Outlet />;
@@ -286,9 +305,10 @@ export default function App() {
                   </WelcomeGate>
                 }
               />
+              {/* Public: non-researchers open /join, type a code, then sign in once. */}
+              <Route path="/join" element={<div className="h-dvh overflow-y-auto"><JoinPage /></div>} />
               <Route element={<Gate />}>
                 <Route element={<StoryOnboardingGate />}>
-                  <Route path="/join" element={<div className="h-dvh overflow-y-auto"><JoinPage /></div>} />
                   <Route element={<RequireWorkspace />}>
                     <Route element={<EditorsOnly />}>
                       <Route path="/insights/deck" element={<DeckPage />} />
@@ -314,6 +334,7 @@ export default function App() {
                         </div>
                       }
                     />
+                    <Route element={<ChannelViewersOnly />}>
                     <Route element={<AppLayout />}>
                       <Route element={<ShellOutlet />}>
                         <Route path="/feed" element={<FeedRoute />} />
@@ -331,6 +352,7 @@ export default function App() {
                           <Route path="/billing" element={<BillingPage />} />
                         </Route>
                       </Route>
+                    </Route>
                     </Route>
                   </Route>
                 </Route>

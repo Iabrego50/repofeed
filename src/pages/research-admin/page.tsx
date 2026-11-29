@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Loader2, Search } from "lucide-react";
+import { ArrowRight, Copy, Link2, Loader2, Search } from "lucide-react";
 import { api } from "@/lib/api/complete";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -12,6 +12,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select.
 import PageHeader from "@/components/page-header.tsx";
 import UserAvatar from "@/components/user-avatar.tsx";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
+import { SHAREABLE_ORIGIN } from "@/lib/site.ts";
 import {
   DIVISION_LABELS,
   DIVISION_SLUGS,
@@ -37,6 +38,91 @@ const STATUS_LABEL: Record<StudyStatus, string> = {
 const ROLES: Role[] = ["owner", "editor", "member"];
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+
+/** The link a stakeholder opens to get the channels and the feed, and nothing else. */
+const feedShareUrl = (token: string) => `${SHAREABLE_ORIGIN}/invite/${token}?to=channels`;
+
+/**
+ * Share the feed with stakeholders. The link adds them as viewers, so access is
+ * controlled by the same membership rules as everything else: they sign in once,
+ * land on the channel list, and can be removed under People.
+ */
+function ShareFeed({ workspaceId }: { workspaceId: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const { data: joinCode } = useQuery({
+    queryKey: ["workspaces", "joinCode", workspaceId],
+    queryFn: () => api.workspaces.getJoinCode({ workspaceId }),
+  });
+  const createMutation = useMutation({
+    mutationFn: () =>
+      api.workspaces.createInvite({ workspaceId, role: "member", expiresInDays: 30, maxUses: 500 }),
+    onSuccess: (invite: { token: string }) => setUrl(feedShareUrl(invite.token)),
+    onError: (err: unknown) => toast.error(message(err, "Couldn't create the link")),
+  });
+  const copy = async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Couldn't copy. Select the link and copy it manually.");
+    }
+  };
+
+  return (
+    <section className={CARD} aria-labelledby="ra-share-title">
+      <p className={EYEBROW}>Stakeholders</p>
+      <h2 id="ra-share-title" className="mt-2 text-xl font-bold tracking-tight">
+        Share the feed
+      </h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        Send one link. Stakeholders sign in once and get only the channels and the feed: they can switch
+        channels, watch, like and comment, and can&apos;t see studies, uploads or settings. The link works for 30
+        days and up to 500 people.
+      </p>
+      {url ? (
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="ra-share-link">Feed link</Label>
+            <Input
+              id="ra-share-link"
+              readOnly
+              value={url}
+              className="mt-1 h-11 text-xs"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </div>
+          <Button className="h-11" onClick={() => void copy()}>
+            <Copy className="size-4" /> Copy link
+          </Button>
+        </div>
+      ) : (
+        <Button className="mt-4 h-11" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
+          {createMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+          Create feed link
+        </Button>
+      )}
+      <div className="mt-5 rounded-2xl border border-border p-4">
+        <p className="text-sm font-semibold">Or give them a code</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          They go to{" "}
+          <span className="font-mono text-foreground">{SHAREABLE_ORIGIN.replace(/^https?:\/\//, "")}/join</span>, type
+          the code, sign in once, watch a short intro and land on the channels.
+        </p>
+        <p className="mt-2 font-mono text-2xl font-bold tracking-[0.2em]" aria-label="Join code">
+          {joinCode ?? "········"}
+        </p>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        To turn a link off, revoke it under{" "}
+        <Link className="underline" to="/settings">
+          Invites
+        </Link>
+        . To retire the code, regenerate it in Settings. To remove one person, use People below.
+      </p>
+    </section>
+  );
+}
 
 /** Headline counts, straight from the studies list. */
 function Overview({ studies, memberCount }: { studies: Study[] | undefined; memberCount: number | undefined }) {
@@ -457,6 +543,7 @@ export default function ResearchAdminPage() {
         }
       />
       <Overview studies={studies} memberCount={members?.length} />
+      <ShareFeed workspaceId={workspaceId} />
       <InsightSearch workspaceId={workspaceId} studies={studies} />
       <Studies studies={studies} />
       <Channels studies={studies} />

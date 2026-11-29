@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { signInPath } from "@/app-paths.ts";
-import { appHomePath } from "@/lib/native-access.ts";
+import { appHomePath, setChannelHomePreference } from "@/lib/native-access.ts";
+import { DIVISION_HOME_PATH } from "@/lib/divisions.ts";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
 import { toast } from "sonner";
@@ -16,6 +17,8 @@ export default function InvitePage() {
   const { token: routeToken } = useParams();
   const [searchParams] = useSearchParams();
   const token = routeToken || searchParams.get("token");
+  // "Share the feed" links: the viewer gets the channels and the feed, nothing else.
+  const toChannels = searchParams.get("to") === "channels";
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
   const { refresh, setCurrent } = useWorkspace();
@@ -35,6 +38,12 @@ export default function InvitePage() {
       const list = await refresh();
       const joined = list.find((w) => w.id === workspaceId || w._id === workspaceId);
       if (joined) setCurrent(joined);
+      if (toChannels) {
+        // Remember it only for viewers, so an editor testing the link keeps the full app as home.
+        if (joined?.role === "member") setChannelHomePreference(true);
+        navigate(DIVISION_HOME_PATH);
+        return;
+      }
       navigate(appHomePath());
     },
     onError: (err: any) => {
@@ -51,8 +60,8 @@ export default function InvitePage() {
 
   useEffect(() => {
     if (!token || isLoading || user) return;
-    navigate(signInPath(`/invite/${token}`), { replace: true });
-  }, [isLoading, user, token, navigate]);
+    navigate(signInPath(`/invite/${token}${toChannels ? "?to=channels" : ""}`), { replace: true });
+  }, [isLoading, user, token, toChannels, navigate]);
 
   const handleAccept = async () => {
     if (accepting) return;
@@ -111,9 +120,11 @@ export default function InvitePage() {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <Logo className="mx-auto mb-4 size-12" />
-          <h1 className="text-3xl font-bold">You're Invited!</h1>
+          <h1 className="text-3xl font-bold">{toChannels ? "Watch the research feed" : "You're Invited!"}</h1>
           <p className="mt-2 text-muted-foreground">
-            Join the {invite.workspaceName} workspace
+            {toChannels
+              ? `${invite.workspaceName} shared its research channels with you`
+              : `Join the ${invite.workspaceName} workspace`}
           </p>
         </div>
 
@@ -135,7 +146,7 @@ export default function InvitePage() {
               ) : (
                 <>
                   <Users className="size-4" />
-                  Accept Invite
+                  {toChannels ? "Open the channels" : "Accept Invite"}
                 </>
               )}
             </Button>

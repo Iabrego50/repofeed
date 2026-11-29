@@ -5,11 +5,27 @@ vi.mock("@/lib/native", () => ({
 }));
 
 import { isNativePlatform } from "@/lib/native";
-import { appHomePath, isNativeAdminAccess, isNativeViewerMode } from "./native-access";
+import {
+  appHomePath,
+  isNativeAdminAccess,
+  isNativeViewerMode,
+  prefersChannelHome,
+  setChannelHomePreference,
+} from "./native-access";
 
 describe("native-access", () => {
   afterEach(() => {
     vi.mocked(isNativePlatform).mockReturnValue(false);
+    setChannelHomePreference(false);
+  });
+
+  it("sends web viewers who joined through a feed link to the channels", () => {
+    expect(prefersChannelHome()).toBe(false);
+    setChannelHomePreference(true);
+    expect(prefersChannelHome()).toBe(true);
+    expect(appHomePath()).toBe("/home");
+    setChannelHomePreference(false);
+    expect(appHomePath()).toBe("/feed");
   });
 
   it("never applies viewer-only on web", () => {

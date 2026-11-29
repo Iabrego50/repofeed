@@ -1,0 +1,99 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const bag = vi.hoisted(() => ({
+  user: { id: "u1" } as { id: string } | null,
+  joinedRole: "member",
+}));
+
+vi.mock("@/lib/auth", () => ({
+  useAuth: () => ({ user: bag.user, isLoading: false }),
+}));
+
+vi.mock("@/hooks/use-workspace.ts", () => ({
+  useWorkspace: () => ({
+    refresh: async () => [{ _id: "ws1", id: "ws1", name: "Acme Research", role: bag.joinedRole }],
+    setCurrent: vi.fn(),
+  }),
+}));
+
+vi.mock("@/lib/api/complete", () => ({
+  api: {
+    workspaces: {
+      peekInvite: vi.fn(async () => ({ status: "ok", workspaceName: "Acme Research", role: "member" })),
+    },
+    billing: { actions: { acceptInvite: vi.fn(async () => "ws1") } },
+  },
+}));
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+import InvitePage from "./page";
+import { prefersChannelHome, setChannelHomePreference } from "@/lib/native-access.ts";
+
+function Where() {
+  const loc = useLocation();
+  return <p data-testid="where">{`${loc.pathname}${loc.search}`}</p>;
+}
+
+function renderAt(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/invite/:token" element={<InvitePage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("InvitePage", () => {
+  beforeEach(() => {
+    bag.user = { id: "u1" };
+    bag.joinedRole = "member";
+    setChannelHomePreference(false);
+  });
+  afterEach(() => setChannelHomePreference(false));
+
+  it("sends an ordinary invite to the feed", async () => {
+    const user = userEvent.setup();
+    renderAt("/invite/tok123");
+    await user.click(await screen.findByRole("button", { name: /accept invite/i }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/feed"));
+    expect(prefersChannelHome()).toBe(false);
+  });
+
+  it("sends a feed link to the channels and remembers that for viewers", async () => {
+    const user = userEvent.setup();
+    renderAt("/invite/tok123?to=channels");
+    expect(await screen.findByRole("heading", { name: "Watch the research feed" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /open the channels/i }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
+    expect(prefersChannelHome()).toBe(true);
+  });
+
+  it("does not change an editor's home when they try their own feed link", async () => {
+    bag.joinedRole = "owner";
+    const user = userEvent.setup();
+    renderAt("/invite/tok123?to=channels");
+    await user.click(await screen.findByRole("button", { name: /open the channels/i }));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
+    expect(prefersChannelHome()).toBe(false);
+  });
+
+  it("keeps the feed-link destination through sign-in", async () => {
+    bag.user = null;
+    renderAt("/invite/tok123?to=channels");
+    await waitFor(() => {
+      const where = decodeURIComponent(screen.getByTestId("where").textContent ?? "");
+      expect(where).toContain("/signin");
+      expect(where).toContain("/invite/tok123?to=channels");
+    });
+  });
+});
