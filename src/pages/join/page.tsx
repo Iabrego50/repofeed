@@ -5,11 +5,11 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/complete";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
-import { appHomePath } from "@/lib/native-access.ts";
+import { appHomePath, setChannelHomePreference } from "@/lib/native-access.ts";
 import { useAuth } from "@/lib/auth";
-import { signInPath } from "@/app-paths.ts";
-import { signInAsGuest } from "@/lib/guest-access.ts";
-import StakeholderWelcome from "@/components/stakeholder-story/stakeholder-welcome.tsx";
+import { isGuestUser, signInAsGuest } from "@/lib/guest-access.ts";
+import { DIVISION_HOME_PATH, divisionFeedPath } from "@/lib/divisions.ts";
+import { firstLiveChannel, loadChannels } from "@/components/stakeholder-story/channel-info.ts";
 import { isNativePlatform } from "@/lib/native";
 import SlopShell, { SlopBrand, SlopPill } from "@/components/slop/slop-shell.tsx";
 import Logo from "@/components/logo.tsx";
@@ -20,14 +20,8 @@ const cleanCode = (raw: string | null | undefined) =>
   (raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 
 /**
- * Redeem a short team join code.
- * On native: after the product story, before division home.
- *
- * On the web this is the public front door for people who are not researchers:
- * open /join, type the code, watch the stakeholder story, and land in the feed.
- * Signed out, the code becomes a guest session with no email when the project
- * allows it; otherwise it travels through email sign-in as ?code=. Either way
- * the code in the address is redeemed automatically once there is a session.
+ * Redeem a short team join code → straight to that channel’s feed.
+ * No email, OTP, or name step. Guests use anonymous sign-in when available.
  */
 export default function JoinPage() {
   const navigate = useNavigate();
@@ -39,10 +33,28 @@ export default function JoinPage() {
   const { nativeViewerMode, loading: adminLoading } = useNativeViewer();
   const [code, setCode] = useState(codeFromLink);
   const [busy, setBusy] = useState(false);
-  const [welcome, setWelcome] = useState<{ workspaceId: string; workspaceName?: string; role: string } | null>(null);
   const autoRedeemed = useRef(false);
   // Signed out there are no workspaces to wait for.
   const workspacesLoading = authLoading || (Boolean(user) && workspaceQueryLoading);
+
+  const goToFeed = useCallback(
+    async (workspaceId: string, role: string) => {
+      // Join-code viewers (and guests) stay on channels only — never the researcher shell.
+      if (role === "member" || isGuestUser(user)) setChannelHomePreference(true);
+      if (isNativePlatform()) {
+        navigate(appHomePath(), { replace: true });
+        return;
+      }
+      try {
+        const channels = await loadChannels(workspaceId);
+        const live = firstLiveChannel(channels);
+        navigate(live ? divisionFeedPath(live) : DIVISION_HOME_PATH, { replace: true });
+      } catch {
+        navigate(DIVISION_HOME_PATH, { replace: true });
+      }
+    },
+    [navigate, user],
+  );
 
   const redeem = useCallback(
     async (raw: string) => {
@@ -53,23 +65,17 @@ export default function JoinPage() {
         const joined = list.find((w) => w._id === workspaceId || w.id === workspaceId);
         if (joined) setCurrent(joined);
         toast.success("Connected to the research channel");
-        if (isNativePlatform()) {
-          navigate(appHomePath(), { replace: true });
-          return;
-        }
-        // Everyone who comes in by code gets the stakeholder story and the feed,
-        // researchers included, so they see exactly what they are handing out.
-        setWelcome({ workspaceId, workspaceName: joined?.name, role: joined?.role ?? "member" });
+        await goToFeed(workspaceId, joined?.role ?? "member");
       } catch (err: unknown) {
         toast.error(err instanceof Error ? err.message : "Couldn’t join that team");
       } finally {
         setBusy(false);
       }
     },
-    [navigate, refresh, setCurrent],
+    [goToFeed, refresh, setCurrent],
   );
 
-  // Back from sign-in with the code in the address: finish the join without asking again.
+  // Session already live with ?code= (e.g. guest just started, or returning viewer).
   useEffect(() => {
     if (autoRedeemed.current || !user || workspacesLoading || codeFromLink.length < 6) return;
     autoRedeemed.current = true;
@@ -100,22 +106,24 @@ export default function JoinPage() {
       return;
     }
     if (!user) {
-      // Put the code in the address first, so whichever way they get a session
-      // the join finishes on its own (see the effect above).
       setBusy(true);
+      // Keep the code in the address so a remount / auth update can finish the join.
       navigate(`/join?code=${trimmed}`, { replace: true });
-      // No email: a guest session takes them straight to the feed.
-      if (await signInAsGuest()) return;
-      // Guest access is not switched on for this project: sign in once instead.
-      setBusy(false);
-      navigate(signInPath(`/join?code=${trimmed}`));
+      // Claim the auto-redeem slot before the guest session notifies Auth,
+      // otherwise the effect would redeem a second time.
+      autoRedeemed.current = true;
+      const guest = await signInAsGuest();
+      if (!guest.ok) {
+        autoRedeemed.current = false;
+        setBusy(false);
+        toast.error(guest.message);
+        return;
+      }
+      // Redeem with the in-memory guest JWT. Never send viewers to email/OTP.
+      await redeem(trimmed);
       return;
     }
     await redeem(trimmed);
-  }
-
-  if (welcome) {
-    return <StakeholderWelcome {...welcome} />;
   }
 
   if (nativeShell) {
@@ -137,7 +145,7 @@ export default function JoinPage() {
             {switching ? "Enter a different code" : "Enter the team join code"}
           </h1>
           <p className="mt-2 text-sm text-white/60">
-            Ask your researcher for the code from Workspace settings. You’ll land straight in their feed.
+            Ask your researcher for the code from Workspace settings. You’ll land straight in their feed — no email.
           </p>
           <JoinForm
             code={code}
@@ -182,9 +190,7 @@ export default function JoinPage() {
             )}
           </h1>
           <p className="slop-lead m-0 max-w-[44ch]">
-            {user
-              ? "Ask your researcher for the code from Workspace settings. You’ll land straight in their feed."
-              : "Type the code your research team gave you to open their feed."}
+            Type the code your research team gave you. You’ll open their feed right away — no email needed.
           </p>
           <JoinForm
             code={code}
@@ -289,17 +295,14 @@ function JoinForm({
       </div>
 
       <aside className={cn(dark ? "rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5" : "slop-card slop-border-l-cyan p-5")}>
-        <p
-          className="m-0 font-mono text-[10px] tracking-[0.14em] uppercase"
-          style={{ color: "#94a3b8" }}
-        >
+        <p className="m-0 font-mono text-[10px] tracking-[0.14em] uppercase" style={{ color: "#94a3b8" }}>
           How viewers join
         </p>
         <ol className="mt-3 space-y-2.5 text-sm">
           {[
             "Open the iOS app, or go to /join on the web",
             "Enter the code",
-            "Start scrolling the research channel",
+            "Start scrolling the research channel — no email",
           ].map((line, i) => (
             <li key={line} className="flex items-start gap-3">
               <span
