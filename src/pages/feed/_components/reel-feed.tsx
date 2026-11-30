@@ -152,13 +152,13 @@ export default function ReelFeed({
   };
 
   return (
-    <div className="dark flex h-full min-h-0">
-      <div className="relative flex min-w-0 flex-1 flex-col items-center bg-background">
+    <div className="dark flex h-full min-h-0 bg-[#020617]">
+      <div className="relative flex min-w-0 flex-1 flex-col items-center bg-[#020617]">
         {toolbar}
 
         {reels === undefined ? (
           <div className="flex h-full w-full max-w-[min(100%,calc((100dvh-4rem)*9/16))] items-center p-4">
-            <Skeleton className="aspect-[9/16] w-full rounded-2xl" />
+            <Skeleton className="aspect-[9/16] w-full rounded-2xl bg-slate-800" />
           </div>
         ) : reels.length === 0 ? (
           <div className="flex h-full items-center justify-center px-5">{empty}</div>
@@ -176,6 +176,8 @@ export default function ReelFeed({
                     <FeedSlide
                       reel={r}
                       active={i === activeIdx}
+                      index={i}
+                      total={reels.length}
                       onEnded={() => {
                         // Ignore auto-advance if the user is mid-gesture or already moved on.
                         if (scrollingRef.current || activeRef.current !== i) return;
@@ -198,7 +200,7 @@ export default function ReelFeed({
                       }
                     />
                   ) : (
-                    <div className="h-full w-full bg-black" aria-hidden />
+                    <div className="h-full w-full bg-[#020617]" aria-hidden />
                   )}
                 </div>
               );

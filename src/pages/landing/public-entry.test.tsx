@@ -29,6 +29,20 @@ vi.mock("@/lib/api/complete", () => ({
   },
 }));
 
+const workspaceState = vi.hoisted(() => ({
+  workspaces: [] as Array<{ _id: string }>,
+  loading: false,
+}));
+
+vi.mock("@/hooks/use-workspace.ts", () => ({
+  useWorkspace: () => ({
+    workspaces: workspaceState.workspaces,
+    loading: workspaceState.loading,
+    current: workspaceState.workspaces[0] ?? null,
+    refresh: async () => workspaceState.workspaces,
+  }),
+}));
+
 vi.mock("./page.tsx", () => ({
   default: () => <div>Marketing landing with pricing</div>,
 }));
@@ -37,16 +51,8 @@ vi.mock("@/pages/help/page.tsx", () => ({
   default: () => <div>Help center</div>,
 }));
 
-vi.mock("@/components/viewer-onboarding/viewer-onboarding.tsx", () => ({
-  default: () => <div>Viewer onboarding for invited teammates</div>,
-}));
-
 import PublicEntry from "./public-entry.tsx";
-import {
-  GUEST_STORY_DONE_KEY,
-  STORY_META,
-  VIEWER_ONBOARDING_DONE_KEY,
-} from "@/lib/story-onboarding.ts";
+import { GUEST_STORY_DONE_KEY, STORY_META } from "@/lib/story-onboarding.ts";
 
 function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -73,6 +79,8 @@ describe("PublicEntry story-first routing", () => {
     authState.user = null;
     authState.loading = false;
     nativeState.native = false;
+    workspaceState.workspaces = [];
+    workspaceState.loading = false;
   });
 
   afterEach(() => cleanup());
@@ -121,20 +129,33 @@ describe("PublicEntry story-first routing", () => {
     });
   });
 
-  it("shows native viewer onboarding before join for new iOS visitors", async () => {
+  it("opens the native app at the join-code homepage", async () => {
     nativeState.native = true;
     renderAt("/");
     await waitFor(() => {
-      expect(screen.getByText(/Viewer onboarding for invited teammates/i)).toBeInTheDocument();
+      expect(screen.getByText(/Join code/i)).toBeInTheDocument();
     });
   });
 
-  it("skips native viewer onboarding once completed", async () => {
+  it("sends a native visitor with a workspace straight to the feed", async () => {
     nativeState.native = true;
-    localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
+    authState.user = {
+      id: "u1",
+      user_metadata: { [STORY_META.completedAt]: "2026-01-01T00:00:00.000Z" },
+    };
+    workspaceState.workspaces = [{ _id: "ws1" }];
     renderAt("/");
     await waitFor(() => {
-      expect(screen.getByText(/Sign in/i)).toBeInTheDocument();
+      expect(screen.getByText(/App feed home/i)).toBeInTheDocument();
     });
+  });
+
+  it("keeps signed-out web visitors on the product story (never /join)", async () => {
+    nativeState.native = false;
+    renderAt("/");
+    await waitFor(() => {
+      expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/^Join code$/i)).not.toBeInTheDocument();
   });
 });

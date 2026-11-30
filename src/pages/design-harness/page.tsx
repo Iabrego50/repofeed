@@ -521,55 +521,90 @@ function HomeFixture() {
   );
 }
 
+/** Slop channel feed fixture — matches Claude artboard + real FeedSlide chrome. */
 function FeedFixture() {
+  const quote = "“I only open it when it nags me.”";
   return (
-    <div className="dark relative flex h-dvh flex-col overflow-hidden bg-studio text-white">
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between bg-gradient-to-b from-black/70 to-transparent px-3 pb-6 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="pointer-events-auto flex h-11 items-center gap-2 px-2 font-mono text-[11px] tracking-[0.12em] uppercase">
-          <span aria-hidden>←</span> Auto
-        </div>
-        <span className="pointer-events-auto rounded-xl bg-mark px-3 py-2 text-[11px] font-semibold text-mark-foreground">
-          Add to PPT
-        </span>
-      </div>
-      <div className="relative flex min-h-0 flex-1 flex-col justify-end px-5 pb-10">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(37_99_235_/_0.22),transparent_55%)]" aria-hidden />
-        <div className="relative max-w-[22rem]">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-eyebrow uppercase">CH 01 · Auto</p>
-          <p className="quote-voice mt-4 text-[1.65rem] leading-[1.15]">
-            “It stopped feeling like help and started feeling like homework.”
-          </p>
-          <p className="mt-3 text-xs text-white/55">Parent of two • 7 months</p>
-          <span className="mt-4 inline-flex rounded-full bg-white/10 px-2.5 py-1 font-mono text-[10px] text-white/80">
-            Cut from interviews.docx
-          </span>
-        </div>
+    <div className="slop-scope relative flex h-dvh flex-col overflow-hidden bg-[#020617] text-white">
+      <header className="safe-top flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#020617]/80 px-3 py-2 backdrop-blur-md">
+        <Logo className="text-white" />
+        <p className="min-w-0 flex-1 truncate font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase">
+          Team research
+        </p>
+      </header>
+      <div className="relative min-h-0 flex-1">
         <div
-          className="absolute right-4 bottom-28 flex flex-col items-center gap-4"
-          role="group"
-          aria-label="Scene actions"
-        >
-          {[
-            ["Like", false],
-            ["Comment", false],
-            ["Heard this before", true],
-          ].map(([label, on]) => (
-            <div key={label as string} className="flex flex-col items-center gap-1 text-white">
-              <span
-                className={cn(
-                  "grid size-12 place-items-center rounded-full text-[10px] font-semibold",
-                  on ? "bg-white text-black" : "bg-black/50",
-                )}
-              >
-                {(label as string).slice(0, 1)}
-              </span>
-              <span className="max-w-[4.5rem] text-center text-[10px] font-semibold leading-tight">{label as string}</span>
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse at 40% 20%, rgba(124,58,237,.35), transparent 55%), linear-gradient(180deg, #1e1b4b 0%, #020617 55%)",
+          }}
+          aria-hidden
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(2,6,23,.72) 0%, rgba(2,6,23,.28) 26%, rgba(2,6,23,.5) 48%, rgba(2,6,23,.92) 74%)",
+          }}
+        />
+        <div className="absolute inset-0 flex flex-col justify-between gap-5 p-4 pb-5 sm:p-5">
+          <div className="flex flex-col gap-3">
+            <div aria-hidden className="flex gap-1">
+              {[1, 1, 0].map((w, i) => (
+                <span key={i} className="h-[3px] flex-1 overflow-hidden rounded-sm bg-white/30">
+                  <span className="block h-full bg-white" style={{ width: `${w * 100}%` }} />
+                </span>
+              ))}
             </div>
-          ))}
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="flex size-[38px] shrink-0 items-center justify-center rounded-full border-2 border-white text-[13px] font-extrabold"
+                style={{ background: "linear-gradient(135deg, #f59e0b, #ec4899, #7e22ce)" }}
+              >
+                TR
+              </span>
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="truncate text-[15px] font-bold">Team research</span>
+                <span className="text-xs font-medium text-white/80">Insight scene 2 of 3</span>
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-end gap-3">
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+                <blockquote className="m-0 text-[22px] font-extrabold leading-[1.18] tracking-[-0.02em] sm:text-[25px]">
+                  {quote}
+                </blockquote>
+                <span className="text-[13px] font-medium text-white/85">Demo quote · swap in your own</span>
+                <span className="inline-flex items-center rounded-full border border-violet-400/40 bg-violet-500/20 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wide text-violet-100 uppercase">
+                  Cut from interviews.docx
+                </span>
+              </div>
+              <div className="flex shrink-0 flex-col items-center gap-3 text-[11px] font-semibold" role="group" aria-label="Scene actions">
+                {["Like", "Comment", "Heard", "Deck"].map((label) => (
+                  <span key={label} className="flex flex-col items-center gap-1">
+                    <span className="flex size-11 items-center justify-center rounded-full bg-[rgba(2,6,23,.45)]">
+                      {label[0]}
+                    </span>
+                    <span aria-hidden>{label}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span aria-hidden className="flex size-11 items-center justify-center rounded-full bg-[rgba(2,6,23,.45)]">
+                ↑
+              </span>
+              <span className="text-[13px] font-semibold text-white/90">Swipe for the next scene</span>
+              <span aria-hidden className="flex size-11 items-center justify-center rounded-full bg-[rgba(2,6,23,.45)]">
+                ↓
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="h-1 w-full bg-white/15">
-        <div className="h-full w-2/5 bg-mark" />
       </div>
     </div>
   );

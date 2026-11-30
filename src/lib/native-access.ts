@@ -1,6 +1,7 @@
 import { FEED_PATH } from "@/app-paths.ts";
 import { DIVISION_HOME_PATH } from "@/lib/divisions.ts";
 import { isNativePlatform } from "@/lib/native";
+import { nativeViewerHomePath } from "@/lib/native-viewer-gate.ts";
 
 /**
  * Non-admin on Capacitor: join-code onboarding, no desktop team settings.
@@ -39,9 +40,12 @@ export function setChannelHomePreference(on: boolean): void {
 }
 
 /**
- * Home path after sign-in: division channels on native, Feed on web. Web viewers
- * who came in through a "share the feed" link also get the channels.
+ * Home path after sign-in / join:
+ * - Native: the viewer feed (join → feed only).
+ * - Web channel-home preference: division channels.
+ * - Otherwise: Feed.
  */
 export function appHomePath(): string {
-  return isNativePlatform() || prefersChannelHome() ? DIVISION_HOME_PATH : FEED_PATH;
+  if (isNativePlatform()) return nativeViewerHomePath();
+  return prefersChannelHome() ? DIVISION_HOME_PATH : FEED_PATH;
 }

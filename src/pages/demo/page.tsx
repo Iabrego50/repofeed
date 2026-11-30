@@ -202,6 +202,8 @@ export default function DemoPage() {
                     reel={r}
                     mounted={Math.abs(i - activeIdx) <= 2}
                     active={i === activeIdx}
+                    index={i}
+                    total={REELS.length}
                     onEnded={() => {
                       if (scrollingRef.current || activeRef.current !== i) return;
                       scrollTo(i + 1);

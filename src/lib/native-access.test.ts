@@ -42,6 +42,6 @@ describe("native-access", () => {
     expect(isNativeViewerMode(true)).toBe(false);
     expect(isNativeAdminAccess(true)).toBe(true);
     expect(isNativeAdminAccess(false)).toBe(false);
-    expect(appHomePath()).toBe("/home");
+    expect(appHomePath()).toBe("/feed");
   });
 });

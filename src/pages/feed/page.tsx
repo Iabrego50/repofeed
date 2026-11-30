@@ -110,16 +110,15 @@ export default function FeedPage() {
     [studies],
   );
   const showCreateCta = isEditor && !nativeViewerMode && !isNativePlatform();
+  // Viewers keep Like / Comment / Heard (+ Deck on the card). No editor Generate PPT chrome.
+  const showGenerateChrome = showCreateCta && (reels?.length ?? 0) > 0;
   if (!current) return null;
 
   const studyTitle =
     (studyFilter && published.find((s) => s._id === studyFilter)?.title) ||
     current.name ||
     "Research readout";
-  const canExport = (reels?.length ?? 0) > 0;
-  // Generate only mounts when N > 0 (button itself returns null at 0).
-  // Generate mounts only when N > 0 (button returns null at 0) — minimal stream chrome.
-  const generateOverlay = canExport ? (
+  const generateOverlay = showGenerateChrome ? (
     <GeneratePptButton
       studyTitle={studyTitle}
       reels={reels ?? []}
@@ -127,7 +126,7 @@ export default function FeedPage() {
       variant="overlay"
     />
   ) : null;
-  const generateAside = canExport ? (
+  const generateAside = showGenerateChrome ? (
     <GeneratePptButton
       studyTitle={studyTitle}
       reels={reels ?? []}
@@ -136,7 +135,7 @@ export default function FeedPage() {
     />
   ) : null;
 
-  const toolbar = canExport ? (
+  const toolbar = showGenerateChrome ? (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-end bg-gradient-to-b from-black/60 to-transparent px-3 pb-4 pt-2 sm:bg-none sm:py-3">
       <div className="pointer-events-auto">{!isDesktop && generateOverlay}</div>
     </div>

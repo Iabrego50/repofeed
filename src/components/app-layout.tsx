@@ -180,10 +180,10 @@ function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Native (everyone): Explore scene feed only — no Insights/deck/Settings chrome. */
-const NATIVE_HOME_PATHS = new Set(["/explore"]);
+/** Native viewer shell: join → /feed only (no Explore/Studies chrome). */
+const NATIVE_VIEWER_PATHS = new Set(["/feed", "/join"]);
 
-/** View-only members: full-bleed feed, no app chrome beyond a slim top bar. */
+/** View-only members: full-bleed Slop channel feed, slim top bar. */
 function ViewerLayout({ native = false }: { native?: boolean }) {
   const { current } = useWorkspace();
   const { signout } = useAuth();
@@ -198,25 +198,25 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
   const unreadCount = unreadIds?.length ?? 0;
 
   if (native) {
-    if (!NATIVE_HOME_PATHS.has(pathname)) {
-      return <Navigate to="/explore" replace />;
+    if (!NATIVE_VIEWER_PATHS.has(pathname)) {
+      return <Navigate to="/feed" replace />;
     }
   } else if (pathname !== "/feed") {
     return <Navigate to="/feed" replace />;
   }
 
-  const onFeed = native ? pathname === "/explore" : pathname === "/feed";
+  const onFeed = pathname === "/feed";
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <header className="safe-top flex shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-2">
+    <div className="slop-scope flex h-dvh flex-col overflow-hidden bg-[#030712] text-white">
+      <header className="safe-top flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#020617]/80 px-3 py-2 backdrop-blur-md">
         <div aria-label="repofeed" className="shrink-0">
-          <Logo withText={!native} />
+          <Logo withText={!native} className="text-white" />
         </div>
         {native ? (
           <WorkspaceSwitcher compact />
         ) : current ? (
-          <p className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground" title={current.name}>
+          <p className="min-w-0 flex-1 truncate font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase" title={current.name}>
             {current.name}
           </p>
         ) : (
@@ -225,7 +225,7 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
         {native && unreadCount > 0 && onFeed && (
           <span
             data-testid="feed-unread-badge"
-            className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground"
+            className="rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-semibold text-white"
             title="New studies"
           >
             {unreadCount > 9 ? "9+" : unreadCount} new
@@ -237,7 +237,7 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Account menu"
-              className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-violet-400"
             >
               <UserAvatar name={user.name ?? user.email} src={user.avatar} />
             </DropdownMenuTrigger>
@@ -255,7 +255,7 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
       </header>
       <OfflineBanner />
       {/* Scene feed owns scrolling; a second overflow-y-auto here fights snap-scroll. */}
-      <main className={cn("min-h-0 flex-1", onFeed ? "overflow-hidden dark" : "overflow-y-auto")}>
+      <main className={cn("min-h-0 flex-1", onFeed ? "overflow-hidden" : "overflow-y-auto")}>
         <Outlet />
       </main>
     </div>

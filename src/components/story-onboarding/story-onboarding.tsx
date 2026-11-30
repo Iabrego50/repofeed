@@ -426,7 +426,12 @@ export default function StoryOnboarding({
           navigate("/demo", { replace: true });
           return;
         }
-        // After sign-in, resume at build-your-channel (no old About-you setup).
+        if (destination === "home") {
+          // Public story ends at demo email — no self-serve channel builder.
+          navigate("/landing", { replace: true });
+          return;
+        }
+        // Existing accounts: sign in (shouldCreateUser:false elsewhere).
         navigate("/signin?returnTo=/welcome", { replace: true });
         return;
       }
@@ -601,15 +606,10 @@ export default function StoryOnboarding({
           </div>
         </header>
 
-        <div
-          className={cn(
-            "relative z-0 min-h-0 flex-1 overscroll-contain",
-            scrollableStep ? "overflow-y-auto" : "overflow-hidden",
-          )}
-        >
+        <div className="relative z-0 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <main
             className={cn(
-              "mx-auto flex h-full w-full max-w-[1200px] flex-col flex-wrap items-center gap-12 px-6 py-6 lg:flex-row lg:gap-x-16 lg:gap-y-12",
+              "mx-auto flex w-full max-w-[1200px] flex-col items-center gap-10 px-6 py-6 lg:min-h-full lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-16 lg:gap-y-12",
               scrollableStep ? "lg:items-start" : "lg:items-center",
               showPricing ? "pb-4" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]",
             )}
@@ -678,9 +678,16 @@ export default function StoryOnboarding({
                     <span className="slop-dot slop-dot-green" style={{ marginTop: 7 }} />
                     <div>Thanks — we’ll email {demoEmail.trim()} to set up your demo.</div>
                   </div>
-                  <p className="slop-lead m-0 max-w-[44ch]">
-                    No need to wait around — you can build your channel now and it will be ready when we talk.
-                  </p>
+                  {!preview && (
+                    <p className="slop-lead m-0 max-w-[44ch]">
+                      No need to wait around — you can build your channel now and it will be ready when we talk.
+                    </p>
+                  )}
+                  {preview && (
+                    <p className="slop-lead m-0 max-w-[44ch]">
+                      We’ll be in touch. Existing accounts can sign in anytime.
+                    </p>
+                  )}
                 </>
               )}
 
@@ -777,9 +784,20 @@ export default function StoryOnboarding({
                     >
                       Change email
                     </button>
-                    <button type="button" className="slop-btn slop-btn-primary slop-btn-lg" onClick={next}>
-                      Build my channel
-                    </button>
+                    {preview ? (
+                      <button
+                        type="button"
+                        className="slop-btn slop-btn-primary slop-btn-lg"
+                        disabled={busy}
+                        onClick={() => void finish("home")}
+                      >
+                        Done
+                      </button>
+                    ) : (
+                      <button type="button" className="slop-btn slop-btn-primary slop-btn-lg" onClick={next}>
+                        Build my channel
+                      </button>
+                    )}
                   </>
                 )}
                 {isFinish ? (

@@ -5,22 +5,22 @@ import { api } from "@/lib/api/complete";
 import { useAuth } from "@/lib/auth";
 import { isNativePlatform } from "@/lib/native";
 import { appHomePath } from "@/lib/native-access.ts";
-import { EXPLORE_PATH, LANDING_PATH, signInPath } from "@/app-paths.ts";
+import { LANDING_PATH } from "@/app-paths.ts";
 import PublicShell from "@/components/public-shell.tsx";
 import {
   hasCompletedGuestStory,
-  hasCompletedViewerOnboarding,
   shouldShowWebStory,
 } from "@/lib/story-onboarding.ts";
+import { useWorkspace } from "@/hooks/use-workspace.ts";
+import { nativeViewerHomePath } from "@/lib/native-viewer-gate.ts";
 
 const Landing = lazy(() => import("./page.tsx"));
 const HelpPage = lazy(() => import("@/pages/help/page.tsx"));
-const ViewerOnboarding = lazy(() => import("@/components/viewer-onboarding/viewer-onboarding.tsx"));
 
 /**
  * `/` entry:
- * - Native: short viewer onboarding → join / division home (no marketing, no pricing).
- * - Web signed-out (new): product story at `/welcome`.
+ * - Native: join-code homepage → feed once joined (no marketing, story, or pricing).
+ * - Web signed-out (new): product story at `/welcome` (ends at demo email).
  * - Web signed-out (story done): marketing `/landing`.
  * - Web signed-in: app home.
  * Reel deep-links still resolve to the public share feed when sharing is on.
@@ -30,6 +30,7 @@ export default function PublicEntry({ loader }: { loader: React.ReactNode }) {
   const { pathname } = useLocation();
   const reelId = params.get("reel");
   const { user, loading: authLoading } = useAuth();
+  const { workspaces, loading: workspacesLoading } = useWorkspace();
 
   const { data: token } = useQuery({
     queryKey: ["share", "publicTokenForReel", reelId],
@@ -55,18 +56,13 @@ export default function PublicEntry({ loader }: { loader: React.ReactNode }) {
     );
   }
 
-  // Native app: viewer onboarding first, then join / channels — never the marketing site.
+  // Native app: join code only — same homepage as web /join, then the feed.
   if (isNativePlatform()) {
-    if (!hasCompletedViewerOnboarding()) {
-      return (
-        <Suspense fallback={loader}>
-          <ViewerOnboarding />
-        </Suspense>
-      );
+    if (authLoading || (user && workspacesLoading)) return <>{loader}</>;
+    if (user && (workspaces?.length ?? 0) > 0) {
+      return <Navigate to={nativeViewerHomePath()} replace />;
     }
-    if (authLoading) return <>{loader}</>;
-    if (user) return <Navigate to={EXPLORE_PATH} replace />;
-    return <Navigate to={signInPath("/join")} replace />;
+    return <Navigate to="/join" replace />;
   }
 
   if (reelId) {
