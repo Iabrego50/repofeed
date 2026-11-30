@@ -11,11 +11,20 @@ vi.mock("@/components/reel/reel-canvas.tsx", () => ({
   default: () => <div data-testid="reel-canvas" />,
 }));
 
+const workspaceBag = vi.hoisted(() => ({
+  isEditor: true,
+}));
+
 vi.mock("@/hooks/use-workspace.ts", () => ({
   useWorkspace: () => ({
     workspace: { name: "Team research", _id: "ws1" },
     current: { name: "Team research", _id: "ws1" },
+    isEditor: workspaceBag.isEditor,
   }),
+}));
+
+vi.mock("@/lib/native", () => ({
+  isNativePlatform: () => false,
 }));
 
 vi.mock("../_lib/use-feed-data.ts", () => ({
@@ -63,7 +72,11 @@ function shareMode(): FeedMode {
   };
 }
 
-function renderSlide(mode: "member" | "share", withExport = true) {
+function renderSlide(
+  mode: "member" | "share",
+  opts: { withExport?: boolean; cleanChrome?: boolean; isEditor?: boolean } = {},
+) {
+  workspaceBag.isEditor = opts.isEditor ?? true;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const value: FeedMode = mode === "share" ? shareMode() : { kind: "member" };
 
@@ -80,7 +93,8 @@ function renderSlide(mode: "member" | "share", withExport = true) {
                 total={3}
                 onEnded={() => undefined}
                 onOpenPanel={() => undefined}
-                onExport={withExport ? () => undefined : undefined}
+                onExport={opts.withExport === false ? undefined : () => undefined}
+                cleanChrome={opts.cleanChrome}
               />
             </div>
           </DeckSelectionProvider>
@@ -90,10 +104,10 @@ function renderSlide(mode: "member" | "share", withExport = true) {
   );
 }
 
-describe("FeedSlide Slop channel chrome", () => {
-  it("shows channel header, quote, source badge, and stream actions", () => {
+describe("FeedSlide chrome", () => {
+  it("shows full Slop chrome for web editors", () => {
     for (const mode of ["share", "member"] as const) {
-      const { unmount } = renderSlide(mode, mode === "member");
+      const { unmount } = renderSlide(mode, { withExport: mode === "member", cleanChrome: false });
       expect(screen.getByText("Team research")).toBeInTheDocument();
       expect(screen.getByText("Insight scene 2 of 3")).toBeInTheDocument();
       expect(screen.getByText("Cart drop-off")).toBeInTheDocument();
@@ -103,20 +117,28 @@ describe("FeedSlide Slop channel chrome", () => {
       expect(screen.getByRole("button", { name: /open comments/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /heard this before/i })).toBeInTheDocument();
       expect(screen.getByText(/Swipe for the next scene/i)).toBeInTheDocument();
-      if (mode === "member") {
-        expect(screen.getByRole("button", { name: /add to ppt/i })).toBeInTheDocument();
-      } else {
-        expect(screen.queryByRole("button", { name: /add to ppt/i })).not.toBeInTheDocument();
-      }
+      expect(screen.getByRole("button", { name: /add to ppt/i })).toBeInTheDocument();
       expect(screen.queryByLabelText(/save scene/i)).not.toBeInTheDocument();
       expect(screen.queryByText("#checkout")).not.toBeInTheDocument();
       unmount();
     }
   });
 
-  it("hides Deck when export is unavailable (viewer-only)", () => {
-    renderSlide("member", false);
-    expect(screen.queryByRole("button", { name: /add to ppt/i })).not.toBeInTheDocument();
+  it("uses clean chrome for viewers/guests: scene + actions only", () => {
+    renderSlide("member", { withExport: false, isEditor: false });
+    expect(screen.queryByText("Team research")).not.toBeInTheDocument();
+    expect(screen.queryByText("Insight scene 2 of 3")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cart drop-off")).not.toBeInTheDocument();
+    expect(screen.queryByText("Checkout study")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cut from interviews\.docx/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Swipe for the next scene/i)).not.toBeInTheDocument();
+    // Compact actions: labels are aria-only (no visible Like/Comment/Heard text)
     expect(screen.getByRole("button", { name: /^like$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /open comments/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /heard this before/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add to ppt/i })).toBeInTheDocument();
+    expect(screen.queryByText(/^Like$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Comment$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Heard$/)).not.toBeInTheDocument();
   });
 });

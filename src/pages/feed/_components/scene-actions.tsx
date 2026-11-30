@@ -14,6 +14,8 @@ export default function SceneActions({
   heardBefore = false,
   heardPending = false,
   onHeardBefore,
+  /** Icon-only rail for the clean viewer feed (labels stay in aria-label). */
+  compact = false,
 }: {
   liked?: boolean;
   likePending?: boolean;
@@ -23,11 +25,13 @@ export default function SceneActions({
   heardBefore?: boolean;
   heardPending?: boolean;
   onHeardBefore: () => void;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3" role="group" aria-label="Scene actions">
+    <div className={cn("flex flex-col items-center", compact ? "gap-2.5" : "gap-3")} role="group" aria-label="Scene actions">
       <Action
         label="Like"
+        compact={compact}
         pressed={liked}
         pending={likePending}
         onClick={onLike}
@@ -41,6 +45,7 @@ export default function SceneActions({
 
       <Action
         label="Comment"
+        compact={compact}
         onClick={onComment}
         ariaLabel={commentCount > 0 ? `Open comments (${commentCount})` : "Open comments"}
         bg="rgba(2,6,23,.45)"
@@ -52,6 +57,7 @@ export default function SceneActions({
 
       <Action
         label="Heard"
+        compact={compact}
         pressed={heardBefore}
         pending={heardPending}
         onClick={onHeardBefore}
@@ -74,6 +80,7 @@ function Action({
   pressed,
   pending,
   bg,
+  compact,
 }: {
   label: string;
   children: React.ReactNode;
@@ -82,9 +89,10 @@ function Action({
   pressed?: boolean;
   pending?: boolean;
   bg: string;
+  compact?: boolean;
 }) {
   return (
-    <span className="flex flex-col items-center gap-1 text-[11px] font-semibold text-white">
+    <span className={cn("flex flex-col items-center text-white", !compact && "gap-1 text-[11px] font-semibold")}>
       <button
         type="button"
         onClick={onClick}
@@ -99,7 +107,7 @@ function Action({
       >
         {pending ? <Loader2 className="size-5 animate-spin" /> : children}
       </button>
-      <span aria-hidden>{label}</span>
+      {!compact ? <span aria-hidden>{label}</span> : null}
     </span>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CornerDownRight, Loader2, MessageSquare, Trash2 } from "lucide-react";
@@ -19,6 +19,14 @@ import {
 import UserAvatar from "@/components/user-avatar.tsx";
 import { cn } from "@/lib/utils.ts";
 import { track } from "@/lib/analytics";
+import { useOptionalAuth } from "@/lib/auth";
+import { isGuestUser } from "@/lib/guest-access.ts";
+import {
+  isUsableDisplayName,
+  resolveKnownDisplayName,
+  saveDisplayName,
+} from "@/lib/guest-display-name.ts";
+import CommentNamePrompt from "./comment-name-prompt.tsx";
 
 type CommentWithReplies = Comment & { replies?: CommentWithReplies[] };
 
@@ -82,11 +90,26 @@ function Composer({
   const queryClient = useQueryClient();
   const mode = useFeedMode();
   const { addComment } = useFeedActions();
+  const auth = useOptionalAuth();
   const [kind, setKind] = useState<CommentKind>("note");
   const [body, setBody] = useState("");
+  /** Session cache after the guest names themselves (profile may lag one tick). */
+  const [savedGuestName, setSavedGuestName] = useState<string | null>(null);
+  const [namePromptOpen, setNamePromptOpen] = useState(false);
+  const pendingPost = useRef(false);
   const local = Boolean(onAddComment);
   const isShare = mode.kind === "share";
   const shareToken = isShare ? mode.token : null;
+
+  const knownName =
+    savedGuestName ||
+    resolveKnownDisplayName(auth?.user, auth?.profile?.name) ||
+    null;
+  const needsGuestName =
+    !local &&
+    mode.kind === "member" &&
+    isGuestUser(auth?.user) &&
+    !isUsableDisplayName(knownName);
 
   const addMutation = useMutation({
     mutationFn: () => addComment({ reelId, kind, body: body.trim(), parentId }),
@@ -110,7 +133,7 @@ function Composer({
         resolved: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        author: { name: "You" },
+        author: { name: knownName || "You" },
       };
       queryClient.setQueryData<Comment[]>(key, (old) => [...(old ?? []), optimistic]);
       return { previous, tempId };
@@ -140,8 +163,7 @@ function Composer({
     },
   });
 
-  const submit = () => {
-    if (!body.trim()) return;
+  const postNow = () => {
     if (onAddComment) {
       onAddComment({ reelId, kind, body: body.trim(), parentId });
       setBody("");
@@ -151,7 +173,18 @@ function Composer({
     addMutation.mutate();
   };
 
+  const submit = () => {
+    if (!body.trim()) return;
+    if (needsGuestName) {
+      pendingPost.current = true;
+      setNamePromptOpen(true);
+      return;
+    }
+    postNow();
+  };
+
   return (
+    <>
     <form
       className="space-y-2"
       onSubmit={(e) => {
@@ -211,6 +244,24 @@ function Composer({
         Post
       </Button>
     </form>
+    <CommentNamePrompt
+      open={namePromptOpen}
+      onCancel={() => {
+        pendingPost.current = false;
+        setNamePromptOpen(false);
+      }}
+      onSubmit={async (name) => {
+        const saved = await saveDisplayName(name);
+        setSavedGuestName(saved);
+        queryClient.invalidateQueries({ queryKey: ["users", "me"] });
+        setNamePromptOpen(false);
+        if (pendingPost.current) {
+          pendingPost.current = false;
+          postNow();
+        }
+      }}
+    />
+    </>
   );
 }
 
@@ -231,8 +282,13 @@ function CommentCard({
   // Guests and members can reply; only members can delete. Share never deletes.
   const canReply = true;
   const canDelete = !local && !isShare;
+  const rawAuthor = comment.author?.name?.trim() || "";
   const authorName =
-    comment.author?.name?.trim() || (isShare ? "Team member" : "User");
+    isUsableDisplayName(rawAuthor)
+      ? rawAuthor
+      : isShare
+        ? "Team member"
+        : "User";
 
   const deleteMutation = {
     mutate: () => console.log("Delete not implemented"),

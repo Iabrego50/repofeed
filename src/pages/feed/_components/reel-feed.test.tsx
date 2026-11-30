@@ -43,7 +43,12 @@ vi.mock("@/hooks/use-workspace.ts", () => ({
   useWorkspace: () => ({
     current: { name: "Team research", _id: "ws1" },
     workspace: { name: "Team research", _id: "ws1" },
+    isEditor: true,
   }),
+}));
+
+vi.mock("@/lib/native", () => ({
+  isNativePlatform: () => false,
 }));
 
 vi.mock("../_lib/use-feed-data.ts", async (importOriginal) => {
