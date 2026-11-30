@@ -17,7 +17,7 @@ export default function InvitePage() {
   const { token: routeToken } = useParams();
   const [searchParams] = useSearchParams();
   const token = routeToken || searchParams.get("token");
-  // "Share the feed" links: the viewer gets the channels and the feed, nothing else.
+  // "Share the feed" links carry ?to=channels. Kept for links already sent out.
   const toChannels = searchParams.get("to") === "channels";
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
@@ -31,6 +31,10 @@ export default function InvitePage() {
     enabled: !!token,
   });
 
+  // Any link that invites someone to watch gives them the story and the feed,
+  // nothing else. Only editor invites open the researcher app.
+  const feedOnly = toChannels || (invite?.status === "ok" && invite.role !== "editor");
+
   const acceptMutation = useMutation({
     mutationFn: () => api.billing.actions.acceptInvite({ token: token! }),
     onSuccess: async (workspaceId: string) => {
@@ -39,8 +43,8 @@ export default function InvitePage() {
       const list = await refresh();
       const joined = list.find((w) => w.id === workspaceId || w._id === workspaceId);
       if (joined) setCurrent(joined);
-      if (toChannels) {
-        // Feed links: the stakeholder story, then the feed. Researchers opening
+      if (feedOnly) {
+        // Watch links: the stakeholder story, then the feed. Researchers opening
         // their own link get the same preview and keep the full app as home.
         setWelcome({ workspaceId, workspaceName: joined?.name ?? (invite?.status === "ok" ? invite.workspaceName : undefined), role: joined?.role ?? "member" });
         return;
@@ -127,9 +131,9 @@ export default function InvitePage() {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <Logo className="mx-auto mb-4 size-12" />
-          <h1 className="text-3xl font-bold">{toChannels ? "Watch the research feed" : "You're Invited!"}</h1>
+          <h1 className="text-3xl font-bold">{feedOnly ? "Watch the research feed" : "You're Invited!"}</h1>
           <p className="mt-2 text-muted-foreground">
-            {toChannels
+            {feedOnly
               ? `${invite.workspaceName} shared its research channels with you`
               : `Join the ${invite.workspaceName} workspace`}
           </p>
@@ -137,10 +141,17 @@ export default function InvitePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Workspace Invite</CardTitle>
+            <CardTitle>{feedOnly ? "Research feed" : "Workspace Invite"}</CardTitle>
             <CardDescription>
-              You've been invited to join <strong>{invite.workspaceName}</strong> as{" "}
-              <strong>{invite.role === "editor" ? "an editor" : "a viewer"}</strong>.
+              {feedOnly ? (
+                <>
+                  Watch, react to and discuss what <strong>{invite.workspaceName}</strong> has published.
+                </>
+              ) : (
+                <>
+                  You've been invited to join <strong>{invite.workspaceName}</strong> as <strong>an editor</strong>.
+                </>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -153,7 +164,7 @@ export default function InvitePage() {
               ) : (
                 <>
                   <Users className="size-4" />
-                  {toChannels ? "Open the channels" : "Accept Invite"}
+                  {feedOnly ? "Open the feed" : "Accept Invite"}
                 </>
               )}
             </Button>
