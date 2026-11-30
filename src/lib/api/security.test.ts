@@ -62,15 +62,26 @@ describe("security safeguards", () => {
       uses: 1,
     };
     expect(inviteIsUsable(used)).toBe("used up");
-    fake().queue("workspace_invites", {
-      data: { ...used, id: "inv1", workspace_id: "ws1", role: "member" },
-    });
+    // The database function refuses; the client passes its reason on and never writes membership itself.
+    fake().queue("rpc:accept_invite", { data: null, error: { message: "Invite has been used up" } });
     await expect(acceptInvite({ token: "used" })).rejects.toThrow(/used up/);
+    expect(fake().lastCall("workspace_members", "insert")).toBeUndefined();
 
-    fake().queue("workspace_invites", {
-      data: { ...used, workspaces: { name: "Acme" } },
-    });
+    fake().queue("rpc:peek_invite", { data: [{ status: "used up", workspace_name: null, role: null }] });
     expect((await peekInvite({ token: "used" })).status).toBe("used up");
+  });
+
+  it("an invitee who is not a member yet still sees who invited them, and joins with the invite's role", async () => {
+    fake().queue("rpc:peek_invite", { data: [{ status: "ok", workspace_name: "Acme", role: "member" }] });
+    expect(await peekInvite({ token: "tok" })).toEqual({ status: "ok", workspaceName: "Acme", role: "member" });
+
+    fake().queue("rpc:accept_invite", { data: "ws1" });
+    await expect(acceptInvite({ token: "tok" })).resolves.toBe("ws1");
+    expect(fake().lastCall("accept_invite")?.payload).toEqual({ p_token: "tok" });
+
+    // A failed lookup reads as a dead link rather than an error screen.
+    fake().queue("rpc:peek_invite", { data: null, error: { message: "boom" } });
+    expect((await peekInvite({ token: "tok" })).status).toBe("invalid");
   });
 
   it("an upload can't be attached by a second workspace", async () => {

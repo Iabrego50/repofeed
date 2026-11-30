@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { signInPath } from "@/app-paths.ts";
+import { signInAsGuest } from "@/lib/guest-access.ts";
 import { appHomePath } from "@/lib/native-access.ts";
 import StakeholderWelcome from "@/components/stakeholder-story/stakeholder-welcome.tsx";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -23,12 +24,16 @@ export default function InvitePage() {
   const { user, isLoading } = useAuth();
   const { refresh, setCurrent } = useWorkspace();
   const [accepting, setAccepting] = useState(false);
+  // Set while a guest session is starting, so the join finishes once it is live.
+  const guestPending = useRef(false);
   const [welcome, setWelcome] = useState<{ workspaceId: string; workspaceName?: string; role: string } | null>(null);
 
   const { data: invite, isLoading: isLoadingInvite, error } = useQuery({
     queryKey: ["invite", "peek", token],
     queryFn: () => api.workspaces.peekInvite({ token: token! }),
     enabled: !!token,
+    // Signed-out visitors wait on this before anything shows, so fail fast.
+    retry: false,
   });
 
   // Any link that invites someone to watch gives them the story and the feed,
@@ -65,15 +70,38 @@ export default function InvitePage() {
     }
   }, [token, navigate]);
 
+  const signInUrl = signInPath(`/invite/${token}${toChannels ? "?to=channels" : ""}`);
+  const inviteSettled = !isLoadingInvite;
+
+  // Signed out: watch links stay on this page (a guest session is enough).
+  // Editor invites, and links that no longer work, go through email sign-in.
   useEffect(() => {
-    if (!token || isLoading || user) return;
-    navigate(signInPath(`/invite/${token}${toChannels ? "?to=channels" : ""}`), { replace: true });
-  }, [isLoading, user, token, toChannels, navigate]);
+    if (!token || isLoading || user || !inviteSettled) return;
+    if (feedOnly && invite?.status === "ok") return;
+    navigate(signInUrl, { replace: true });
+  }, [isLoading, user, token, inviteSettled, feedOnly, invite, signInUrl, navigate]);
+
+  const { mutate: accept } = acceptMutation;
+  // A guest session has just started: finish the join now that it is live.
+  useEffect(() => {
+    if (!guestPending.current || !user) return;
+    guestPending.current = false;
+    accept();
+  }, [user, accept]);
 
   const handleAccept = async () => {
     if (accepting) return;
     setAccepting(true);
-    acceptMutation.mutate();
+    if (!user) {
+      // No email: a guest session takes them straight to the feed.
+      guestPending.current = true;
+      if (await signInAsGuest()) return;
+      // Guest access is not switched on for this project: sign in once instead.
+      guestPending.current = false;
+      navigate(signInUrl, { replace: true });
+      return;
+    }
+    accept();
   };
 
   if (welcome) {

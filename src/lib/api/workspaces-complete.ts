@@ -404,95 +404,40 @@ export async function revokeInvite(args: { inviteId: string }) {
   if (error) throw error;
 }
 
+const INVITE_STATUSES = ['invalid', 'expired', 'used up'] as const;
+
+/**
+ * What an invite link offers, shown before joining. Goes through a database
+ * function: the invitee is not a member yet, so they cannot read the invite
+ * or the workspace name themselves. Works signed out.
+ */
 export async function peekInvite(args: { token: string }): Promise<
   | { status: "ok"; workspaceName: string; role: string }
   | { status: "invalid" | "expired" | "used up" }
 > {
-  const { data: invite, error } = await supabase
-    .from('workspace_invites')
-    .select('workspace_id, role, expires_at, revoked, max_uses, uses, workspaces!inner(name)')
-    .eq('token', args.token)
-    .maybeSingle();
-
-  if (error || !invite) return { status: 'invalid' };
-
-  const status = inviteIsUsable(invite);
-  if (status !== 'ok') return { status };
-
-  return {
-    status: 'ok',
-    workspaceName: invite.workspaces.name,
-    role: invite.role,
-  };
+  const { data, error } = await supabase.rpc('peek_invite', { p_token: args.token });
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row) return { status: 'invalid' };
+  if (row.status === 'ok' && row.workspace_name && row.role) {
+    return { status: 'ok', workspaceName: row.workspace_name, role: row.role };
+  }
+  const status = INVITE_STATUSES.find((s) => s === row.status);
+  return { status: status ?? 'invalid' };
 }
 
-export async function acceptInvite(args: { token: string }) {
+/**
+ * Join with an invite link; returns the workspace id. The database function
+ * checks the link, takes the role from the invite and counts the use, so a
+ * caller can never choose their own role.
+ */
+export async function acceptInvite(args: { token: string }): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
-  const { data: invite, error: inviteError } = await supabase
-    .from('workspace_invites')
-    .select('*')
-    .eq('token', args.token)
-    .single();
-
-  if (inviteError || !invite) throw new Error('Invite not found');
-  
-  const usable = inviteIsUsable(invite);
-  if (usable === 'invalid') throw new Error('Invite has been revoked');
-  if (usable === 'expired') throw new Error('Invite has expired');
-  if (usable === 'used up') throw new Error('Invite has been used up');
-
-  if (invite.role === 'editor') {
-    const { data: workspace } = await supabase
-      .from('workspaces')
-      .select('paid_plan')
-      .eq('id', invite.workspace_id)
-      .maybeSingle();
-    await assertEditorSeat(invite.workspace_id, (workspace?.paid_plan as Plan | undefined) ?? 'free');
-  }
-
-  // Check if already a member
-  const { data: existing } = await supabase
-    .from('workspace_members')
-    .select('id')
-    .eq('workspace_id', invite.workspace_id)
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (existing) {
-    return invite.workspace_id; // Already a member
-  }
-
-  // Check if previously removed
-  const { data: removed } = await supabase
-    .from('workspace_removals')
-    .select('id')
-    .eq('workspace_id', invite.workspace_id)
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  if (removed) {
-    throw new Error('You were removed from this workspace and cannot rejoin');
-  }
-
-  const { error: insertError } = await supabase
-    .from('workspace_members')
-    .insert({
-      workspace_id: invite.workspace_id,
-      user_id: user.id,
-      role: invite.role,
-    });
-
-  if (insertError) throw insertError;
-
-  // Increment uses
-  await supabase
-    .from('workspace_invites')
-    .update({ uses: invite.uses + 1 })
-    .eq('id', invite.id);
-
-  return invite.workspace_id;
+  const { data, error } = await supabase.rpc('accept_invite', { p_token: args.token });
+  if (error) throw new Error(error.message || 'Invite not found');
+  if (!data || typeof data !== 'string') throw new Error('Invite not found');
+  return data;
 }
 
 // Alias for listMembers

@@ -8,10 +8,35 @@ const bag = vi.hoisted(() => ({
   joinedRole: "member",
   redeem: vi.fn(),
   feedList: vi.fn(),
+  guestAllowed: false,
+  listeners: new Set<() => void>(),
 }));
 
-vi.mock("@/lib/auth", () => ({
-  useAuth: () => ({ user: bag.user, isLoading: false }),
+vi.mock("@/lib/auth", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    // Re-renders when a guest session starts, like the real provider.
+    useAuth: () => {
+      const user = useSyncExternalStore(
+        (notify) => {
+          bag.listeners.add(notify);
+          return () => bag.listeners.delete(notify);
+        },
+        () => bag.user,
+      );
+      return { user, isLoading: false };
+    },
+  };
+});
+
+vi.mock("@/lib/guest-access.ts", () => ({
+  isGuestUser: () => false,
+  signInAsGuest: vi.fn(async () => {
+    if (!bag.guestAllowed) return false;
+    bag.user = { id: "guest1" };
+    bag.listeners.forEach((notify) => notify());
+    return true;
+  }),
 }));
 
 vi.mock("@/hooks/use-workspace.ts", () => ({
@@ -59,6 +84,7 @@ function renderAt(path: string) {
 describe("JoinPage on the web", () => {
   beforeEach(() => {
     bag.user = null;
+    bag.guestAllowed = false;
     bag.joinedRole = "member";
     bag.redeem.mockReset();
     bag.redeem.mockResolvedValue("ws1");
@@ -73,7 +99,20 @@ describe("JoinPage on the web", () => {
     localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
   });
 
-  it("lets a signed-out visitor type the code, then sends them to sign in with the code kept", async () => {
+  it("takes a signed-out visitor from the code straight to the story and the feed, with no email", async () => {
+    bag.guestAllowed = true;
+    const user = userEvent.setup();
+    renderAt("/join");
+    await user.type(screen.getByLabelText("Team join code"), "ab12cd34");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+
+    await waitFor(() => expect(bag.redeem).toHaveBeenCalledWith({ code: "AB12CD34" }));
+    expect(bag.redeem).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
+    expect(screen.queryByTestId("where")).not.toBeInTheDocument();
+  });
+
+  it("falls back to email sign-in, with the code kept, when guest access is off", async () => {
     const user = userEvent.setup();
     renderAt("/join");
     await user.type(screen.getByLabelText("Team join code"), "ab12cd34");

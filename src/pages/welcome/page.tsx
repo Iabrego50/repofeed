@@ -4,6 +4,8 @@ import { useAuth } from "@/lib/auth";
 import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
 import { hasCompletedStoryOnboarding, hasCompletedViewerOnboarding } from "@/lib/story-onboarding.ts";
 import { appHomePath } from "@/lib/native-access.ts";
+import { isGuestUser } from "@/lib/guest-access.ts";
+import { DIVISION_HOME_PATH } from "@/lib/divisions.ts";
 import { isNativePlatform } from "@/lib/native";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import StoryOnboarding from "@/components/story-onboarding/story-onboarding.tsx";
@@ -46,6 +48,11 @@ export default function WelcomePage() {
 
   if (!user) {
     return <StoryOnboarding preview />;
+  }
+
+  // A guest came in with a code or a watch link. They never set up a workspace.
+  if (isGuestUser(user)) {
+    return <Navigate to={(workspaces?.length ?? 0) > 0 ? DIVISION_HOME_PATH : "/join"} replace />;
   }
 
   const storyDone = hasCompletedStoryOnboarding(user);

@@ -15,6 +15,7 @@ import Logo from "./components/logo.tsx";
 import { Spinner } from "./components/ui/spinner.tsx";
 import { EXPLORE_PATH, FEED_PATH, signInPath } from "./app-paths.ts";
 import { appHomePath, prefersChannelHome } from "./lib/native-access.ts";
+import { isGuestUser } from "./lib/guest-access.ts";
 import { DIVISION_HOME_PATH } from "./lib/divisions.ts";
 import { resolveReturnTo } from "./pages/auth/return-to.ts";
 import { isNativePlatform } from "@/lib/native";
@@ -103,13 +104,15 @@ function GuestOnly({ children }: { children: React.ReactNode }) {
 
 /** Signed-in users with no workspace go to onboarding (or join on native non-admins). */
 function RequireWorkspace() {
+  const { user } = useAuth();
   const { workspaces, loading } = useWorkspace();
   const { nativeViewerMode, loading: adminLoading } = useNativeViewer();
   if (loading || workspaces === undefined || (isNativePlatform() && adminLoading)) {
     return <FullScreenLoader />;
   }
   if (workspaces.length === 0) {
-    return <Navigate to={nativeViewerMode ? "/join" : "/welcome"} replace />;
+    // Guests are stakeholders with a code, never researchers setting up a workspace.
+    return <Navigate to={nativeViewerMode || isGuestUser(user) ? "/join" : "/welcome"} replace />;
   }
   return <Outlet />;
 }
@@ -120,8 +123,10 @@ function RequireWorkspace() {
  * Editors and owners are never affected, whatever is stored in their browser.
  */
 function ChannelViewersOnly() {
+  const { user } = useAuth();
   const { isEditor, loading, current } = useWorkspace();
-  if (isNativePlatform() || !prefersChannelHome()) return <Outlet />;
+  // Guests always count as channel viewers, whatever this browser has stored.
+  if (isNativePlatform() || !(prefersChannelHome() || isGuestUser(user))) return <Outlet />;
   if (loading || !current) return <FullScreenLoader />;
   if (!isEditor) return <Navigate to={DIVISION_HOME_PATH} replace />;
   return <Outlet />;
