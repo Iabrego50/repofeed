@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { signInPath } from "@/app-paths.ts";
 import { appHomePath } from "@/lib/native-access.ts";
-import StakeholderWelcome from "@/components/viewer-onboarding/stakeholder-welcome.tsx";
+import StakeholderWelcome from "@/components/stakeholder-story/stakeholder-welcome.tsx";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
 import { toast } from "sonner";
@@ -47,8 +47,10 @@ export default function InvitePage() {
       }
       navigate(appHomePath());
     },
-    onError: (err: any) => {
-      toast.error(err.message || "You weren’t added to the workspace. Ask for a fresh invite link.");
+    onError: (err: unknown) => {
+      toast.error(
+        (err instanceof Error && err.message) || "You weren’t added to the workspace. Ask for a fresh invite link.",
+      );
       setAccepting(false);
     },
   });

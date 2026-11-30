@@ -8,7 +8,7 @@ import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
 import { appHomePath } from "@/lib/native-access.ts";
 import { useAuth } from "@/lib/auth";
 import { signInPath } from "@/app-paths.ts";
-import StakeholderWelcome from "@/components/viewer-onboarding/stakeholder-welcome.tsx";
+import StakeholderWelcome from "@/components/stakeholder-story/stakeholder-welcome.tsx";
 import { isNativePlatform } from "@/lib/native";
 import SlopShell, { SlopBrand, SlopPill } from "@/components/slop/slop-shell.tsx";
 import Logo from "@/components/logo.tsx";
