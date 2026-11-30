@@ -125,7 +125,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = client.auth.onAuthStateChange((event, next) => {
       // INITIAL_SESSION races with getSession(); hydration owns the first paint.
       if (event === 'INITIAL_SESSION') return;
-      if (!hydratedRef.current) return;
+      // Guest join (signInAnonymously) can finish before getSession hydration.
+      // Always apply SIGNED_IN / SIGNED_OUT so /join → feed never waits forever
+      // or falls through to email.
+      if (!hydratedRef.current && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'USER_UPDATED') {
+        return;
+      }
+      hydratedRef.current = true;
       applySession(next);
     });
 

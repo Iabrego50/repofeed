@@ -4,18 +4,19 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const bag = vi.hoisted(() => ({
-  user: null as { id: string } | null,
+  user: null as { id: string; is_anonymous?: boolean } | null,
   joinedRole: "member",
   redeem: vi.fn(),
   feedList: vi.fn(),
   guestAllowed: false,
+  guestMessage: "Guest viewing isn’t available yet.",
   listeners: new Set<() => void>(),
+  isNative: false,
 }));
 
 vi.mock("@/lib/auth", async () => {
   const { useSyncExternalStore } = await import("react");
   return {
-    // Re-renders when a guest session starts, like the real provider.
     useAuth: () => {
       const user = useSyncExternalStore(
         (notify) => {
@@ -30,12 +31,14 @@ vi.mock("@/lib/auth", async () => {
 });
 
 vi.mock("@/lib/guest-access.ts", () => ({
-  isGuestUser: () => false,
+  isGuestUser: (u: { is_anonymous?: boolean } | null) => Boolean(u?.is_anonymous),
   signInAsGuest: vi.fn(async () => {
-    if (!bag.guestAllowed) return false;
-    bag.user = { id: "guest1" };
+    if (!bag.guestAllowed) {
+      return { ok: false as const, reason: "anonymous_disabled" as const, message: bag.guestMessage };
+    }
+    bag.user = { id: "guest1", is_anonymous: true };
     bag.listeners.forEach((notify) => notify());
-    return true;
+    return { ok: true as const, userId: "guest1" };
   }),
 }));
 
@@ -52,6 +55,10 @@ vi.mock("@/hooks/use-native-viewer.ts", () => ({
   useNativeViewer: () => ({ nativeViewerMode: false, loading: false }),
 }));
 
+vi.mock("@/lib/native", () => ({
+  isNativePlatform: () => bag.isNative,
+}));
+
 vi.mock("@/lib/api/complete", () => ({
   api: {
     workspaces: { redeemJoinCode: bag.redeem },
@@ -63,7 +70,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import JoinPage from "./page";
 import { prefersChannelHome, setChannelHomePreference } from "@/lib/native-access.ts";
-import { VIEWER_ONBOARDING_DONE_KEY } from "@/lib/story-onboarding.ts";
+import { toast } from "sonner";
 
 function Where() {
   const loc = useLocation();
@@ -81,25 +88,26 @@ function renderAt(path: string) {
   );
 }
 
-describe("JoinPage on the web", () => {
+describe("JoinPage — no email, straight to feed", () => {
   beforeEach(() => {
     bag.user = null;
     bag.guestAllowed = false;
     bag.joinedRole = "member";
+    bag.isNative = false;
     bag.redeem.mockReset();
     bag.redeem.mockResolvedValue("ws1");
     bag.feedList.mockReset();
-    // Only the Wood channel has anything published.
-    bag.feedList.mockImplementation(async ({ division }: { division: string }) => (division === "wood" ? [{}] : []));
+    bag.feedList.mockImplementation(async ({ division }: { division: string }) =>
+      division === "wood" ? [{}] : [],
+    );
     setChannelHomePreference(false);
-    localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
+    vi.mocked(toast.error).mockClear();
   });
   afterEach(() => {
     setChannelHomePreference(false);
-    localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
   });
 
-  it("takes a signed-out visitor from the code straight to the story and the feed, with no email", async () => {
+  it("takes a signed-out visitor from the code straight to a live channel, with no email", async () => {
     bag.guestAllowed = true;
     const user = userEvent.setup();
     renderAt("/join");
@@ -108,80 +116,49 @@ describe("JoinPage on the web", () => {
 
     await waitFor(() => expect(bag.redeem).toHaveBeenCalledWith({ code: "AB12CD34" }));
     expect(bag.redeem).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
-    expect(screen.queryByTestId("where")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
+    expect(prefersChannelHome()).toBe(true);
+    expect(screen.queryByText(/work email/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("where")?.textContent).not.toContain("/signin");
   });
 
-  it("falls back to email sign-in, with the code kept, when guest access is off", async () => {
+  it("on native, lands on /feed after the code — never sign-in", async () => {
+    bag.guestAllowed = true;
+    bag.isNative = true;
     const user = userEvent.setup();
     renderAt("/join");
     await user.type(screen.getByLabelText("Team join code"), "ab12cd34");
     await user.click(screen.getByRole("button", { name: "Connect" }));
 
-    await waitFor(() => {
-      const where = decodeURIComponent(screen.getByTestId("where").textContent ?? "");
-      expect(where).toContain("/signin");
-      expect(where).toContain("/join?code=AB12CD34");
-    });
-    expect(bag.redeem).not.toHaveBeenCalled();
-  });
-
-  it("back from sign-in, joins automatically, plays the stakeholder story, then opens a channel that has content", async () => {
-    bag.user = { id: "u1" };
-    const user = userEvent.setup();
-    renderAt("/join?code=AB12CD34");
-
     await waitFor(() => expect(bag.redeem).toHaveBeenCalledWith({ code: "AB12CD34" }));
-    expect(bag.redeem).toHaveBeenCalledTimes(1);
-
-    // The stakeholder story, named for their team, not the researcher one.
-    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
-    expect(screen.getByText("You’re in")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep watching" }));
-    expect(screen.getByText(/^Acme Research learns something about your customers/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "I’d rather not dig" }));
-    await user.click(screen.getByRole("button", { name: "Show me the channels" }));
-    await user.click(await screen.findByRole("button", { name: /^Start watching Wood/ }));
-
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
-    expect(prefersChannelHome()).toBe(true);
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/feed"));
+    expect(screen.queryByTestId("where")?.textContent).not.toContain("/signin");
   });
 
-  it("skips the story for a viewer who has already seen it", async () => {
+  it("does not fall back to email when guest access is off — shows an error instead", async () => {
+    const user = userEvent.setup();
+    renderAt("/join");
+    await user.type(screen.getByLabelText("Team join code"), "ab12cd34");
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(vi.mocked(toast.error).mock.calls[0]?.[0]).toMatch(/Guest viewing/i);
+    expect(bag.redeem).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("where")).not.toBeInTheDocument();
+  });
+
+  it("already signed in with ?code= redeems and opens a channel with content", async () => {
     bag.user = { id: "u1" };
-    localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
     renderAt("/join?code=AB12CD34");
+    await waitFor(() => expect(bag.redeem).toHaveBeenCalledWith({ code: "AB12CD34" }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
   });
 
   it("falls back to the channel list when nothing is published yet", async () => {
     bag.user = { id: "u1" };
     bag.feedList.mockResolvedValue([]);
-    localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
     renderAt("/join?code=AB12CD34");
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
-  });
-
-  it("shows a researcher the same story and feed as a preview, without locking them out of the app", async () => {
-    bag.user = { id: "u1" };
-    bag.joinedRole = "owner";
-    // Even if they have watched it before: it is a preview of what they hand out.
-    localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
-    const user = userEvent.setup();
-    renderAt("/join?code=AB12CD34");
-
-    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
-    expect(screen.getByText("Stakeholder preview")).toBeInTheDocument();
-    // Wait for the channel check, so Skip opens a channel that has something on.
-    await user.click(screen.getByRole("button", { name: "Keep watching" }));
-    await user.click(screen.getByRole("button", { name: "I’d rather not dig" }));
-    await user.click(screen.getByRole("button", { name: "Show me the channels" }));
-    await screen.findByRole("button", { name: /^Start watching/ });
-    await user.click(screen.getByRole("button", { name: "Back" }));
-    await user.click(screen.getByRole("button", { name: "Skip the story" }));
-
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
-    expect(prefersChannelHome()).toBe(false);
   });
 
   it("ignores a malformed code in the address", async () => {

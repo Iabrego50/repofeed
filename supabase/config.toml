@@ -1,0 +1,5 @@
+# Local / linked CLI config. Production Anonymous must still be enabled in the
+# Dashboard — see LIVE_GUEST_ACCESS.md.
+
+[auth]
+enable_anonymous_sign_ins = true
