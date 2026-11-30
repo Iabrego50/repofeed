@@ -38,12 +38,13 @@ describe("ViewerOnboarding", () => {
     const onDone = vi.fn();
     render(
       <MemoryRouter>
-        <ViewerOnboarding joined onDone={onDone} />
+        <ViewerOnboarding joined workspaceName="Acme Research" onDone={onDone} />
       </MemoryRouter>,
     );
+    expect(screen.getByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Continue$/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Continue$/i }));
-    expect(screen.getByRole("heading", { name: /Pick a channel/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Change the channel any time/i })).toBeInTheDocument();
     expect(screen.queryByText(/join code/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Start watching/i }));
     expect(onDone).toHaveBeenCalledTimes(1);

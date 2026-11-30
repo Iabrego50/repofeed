@@ -14,10 +14,13 @@ import type { Deck } from "@/pages/insights/deck/_lib/deck.ts";
 import {
   DIVISION_HOME_PATH,
   DIVISION_LABELS,
+  DIVISION_SLUGS,
+  divisionFeedPath,
   isDivisionSlug,
   type DivisionSlug,
 } from "@/lib/divisions.ts";
 import { useState } from "react";
+import { cn } from "@/lib/utils.ts";
 
 /** Native (and previewable) feed for one division — separate stream, not a chip filter. */
 export default function DivisionFeedPage() {
@@ -59,17 +62,44 @@ export default function DivisionFeedPage() {
   ) : null;
 
   const toolbar = (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between bg-gradient-to-b from-black/70 to-transparent px-3 pb-6 pt-[max(0.5rem,env(safe-area-inset-top))]">
-      <Button
-        asChild
-        variant="ghost"
-        className="pointer-events-auto h-11 text-white hover:bg-white/10 hover:text-white"
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/80 to-transparent px-3 pb-6 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="flex items-start justify-between">
+        <Button
+          asChild
+          variant="ghost"
+          className="pointer-events-auto h-11 text-white hover:bg-white/10 hover:text-white"
+        >
+          <Link to={DIVISION_HOME_PATH} aria-label="All channels">
+            <ArrowLeft className="size-4" /> Channels
+          </Link>
+        </Button>
+        <div className="pointer-events-auto">{!isDesktop && generateOverlay}</div>
+      </div>
+      {/* Change the channel without leaving the feed. */}
+      <nav
+        aria-label="Channels"
+        className="pointer-events-auto mt-1 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:justify-center"
       >
-        <Link to={DIVISION_HOME_PATH}>
-          <ArrowLeft className="size-4" /> {label}
-        </Link>
-      </Button>
-      <div className="pointer-events-auto">{!isDesktop && generateOverlay}</div>
+        {DIVISION_SLUGS.map((slug) => {
+          const active = slug === division;
+          return (
+            <Link
+              key={slug}
+              to={divisionFeedPath(slug)}
+              replace
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                active
+                  ? "border-white bg-white text-black"
+                  : "border-white/25 bg-black/45 text-white/85 hover:bg-white/15 hover:text-white",
+              )}
+            >
+              {DIVISION_LABELS[slug]}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 

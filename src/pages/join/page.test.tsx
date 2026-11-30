@@ -7,6 +7,7 @@ const bag = vi.hoisted(() => ({
   user: null as { id: string } | null,
   joinedRole: "member",
   redeem: vi.fn(),
+  feedList: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -27,7 +28,10 @@ vi.mock("@/hooks/use-native-viewer.ts", () => ({
 }));
 
 vi.mock("@/lib/api/complete", () => ({
-  api: { workspaces: { redeemJoinCode: bag.redeem } },
+  api: {
+    workspaces: { redeemJoinCode: bag.redeem },
+    feed: { list: bag.feedList },
+  },
 }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -58,6 +62,9 @@ describe("JoinPage on the web", () => {
     bag.joinedRole = "member";
     bag.redeem.mockReset();
     bag.redeem.mockResolvedValue("ws1");
+    bag.feedList.mockReset();
+    // Only the Wood channel has anything published.
+    bag.feedList.mockImplementation(async ({ division }: { division: string }) => (division === "wood" ? [{}] : []));
     setChannelHomePreference(false);
     localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
   });
@@ -80,7 +87,7 @@ describe("JoinPage on the web", () => {
     expect(bag.redeem).not.toHaveBeenCalled();
   });
 
-  it("back from sign-in, joins automatically, plays the viewer story, then opens the channels", async () => {
+  it("back from sign-in, joins automatically, plays the stakeholder story, then opens a channel that has content", async () => {
     bag.user = { id: "u1" };
     const user = userEvent.setup();
     renderAt("/join?code=AB12CD34");
@@ -88,33 +95,43 @@ describe("JoinPage on the web", () => {
     await waitFor(() => expect(bag.redeem).toHaveBeenCalledWith({ code: "AB12CD34" }));
     expect(bag.redeem).toHaveBeenCalledTimes(1);
 
-    // The viewer story, not the researcher one.
-    expect(await screen.findByRole("heading", { name: "Your team’s research plays here." })).toBeInTheDocument();
+    // The stakeholder story, named for their team, not the researcher one.
+    expect(await screen.findByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByRole("heading", { name: "Pick a channel." })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Start watching" }));
 
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
     expect(prefersChannelHome()).toBe(true);
   });
 
-  it("skips the story for someone who has already seen it", async () => {
+  it("skips the story for a viewer who has already seen it", async () => {
     bag.user = { id: "u1" };
+    localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
+    renderAt("/join?code=AB12CD34");
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
+  });
+
+  it("falls back to the channel list when nothing is published yet", async () => {
+    bag.user = { id: "u1" };
+    bag.feedList.mockResolvedValue([]);
     localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
     renderAt("/join?code=AB12CD34");
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/home"));
   });
 
-  it("keeps the full app for an editor who types their own workspace's code", async () => {
+  it("shows a researcher the same story and feed as a preview, without locking them out of the app", async () => {
     bag.user = { id: "u1" };
     bag.joinedRole = "owner";
+    // Even if they have watched it before: it is a preview of what they hand out.
+    localStorage.setItem(VIEWER_ONBOARDING_DONE_KEY, "1");
     const user = userEvent.setup();
-    renderAt("/join");
-    await user.type(screen.getByLabelText("Team join code"), "AB12CD34");
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    renderAt("/join?code=AB12CD34");
 
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/feed"));
+    expect(await screen.findByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Skip" }));
+
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
     expect(prefersChannelHome()).toBe(false);
   });
 

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { KeyRound, LogOut, Trash2, TrendingUp } from "lucide-react";
+import { ArrowLeftRight, KeyRound, LogOut, Trash2, TrendingUp } from "lucide-react";
 import { useAuth, useUser } from "@/hooks/use-auth.ts";
 import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
+import { useWorkspace } from "@/hooks/use-workspace.ts";
+import { isNativePlatform } from "@/lib/native";
+import { FEED_PATH } from "@/app-paths.ts";
 import UserAvatar from "@/components/user-avatar.tsx";
 import DeleteAccount from "@/pages/settings/_components/delete-account.tsx";
 import {
@@ -30,6 +33,9 @@ export default function NativeViewerAccountMenu() {
   const user = useUser();
   const navigate = useNavigate();
   const { nativeAdminAccess } = useNativeViewer();
+  const { isEditor } = useWorkspace();
+  // A researcher looking at the stakeholder view on the web needs a way back.
+  const canReturnToApp = isEditor && !isNativePlatform();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
@@ -47,6 +53,11 @@ export default function NativeViewerAccountMenu() {
             {user.email}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {canReturnToApp && (
+            <DropdownMenuItem onSelect={() => navigate(FEED_PATH)} className="cursor-pointer">
+              <ArrowLeftRight className="size-4" /> Back to the researcher app
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={() => navigate("/join?switch=1")}
             className="cursor-pointer"

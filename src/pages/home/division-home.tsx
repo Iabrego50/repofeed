@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
 import Logo from "@/components/logo.tsx";
 import NativeViewerAccountMenu from "@/components/native-viewer-account-menu.tsx";
+import { useWorkspace } from "@/hooks/use-workspace.ts";
+import { isNativePlatform } from "@/lib/native";
+import { FEED_PATH } from "@/app-paths.ts";
 import {
   DIVISION_CHANNEL_CODES,
   DIVISION_HINTS,
@@ -14,11 +17,22 @@ import {
  * Native black home: five division channels (CH 01–05). Each opens its own feed.
  */
 export default function DivisionHomePage() {
+  const { isEditor } = useWorkspace();
   return (
     <div className="dark flex h-dvh flex-col bg-studio text-white">
       <header className="flex items-center gap-3 px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
         <Logo className="text-white" />
-        <NativeViewerAccountMenu />
+        <div className="ml-auto flex items-center gap-2">
+        {isEditor && !isNativePlatform() ? (
+            <Link
+              to={FEED_PATH}
+              className="flex min-h-11 items-center rounded-full border border-white/20 px-4 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white"
+            >
+              Exit stakeholder view
+            </Link>
+          ) : null}
+          <NativeViewerAccountMenu />
+        </div>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">

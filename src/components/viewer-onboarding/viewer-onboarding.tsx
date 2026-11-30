@@ -32,24 +32,27 @@ const PRE_JOIN_STEPS = [
   },
 ] as const;
 
-/** Shown on the web straight after a code is accepted: the viewer is already in. */
-const JOINED_STEPS = [
-  {
-    id: "in",
-    eyebrow: "You’re in",
-    title: "Your team’s research plays here.",
-    body: "No reports to read. The research team cuts what they learned into short scenes and publishes them to channels, so everyone sees the same findings.",
-    icon: Radio,
-  },
-  PRE_JOIN_STEPS[1],
-  {
-    id: "channels",
-    eyebrow: "Next",
-    title: "Pick a channel.",
-    body: "Each channel is its own feed. Open one and start scrolling. You can switch channels any time.",
-    icon: Play,
-  },
-] as const;
+/** Shown on the web straight after a link or code is accepted: the viewer is already in. */
+function joinedSteps(workspaceName?: string) {
+  const team = workspaceName?.trim();
+  return [
+    {
+      id: "in",
+      eyebrow: team ? `You’re in · ${team}` : "You’re in",
+      title: team ? `${team} shares its research here.` : "Your team’s research plays here.",
+      body: "No reports to read. The research team cuts what they learned into short scenes, each with the quote and the source behind it, so everyone sees the same findings.",
+      icon: Radio,
+    },
+    PRE_JOIN_STEPS[1],
+    {
+      id: "channels",
+      eyebrow: "Next",
+      title: "Change the channel any time.",
+      body: "Each channel is its own feed. You’ll start on one that has something new. Switch from the bar at the top whenever you like.",
+      icon: Play,
+    },
+  ];
+}
 
 /**
  * Native (iOS) viewer-only onboarding. No pricing, no researcher signup —
@@ -57,8 +60,11 @@ const JOINED_STEPS = [
  */
 export default function ViewerOnboarding({
   joined = false,
+  workspaceName,
   onDone,
 }: {
+  /** Named in the first step when the viewer has joined a workspace. */
+  workspaceName?: string;
   /** The viewer has already redeemed a code: tell them what they are about to watch. */
   joined?: boolean;
   /** Where to go when the story ends. Defaults to the join-code screen. */
@@ -66,7 +72,7 @@ export default function ViewerOnboarding({
 } = {}) {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
-  const STEPS = joined ? JOINED_STEPS : PRE_JOIN_STEPS;
+  const STEPS = joined ? joinedSteps(workspaceName) : PRE_JOIN_STEPS;
   const step = STEPS[index]!;
   const Icon = step.icon;
   const last = index === STEPS.length - 1;

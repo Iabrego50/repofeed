@@ -3,8 +3,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { signInPath } from "@/app-paths.ts";
-import { appHomePath, setChannelHomePreference } from "@/lib/native-access.ts";
-import { DIVISION_HOME_PATH } from "@/lib/divisions.ts";
+import { appHomePath } from "@/lib/native-access.ts";
+import StakeholderWelcome from "@/components/viewer-onboarding/stakeholder-welcome.tsx";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ export default function InvitePage() {
   const { user, isLoading } = useAuth();
   const { refresh, setCurrent } = useWorkspace();
   const [accepting, setAccepting] = useState(false);
+  const [welcome, setWelcome] = useState<{ workspaceId: string; workspaceName?: string; role: string } | null>(null);
 
   const { data: invite, isLoading: isLoadingInvite, error } = useQuery({
     queryKey: ["invite", "peek", token],
@@ -39,9 +40,9 @@ export default function InvitePage() {
       const joined = list.find((w) => w.id === workspaceId || w._id === workspaceId);
       if (joined) setCurrent(joined);
       if (toChannels) {
-        // Remember it only for viewers, so an editor testing the link keeps the full app as home.
-        if (joined?.role === "member") setChannelHomePreference(true);
-        navigate(DIVISION_HOME_PATH);
+        // Feed links: the stakeholder story, then the feed. Researchers opening
+        // their own link get the same preview and keep the full app as home.
+        setWelcome({ workspaceId, workspaceName: joined?.name ?? (invite?.status === "ok" ? invite.workspaceName : undefined), role: joined?.role ?? "member" });
         return;
       }
       navigate(appHomePath());
@@ -68,6 +69,10 @@ export default function InvitePage() {
     setAccepting(true);
     acceptMutation.mutate();
   };
+
+  if (welcome) {
+    return <StakeholderWelcome {...welcome} />;
+  }
 
   if (!token || isLoading || isLoadingInvite) {
     return (

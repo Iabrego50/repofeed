@@ -5,12 +5,10 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/complete";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
 import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
-import { appHomePath, setChannelHomePreference } from "@/lib/native-access.ts";
+import { appHomePath } from "@/lib/native-access.ts";
 import { useAuth } from "@/lib/auth";
 import { signInPath } from "@/app-paths.ts";
-import { DIVISION_HOME_PATH } from "@/lib/divisions.ts";
-import { hasCompletedViewerOnboarding } from "@/lib/story-onboarding.ts";
-import ViewerOnboarding from "@/components/viewer-onboarding/viewer-onboarding.tsx";
+import StakeholderWelcome from "@/components/viewer-onboarding/stakeholder-welcome.tsx";
 import { isNativePlatform } from "@/lib/native";
 import SlopShell, { SlopBrand, SlopPill } from "@/components/slop/slop-shell.tsx";
 import Logo from "@/components/logo.tsx";
@@ -39,7 +37,7 @@ export default function JoinPage() {
   const { nativeViewerMode, loading: adminLoading } = useNativeViewer();
   const [code, setCode] = useState(codeFromLink);
   const [busy, setBusy] = useState(false);
-  const [showStory, setShowStory] = useState(false);
+  const [welcome, setWelcome] = useState<{ workspaceId: string; workspaceName?: string; role: string } | null>(null);
   const autoRedeemed = useRef(false);
   // Signed out there are no workspaces to wait for.
   const workspacesLoading = authLoading || (Boolean(user) && workspaceQueryLoading);
@@ -57,14 +55,9 @@ export default function JoinPage() {
           navigate(appHomePath(), { replace: true });
           return;
         }
-        // Editors typing their own code keep the full app; everyone else gets channels only.
-        if (joined && joined.role !== "member") {
-          navigate(appHomePath(), { replace: true });
-          return;
-        }
-        setChannelHomePreference(true);
-        if (hasCompletedViewerOnboarding()) navigate(DIVISION_HOME_PATH, { replace: true });
-        else setShowStory(true);
+        // Everyone who comes in by code gets the stakeholder story and the feed,
+        // researchers included, so they see exactly what they are handing out.
+        setWelcome({ workspaceId, workspaceName: joined?.name, role: joined?.role ?? "member" });
       } catch (err: unknown) {
         toast.error(err instanceof Error ? err.message : "Couldn’t join that team");
       } finally {
@@ -112,8 +105,8 @@ export default function JoinPage() {
     await redeem(trimmed);
   }
 
-  if (showStory) {
-    return <ViewerOnboarding joined onDone={() => navigate(DIVISION_HOME_PATH, { replace: true })} />;
+  if (welcome) {
+    return <StakeholderWelcome {...welcome} />;
   }
 
   if (nativeShell) {
