@@ -39,6 +39,18 @@ vi.mock("@/components/reel/reel-canvas.tsx", () => ({
   default: () => <div data-testid="reel-canvas" />,
 }));
 
+vi.mock("@/hooks/use-workspace.ts", () => ({
+  useWorkspace: () => ({
+    current: null,
+    workspace: null,
+    isEditor: false,
+  }),
+}));
+
+vi.mock("@/lib/native", () => ({
+  isNativePlatform: () => false,
+}));
+
 import SharePage from "./page";
 
 const SECRET_KEY = (token: string) => `fieldreel.guest.${token}`;

@@ -232,3 +232,8 @@ export function useAuth() {
   }
   return context;
 }
+
+/** Same as useAuth, but returns null outside AuthProvider (e.g. isolated feed tests). */
+export function useOptionalAuth(): AuthContextType | null {
+  return useContext(AuthContext) ?? null;
+}

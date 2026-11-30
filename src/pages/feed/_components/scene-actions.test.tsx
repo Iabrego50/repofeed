@@ -37,4 +37,19 @@ describe("SceneActions", () => {
       "true",
     );
   });
+
+  it("hides visible labels in compact mode", () => {
+    render(
+      <SceneActions
+        compact
+        onLike={noop}
+        onComment={noop}
+        onHeardBefore={noop}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^like$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/^Like$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Comment$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Heard$/)).not.toBeInTheDocument();
+  });
 });
