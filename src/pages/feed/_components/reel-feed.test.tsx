@@ -39,6 +39,24 @@ vi.mock("@/components/reel/reel-canvas.tsx", () => ({
   default: () => <div data-testid="reel-canvas" />,
 }));
 
+vi.mock("@/hooks/use-workspace.ts", () => ({
+  useWorkspace: () => ({
+    current: { name: "Team research", _id: "ws1" },
+    workspace: { name: "Team research", _id: "ws1" },
+  }),
+}));
+
+vi.mock("../_lib/use-feed-data.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../_lib/use-feed-data.ts")>();
+  return {
+    ...actual,
+    useFeedActions: () => ({
+      react: vi.fn(async () => "true"),
+      recordView: vi.fn(async () => undefined),
+    }),
+  };
+});
+
 vi.mock("@/components/reel/export-dialog.tsx", () => ({
   default: ({ reel }: { reel: unknown }) =>
     reel ? <div data-testid="export-dialog">Export</div> : null,

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import type { StorySession } from "@/lib/story-onboarding.ts";
 import { ROLE_LABELS } from "@/lib/story-onboarding.ts";
@@ -42,7 +42,11 @@ const STORY_MEDIA = {
   ],
 } as const;
 
-/** Poster-only until `playing`; never autoplays. */
+/**
+ * Inline muted video. When `playing` is false, still mounts a video with poster
+ * so mobile Safari paints the frame (img-only fallbacks were easy to clip/miss).
+ * Autoplay only when `playing` is true (IntersectionObserver or tap).
+ */
 function StoryVideo({
   src,
   poster,
@@ -60,7 +64,33 @@ function StoryVideo({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
 
-  if (reduced || !playing) {
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.loop = true;
+    if (reduced || !playing) {
+      v.pause();
+      return;
+    }
+    const play = () => {
+      try {
+        const p = v.play();
+        if (p && typeof p.catch === "function") p.catch(() => undefined);
+      } catch {
+        /* ignore */
+      }
+    };
+    if (v.readyState >= 2) play();
+    else v.addEventListener("canplay", play, { once: true });
+    return () => v.removeEventListener("canplay", play);
+  }, [playing, reduced, src]);
+
+  if (reduced) {
     return (
       <img
         src={poster}
@@ -78,22 +108,9 @@ function StoryVideo({
       muted
       playsInline
       loop
-      autoPlay
-      preload="metadata"
+      preload="auto"
       aria-label={label}
       className={cn("absolute inset-0 size-full object-cover pointer-events-none", className)}
-      onCanPlay={(e) => {
-        const v = e.currentTarget;
-        v.muted = true;
-        v.playsInline = true;
-        v.loop = true;
-        try {
-          const p = v.play();
-          if (p && typeof p.catch === "function") p.catch(() => undefined);
-        } catch {
-          /* ignore */
-        }
-      }}
     />
   );
 }
@@ -384,26 +401,40 @@ export function ScatteredFilesVisual({
   );
 }
 
-/** Phone insight reel + 16:9 deck panel (Feed scene). Videos play only after tap. */
+/** Phone insight reel + deck panel. Muted autoplay while in view; swipe changes scenes. */
 export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [reel, setReel] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [inView, setInView] = useState(false);
   const [liked, setLiked] = useState(false);
   const [heard, setHeard] = useState(false);
   const [added, setAdded] = useState<Record<number, boolean>>({});
   const current = STORY_MEDIA.reels[reel]!;
   const addedIdx = STORY_MEDIA.reels.map((_, i) => i).filter((i) => added[i]);
   const deckN = addedIdx.length;
+  const playing = inView && !reduced;
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || reduced) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.45)),
+      { threshold: [0, 0.45, 0.75] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
 
   return (
     <div
+      ref={rootRef}
       className={cn(
-        "relative mx-auto flex h-full min-h-[440px] w-full max-w-2xl flex-wrap items-center justify-center gap-7",
+        "relative mx-auto flex h-full min-h-[320px] w-full max-w-2xl flex-wrap items-center justify-center gap-7",
         className,
       )}
     >
       <article className="slop-card slop-card-beam w-[320px] max-w-full overflow-hidden rounded-[36px] p-0">
-        <div className="relative flex min-h-[560px] flex-col justify-between gap-5 overflow-hidden rounded-[34px] bg-[#020617] p-4 text-white">
+        <div className="relative flex min-h-[480px] flex-col justify-between gap-5 overflow-hidden rounded-[34px] bg-[#020617] p-4 text-white sm:min-h-[560px]">
           <StoryVideo
             src={current.src}
             poster={current.poster}
@@ -411,21 +442,6 @@ export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
             playing={playing}
             label="Stock footage of a person being interviewed"
           />
-          {!playing && (
-            <button
-              type="button"
-              onClick={() => setPlaying(true)}
-              className="absolute inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-3 border-0 bg-[rgba(2,6,23,.55)] text-white"
-              aria-label="Tap to play this scene"
-            >
-              <span className="grid size-14 place-items-center rounded-full border border-white/30 bg-[rgba(2,6,23,.7)]">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
-              <span className="text-[13px] font-bold tracking-[0.1em] uppercase">Tap to play</span>
-            </button>
-          )}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
@@ -463,7 +479,7 @@ export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
           </div>
           <div className="relative flex items-end gap-3">
             <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
-              <blockquote className="m-0 text-[25px] font-extrabold leading-[1.18] tracking-tight">
+              <blockquote className="m-0 text-[22px] font-extrabold leading-[1.18] tracking-tight sm:text-[25px]">
                 {current.quote}
               </blockquote>
               <span className="text-[13px] font-medium">{current.who}</span>
@@ -521,10 +537,7 @@ export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
             <button
               type="button"
               aria-label="Previous scene"
-              onClick={() => {
-                setReel((r) => (r + STORY_MEDIA.reels.length - 1) % STORY_MEDIA.reels.length);
-                setPlaying(false);
-              }}
+              onClick={() => setReel((r) => (r + STORY_MEDIA.reels.length - 1) % STORY_MEDIA.reels.length)}
               className="flex size-11 items-center justify-center rounded-full border-0 bg-[rgba(2,6,23,.45)] text-white"
             >
               ↑
@@ -533,10 +546,7 @@ export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
             <button
               type="button"
               aria-label="Next scene"
-              onClick={() => {
-                setReel((r) => (r + 1) % STORY_MEDIA.reels.length);
-                setPlaying(false);
-              }}
+              onClick={() => setReel((r) => (r + 1) % STORY_MEDIA.reels.length)}
               className="flex size-11 items-center justify-center rounded-full border-0 bg-[rgba(2,6,23,.45)] text-white"
             >
               ↓

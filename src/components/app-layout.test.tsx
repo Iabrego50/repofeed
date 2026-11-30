@@ -159,13 +159,13 @@ describe("AppLayout viewer vs editor", () => {
     expect(screen.queryByText("Feed page")).not.toBeInTheDocument();
   });
 
-  it("native shell stays on Explore with a profile menu and no Settings route", async () => {
+  it("native shell stays on Feed with a profile menu and no Settings route", async () => {
     bag.nativeViewerMode = true;
     bag.isEditor = false;
     bag.current = { _id: "ws1", id: "ws1", name: "Shared Workspace", role: "member" };
     renderLayout("/settings");
     await waitFor(() => {
-      expect(screen.getByText("Explore page")).toBeInTheDocument();
+      expect(screen.getByText("Feed page")).toBeInTheDocument();
     });
     expect(screen.queryByText("Settings page")).not.toBeInTheDocument();
     expect(screen.getByTestId("native-account-menu")).toBeInTheDocument();

@@ -173,9 +173,8 @@ function NativeExploreOnly() {
   return <Outlet />;
 }
 
-/** Web keeps /feed; native sends /feed → division home. */
+/** Web + native viewers: the Slop-styled scene feed at /feed. */
 function FeedRoute() {
-  if (isNativePlatform()) return <Navigate to={DIVISION_HOME_PATH} replace />;
   return <FeedPage />;
 }
 

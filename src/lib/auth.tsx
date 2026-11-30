@@ -158,7 +158,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!client) return unavailableAuth();
     const { error } = await client.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: authCallbackUrl() },
+      options: {
+        emailRedirectTo: authCallbackUrl(),
+        // Existing accounts only — public story ends at demo; no self-serve signup.
+        shouldCreateUser: false,
+      },
     });
     // Surface failures (rate limits, bad address) instead of telling people to check an inbox that will stay empty.
     if (error) throw error;
