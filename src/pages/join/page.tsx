@@ -8,6 +8,7 @@ import { useNativeViewer } from "@/hooks/use-native-viewer.ts";
 import { appHomePath } from "@/lib/native-access.ts";
 import { useAuth } from "@/lib/auth";
 import { signInPath } from "@/app-paths.ts";
+import { signInAsGuest } from "@/lib/guest-access.ts";
 import StakeholderWelcome from "@/components/stakeholder-story/stakeholder-welcome.tsx";
 import { isNativePlatform } from "@/lib/native";
 import SlopShell, { SlopBrand, SlopPill } from "@/components/slop/slop-shell.tsx";
@@ -23,9 +24,10 @@ const cleanCode = (raw: string | null | undefined) =>
  * On native: after the product story, before division home.
  *
  * On the web this is the public front door for people who are not researchers:
- * open /join, type the code, sign in once, watch a short viewer story, and land
- * on the channels. The page works signed out; the code travels through sign-in
- * as ?code= and is redeemed automatically on the way back.
+ * open /join, type the code, watch the stakeholder story, and land in the feed.
+ * Signed out, the code becomes a guest session with no email when the project
+ * allows it; otherwise it travels through email sign-in as ?code=. Either way
+ * the code in the address is redeemed automatically once there is a session.
  */
 export default function JoinPage() {
   const navigate = useNavigate();
@@ -98,7 +100,14 @@ export default function JoinPage() {
       return;
     }
     if (!user) {
-      // Membership needs an account, so sign in once and come straight back with the code.
+      // Put the code in the address first, so whichever way they get a session
+      // the join finishes on its own (see the effect above).
+      setBusy(true);
+      navigate(`/join?code=${trimmed}`, { replace: true });
+      // No email: a guest session takes them straight to the feed.
+      if (await signInAsGuest()) return;
+      // Guest access is not switched on for this project: sign in once instead.
+      setBusy(false);
       navigate(signInPath(`/join?code=${trimmed}`));
       return;
     }
@@ -175,7 +184,7 @@ export default function JoinPage() {
           <p className="slop-lead m-0 max-w-[44ch]">
             {user
               ? "Ask your researcher for the code from Workspace settings. You’ll land straight in their feed."
-              : "Type the code your research team gave you. You’ll sign in once on the next step, then go straight to their feed."}
+              : "Type the code your research team gave you to open their feed."}
           </p>
           <JoinForm
             code={code}

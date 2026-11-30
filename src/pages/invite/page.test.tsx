@@ -7,10 +7,36 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const bag = vi.hoisted(() => ({
   user: { id: "u1" } as { id: string } | null,
   joinedRole: "member",
+  inviteRole: "member",
+  guestAllowed: false,
+  listeners: new Set<() => void>(),
 }));
 
-vi.mock("@/lib/auth", () => ({
-  useAuth: () => ({ user: bag.user, isLoading: false }),
+vi.mock("@/lib/auth", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    // Re-renders when a guest session starts, like the real provider.
+    useAuth: () => {
+      const user = useSyncExternalStore(
+        (notify) => {
+          bag.listeners.add(notify);
+          return () => bag.listeners.delete(notify);
+        },
+        () => bag.user,
+      );
+      return { user, isLoading: false };
+    },
+  };
+});
+
+vi.mock("@/lib/guest-access.ts", () => ({
+  isGuestUser: () => false,
+  signInAsGuest: vi.fn(async () => {
+    if (!bag.guestAllowed) return false;
+    bag.user = { id: "guest1" };
+    bag.listeners.forEach((notify) => notify());
+    return true;
+  }),
 }));
 
 vi.mock("@/hooks/use-workspace.ts", () => ({
@@ -23,7 +49,7 @@ vi.mock("@/hooks/use-workspace.ts", () => ({
 vi.mock("@/lib/api/complete", () => ({
   api: {
     workspaces: {
-      peekInvite: vi.fn(async () => ({ status: "ok", workspaceName: "Acme Research", role: "member" })),
+      peekInvite: vi.fn(async () => ({ status: "ok", workspaceName: "Acme Research", role: bag.inviteRole })),
     },
     billing: { actions: { acceptInvite: vi.fn(async () => "ws1") } },
     // Only the Auto channel has anything published.
@@ -59,7 +85,9 @@ function renderAt(path: string) {
 describe("InvitePage", () => {
   beforeEach(() => {
     bag.user = { id: "u1" };
+    bag.guestAllowed = false;
     bag.joinedRole = "member";
+    bag.inviteRole = "member";
     setChannelHomePreference(false);
     localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
   });
@@ -68,7 +96,9 @@ describe("InvitePage", () => {
     localStorage.removeItem(VIEWER_ONBOARDING_DONE_KEY);
   });
 
-  it("sends an ordinary invite to the feed", async () => {
+  it("opens the researcher app for an editor invite", async () => {
+    bag.inviteRole = "editor";
+    bag.joinedRole = "editor";
     const user = userEvent.setup();
     renderAt("/invite/tok123");
     await user.click(await screen.findByRole("button", { name: /accept invite/i }));
@@ -76,11 +106,37 @@ describe("InvitePage", () => {
     expect(prefersChannelHome()).toBe(false);
   });
 
+  it("gives a member link from Settings the story and the feed only, with no ?to=channels needed", async () => {
+    const user = userEvent.setup();
+    renderAt("/invite/tok123");
+    expect(await screen.findByRole("heading", { name: "Watch the research feed" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /open the feed/i }));
+
+    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep watching" }));
+    await user.click(screen.getByRole("button", { name: "I’d rather not dig" }));
+    await user.click(screen.getByRole("button", { name: "Show me the channels" }));
+    await user.click(await screen.findByRole("button", { name: /^Start watching Auto/ }));
+
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/auto"));
+    expect(prefersChannelHome()).toBe(true);
+  });
+
+  it("shows the workspace owner the same thing when they try their own member link", async () => {
+    bag.joinedRole = "owner";
+    const user = userEvent.setup();
+    renderAt("/invite/tok123");
+    await user.click(await screen.findByRole("button", { name: /open the feed/i }));
+    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
+    expect(screen.getByText("Stakeholder preview")).toBeInTheDocument();
+    expect(prefersChannelHome()).toBe(false);
+  });
+
   it("plays the stakeholder story after a feed link, then opens the feed and keeps viewers there", async () => {
     const user = userEvent.setup();
     renderAt("/invite/tok123?to=channels");
     expect(await screen.findByRole("heading", { name: "Watch the research feed" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /open the channels/i }));
+    await user.click(screen.getByRole("button", { name: /open the feed/i }));
 
     expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
     expect(screen.getByText("You’re in")).toBeInTheDocument();
@@ -98,7 +154,7 @@ describe("InvitePage", () => {
     bag.joinedRole = "owner";
     const user = userEvent.setup();
     renderAt("/invite/tok123?to=channels");
-    await user.click(await screen.findByRole("button", { name: /open the channels/i }));
+    await user.click(await screen.findByRole("button", { name: /open the feed/i }));
     expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
     expect(screen.getByText("Stakeholder preview")).toBeInTheDocument();
     // Wait for the channel check, so Skip opens a channel that has something on.
@@ -112,13 +168,37 @@ describe("InvitePage", () => {
     expect(prefersChannelHome()).toBe(false);
   });
 
-  it("keeps the feed-link destination through sign-in", async () => {
+  it("opens a watch link signed out with no email: one tap, then the story", async () => {
     bag.user = null;
+    bag.guestAllowed = true;
+    const user = userEvent.setup();
+    renderAt("/invite/tok123");
+    await user.click(await screen.findByRole("button", { name: /open the feed/i }));
+    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
+    expect(screen.queryByTestId("where")).not.toBeInTheDocument();
+  });
+
+  it("falls back to email sign-in, keeping the link, when guest access is off", async () => {
+    bag.user = null;
+    const user = userEvent.setup();
     renderAt("/invite/tok123?to=channels");
+    await user.click(await screen.findByRole("button", { name: /open the feed/i }));
     await waitFor(() => {
       const where = decodeURIComponent(screen.getByTestId("where").textContent ?? "");
       expect(where).toContain("/signin");
       expect(where).toContain("/invite/tok123?to=channels");
+    });
+  });
+
+  it("sends a signed-out editor invite through email sign-in straight away", async () => {
+    bag.user = null;
+    bag.guestAllowed = true;
+    bag.inviteRole = "editor";
+    renderAt("/invite/tok123");
+    await waitFor(() => {
+      const where = decodeURIComponent(screen.getByTestId("where").textContent ?? "");
+      expect(where).toContain("/signin");
+      expect(where).toContain("/invite/tok123");
     });
   });
 });

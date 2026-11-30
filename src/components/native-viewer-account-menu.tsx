@@ -50,7 +50,7 @@ export default function NativeViewerAccountMenu() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="truncate text-xs font-medium text-muted-foreground">
-            {user.email}
+            {user.email || "Guest viewer"}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {canReturnToApp && (

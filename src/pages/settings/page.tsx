@@ -71,6 +71,10 @@ function Invites({ workspaceId, isOwner }: { workspaceId: string; isOwner: boole
       <p className="mt-1 text-sm text-muted-foreground">
         Anyone with the link can join until it expires or runs out of uses. For the iOS app, prefer the short join code below.
       </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Member links open a short intro and then the feed, with channels to switch between. Members never see studies,
+        settings or the rest of this app. Only studies assigned to a channel appear for them.
+      </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <div className="space-y-2">
           <Label htmlFor="invite-role">Role</Label>

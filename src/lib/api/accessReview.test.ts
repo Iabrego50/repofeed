@@ -38,32 +38,13 @@ describe("identity and access review", () => {
   });
 
   it("a removed person can't rejoin with an old link, but can with a new owner invite", async () => {
-    fake().queue("workspace_invites", {
-      data: {
-        id: "inv-old",
-        workspace_id: "ws1",
-        role: "member",
-        revoked: false,
-        expires_at: new Date(Date.now() + 86400000).toISOString(),
-        max_uses: null,
-        uses: 0,
-      },
+    fake().queue("rpc:accept_invite", {
+      data: null,
+      error: { message: "You were removed from this workspace and cannot rejoin" },
     });
-    fake().queue("workspace_members", { data: null });
-    fake().queue("workspace_removals", { data: { id: "rm1" } });
     await expect(acceptInvite({ token: "old-link" })).rejects.toThrow(/removed/);
 
-    fake().queue("workspace_invites", {
-      data: {
-        workspace_id: "ws1",
-        role: "member",
-        revoked: false,
-        expires_at: new Date(Date.now() + 86400000).toISOString(),
-        max_uses: null,
-        uses: 0,
-        workspaces: { name: "Acme" },
-      },
-    });
+    fake().queue("rpc:peek_invite", { data: [{ status: "ok", workspace_name: "Acme", role: "member" }] });
     expect((await peekInvite({ token: "old-link" })).status).toBe("ok");
   });
 

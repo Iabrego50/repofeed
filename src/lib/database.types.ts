@@ -1518,6 +1518,22 @@ export type Database = {
         }
         Returns: string
       }
+      peek_invite: {
+        Args: {
+          p_token: string
+        }
+        Returns: {
+          status: string
+          workspace_name: string | null
+          role: string | null
+        }[]
+      }
+      accept_invite: {
+        Args: {
+          p_token: string
+        }
+        Returns: string
+      }
       get_workspace_join_code: {
         Args: {
           p_workspace_id: string
