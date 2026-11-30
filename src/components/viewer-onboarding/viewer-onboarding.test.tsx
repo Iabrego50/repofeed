@@ -34,23 +34,6 @@ describe("ViewerOnboarding", () => {
     expect(localStorage.getItem(VIEWER_ONBOARDING_DONE_KEY)).toBe("1");
   });
 
-  it("after joining, ends on the channels instead of asking for a code", () => {
-    const onDone = vi.fn();
-    render(
-      <MemoryRouter>
-        <ViewerOnboarding joined workspaceName="Acme Research" onDone={onDone} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Continue$/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^Continue$/i }));
-    expect(screen.getByRole("heading", { name: /Change the channel any time/i })).toBeInTheDocument();
-    expect(screen.queryByText(/join code/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Start watching/i }));
-    expect(onDone).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(VIEWER_ONBOARDING_DONE_KEY)).toBe("1");
-  });
-
   it("shows Back after the first step and restores the previous step", async () => {
     render(
       <MemoryRouter initialEntries={["/welcome"]}>

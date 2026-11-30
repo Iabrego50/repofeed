@@ -96,10 +96,13 @@ describe("JoinPage on the web", () => {
     expect(bag.redeem).toHaveBeenCalledTimes(1);
 
     // The stakeholder story, named for their team, not the researcher one.
-    expect(await screen.findByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.click(screen.getByRole("button", { name: "Start watching" }));
+    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
+    expect(screen.getByText("You’re in")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep watching" }));
+    expect(screen.getByText(/^Acme Research learns something about your customers/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "I’d rather not dig" }));
+    await user.click(screen.getByRole("button", { name: "Show me the channels" }));
+    await user.click(await screen.findByRole("button", { name: /^Start watching Wood/ }));
 
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
     expect(prefersChannelHome()).toBe(true);
@@ -128,8 +131,15 @@ describe("JoinPage on the web", () => {
     const user = userEvent.setup();
     renderAt("/join?code=AB12CD34");
 
-    expect(await screen.findByRole("heading", { name: "Acme Research shares its research here." })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Skip" }));
+    expect(await screen.findByRole("heading", { name: "Remember 8pm?" })).toBeInTheDocument();
+    expect(screen.getByText("Stakeholder preview")).toBeInTheDocument();
+    // Wait for the channel check, so Skip opens a channel that has something on.
+    await user.click(screen.getByRole("button", { name: "Keep watching" }));
+    await user.click(screen.getByRole("button", { name: "I’d rather not dig" }));
+    await user.click(screen.getByRole("button", { name: "Show me the channels" }));
+    await screen.findByRole("button", { name: /^Start watching/ });
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("button", { name: "Skip the story" }));
 
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/d/wood"));
     expect(prefersChannelHome()).toBe(false);

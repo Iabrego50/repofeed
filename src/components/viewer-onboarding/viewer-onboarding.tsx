@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils.ts";
 
 const VIEWER_HISTORY_KEY = "repofeed_viewer_step";
 
-const PRE_JOIN_STEPS = [
+const STEPS = [
   {
     id: "invite",
     eyebrow: "You were invited",
@@ -32,47 +32,13 @@ const PRE_JOIN_STEPS = [
   },
 ] as const;
 
-/** Shown on the web straight after a link or code is accepted: the viewer is already in. */
-function joinedSteps(workspaceName?: string) {
-  const team = workspaceName?.trim();
-  return [
-    {
-      id: "in",
-      eyebrow: team ? `You’re in · ${team}` : "You’re in",
-      title: team ? `${team} shares its research here.` : "Your team’s research plays here.",
-      body: "No reports to read. The research team cuts what they learned into short scenes, each with the quote and the source behind it, so everyone sees the same findings.",
-      icon: Radio,
-    },
-    PRE_JOIN_STEPS[1],
-    {
-      id: "channels",
-      eyebrow: "Next",
-      title: "Change the channel any time.",
-      body: "Each channel is its own feed. You’ll start on one that has something new. Switch from the bar at the top whenever you like.",
-      icon: Play,
-    },
-  ];
-}
-
 /**
  * Native (iOS) viewer-only onboarding. No pricing, no researcher signup —
  * just enough context before `/join` and the division home.
  */
-export default function ViewerOnboarding({
-  joined = false,
-  workspaceName,
-  onDone,
-}: {
-  /** Named in the first step when the viewer has joined a workspace. */
-  workspaceName?: string;
-  /** The viewer has already redeemed a code: tell them what they are about to watch. */
-  joined?: boolean;
-  /** Where to go when the story ends. Defaults to the join-code screen. */
-  onDone?: () => void;
-} = {}) {
+export default function ViewerOnboarding() {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
-  const STEPS = joined ? joinedSteps(workspaceName) : PRE_JOIN_STEPS;
   const step = STEPS[index]!;
   const Icon = step.icon;
   const last = index === STEPS.length - 1;
@@ -88,7 +54,7 @@ export default function ViewerOnboarding({
   useEffect(() => {
     const onPop = (event: PopStateEvent) => {
       const raw = (event.state as Record<string, unknown> | null)?.[VIEWER_HISTORY_KEY];
-      if (typeof raw === "number" && raw >= 0 && raw < PRE_JOIN_STEPS.length) {
+      if (typeof raw === "number" && raw >= 0 && raw < STEPS.length) {
         setIndex(raw);
         return;
       }
@@ -105,8 +71,7 @@ export default function ViewerOnboarding({
   }, [index]);
 
   const goTo = useCallback((nextIndex: number, mode: "push" | "replace") => {
-    // Both scripts have the same number of steps.
-    const clamped = Math.min(PRE_JOIN_STEPS.length - 1, Math.max(0, nextIndex));
+    const clamped = Math.min(STEPS.length - 1, Math.max(0, nextIndex));
     setIndex(clamped);
     try {
       const state = { [VIEWER_HISTORY_KEY]: clamped };
@@ -128,8 +93,7 @@ export default function ViewerOnboarding({
 
   const finish = () => {
     markViewerOnboardingComplete();
-    if (onDone) onDone();
-    else navigate("/join", { replace: true });
+    navigate("/join", { replace: true });
   };
 
   return (
@@ -179,7 +143,7 @@ export default function ViewerOnboarding({
               className="h-11 flex-1 px-5 font-semibold"
               onClick={() => (last ? finish() : goTo(index + 1, "push"))}
             >
-              {last ? (joined ? "Start watching" : "Enter join code") : "Continue"}
+              {last ? "Enter join code" : "Continue"}
             </Button>
           </div>
         </div>

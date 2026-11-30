@@ -6,6 +6,9 @@ import { JoinCodePanelView } from "@/components/design-system/join-code-panel.ts
 import { StudyShell } from "@/components/design-system/study-shell.tsx";
 import SlopShell, { SlopBrand, SlopPill } from "@/components/slop/slop-shell.tsx";
 import ViewerOnboarding from "@/components/viewer-onboarding/viewer-onboarding.tsx";
+import StakeholderStory from "@/components/stakeholder-story/stakeholder-story.tsx";
+import type { ChannelInfo } from "@/components/stakeholder-story/channel-info.ts";
+import type { FeedReel } from "@/lib/api/mappers";
 import StorySignupPlans from "@/components/story-onboarding/story-signup-plans.tsx";
 import {
   DIVISION_CHANNEL_CODES,
@@ -39,11 +42,41 @@ function StorySignupFixture() {
   );
 }
 
+/** Fixture scenes for the stakeholder story: stock footage, invented lines. */
+function fixtureReel(n: number, hook: string, source: string): FeedReel {
+  return {
+    _id: `fx-${n}`,
+    id: `fx-${n}`,
+    title: hook,
+    studyTitle: "Onboarding interviews",
+    scenes: [{ type: "hook", text: hook }],
+    sourceNames: [source],
+    footage: { url: `/story/reel-${n}.mp4`, caption: "", media: "video" },
+  } as unknown as FeedReel;
+}
+
+const FIXTURE_CHANNELS: ChannelInfo[] = [
+  {
+    slug: "auto",
+    count: 24,
+    reels: [
+      fixtureReel(1, "Painters skip the *mixing* screen when the shop is busy", "interviews.docx"),
+      fixtureReel(2, "Estimators want *one* total, not five", "survey-q3.xlsx"),
+      fixtureReel(3, "“Week one felt like magic. By week three I’d *muted* it.”", "usability.pdf"),
+    ],
+  },
+  { slug: "gi", count: 6, reels: [] },
+  { slug: "wood", count: 0, reels: [] },
+  { slug: "marine", count: 1, reels: [] },
+  { slug: "website", count: 0, reels: [] },
+];
+
 const FIXTURE_CODE = "7K3M9PQ2";
 const WORKSPACE = "Acme Research";
 
 const HARNESS_SCREENS = [
   "01-viewer-onboarding",
+  "03-stakeholder-story",
   "02-story-signup",
   "07-join-code",
   "08-division",
@@ -606,6 +639,8 @@ export default function DesignHarnessPage() {
   switch (screen) {
     case "01-viewer-onboarding":
       return <ViewerOnboarding />;
+    case "03-stakeholder-story":
+      return <StakeholderStory workspaceName={WORKSPACE} channels={FIXTURE_CHANNELS} onDone={() => undefined} />;
     case "02-story-signup":
       return <StorySignupFixture />;
     case "07-join-code":

@@ -1,29 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "@/lib/api/complete";
-import { DIVISION_HOME_PATH, DIVISION_SLUGS, divisionFeedPath } from "@/lib/divisions.ts";
+import { DIVISION_HOME_PATH, divisionFeedPath } from "@/lib/divisions.ts";
 import { setChannelHomePreference } from "@/lib/native-access.ts";
 import { hasCompletedViewerOnboarding } from "@/lib/story-onboarding.ts";
 import { Spinner } from "@/components/ui/spinner.tsx";
-import ViewerOnboarding from "./viewer-onboarding.tsx";
-
-/** The first channel with something published, so nobody lands on an empty screen. */
-async function firstLiveChannelPath(workspaceId: string): Promise<string> {
-  try {
-    const counts = await Promise.all(
-      DIVISION_SLUGS.map((division) =>
-        api.feed
-          .list({ workspaceId, division, limit: 1 })
-          .then((reels: unknown[]) => reels.length)
-          .catch(() => 0),
-      ),
-    );
-    const live = DIVISION_SLUGS.find((_, i) => counts[i]! > 0);
-    return live ? divisionFeedPath(live) : DIVISION_HOME_PATH;
-  } catch {
-    return DIVISION_HOME_PATH;
-  }
-}
+import { firstLiveChannel, loadChannels, type ChannelInfo } from "./channel-info.ts";
+import StakeholderStory from "./stakeholder-story.tsx";
 
 /**
  * What everyone sees straight after coming in through a feed link or a join
@@ -45,18 +27,28 @@ export default function StakeholderWelcome({
   const navigate = useNavigate();
   const isViewer = role === "member";
   const [showStory] = useState(() => !isViewer || !hasCompletedViewerOnboarding());
+  const [channels, setChannels] = useState<ChannelInfo[] | undefined>(undefined);
 
   useEffect(() => {
     if (isViewer) setChannelHomePreference(true);
   }, [isViewer]);
 
-  const openFeed = useCallback(async () => {
-    navigate(await firstLiveChannelPath(workspaceId), { replace: true });
-  }, [navigate, workspaceId]);
-
   useEffect(() => {
-    if (!showStory) void openFeed();
-  }, [showStory, openFeed]);
+    let cancelled = false;
+    void loadChannels(workspaceId).then((loaded) => {
+      if (!cancelled) setChannels(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceId]);
+
+  // Returning viewers skip the story and go straight to something that is on.
+  useEffect(() => {
+    if (showStory || !channels) return;
+    const live = firstLiveChannel(channels);
+    navigate(live ? divisionFeedPath(live) : DIVISION_HOME_PATH, { replace: true });
+  }, [showStory, channels, navigate]);
 
   if (!showStory) {
     return (
@@ -65,5 +57,12 @@ export default function StakeholderWelcome({
       </div>
     );
   }
-  return <ViewerOnboarding joined workspaceName={workspaceName} onDone={() => void openFeed()} />;
+  return (
+    <StakeholderStory
+      workspaceName={workspaceName}
+      channels={channels}
+      preview={!isViewer}
+      onDone={(path) => navigate(path, { replace: true })}
+    />
+  );
 }
