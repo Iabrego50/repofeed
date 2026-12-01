@@ -2,8 +2,16 @@ import Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Plan } from "@/schema";
 import { requiredEnv } from "../server-env.js";
-import { TRIAL_DAYS, teamSeats } from "./constants.js";
-import { requireStripePriceId, requireStripeSecret, resolveStripePortalConfiguration } from "./prices.js";
+import { TRIAL_DAYS, businessExtraEditors, teamSeats } from "./constants.js";
+import {
+  BusinessCheckoutUnavailableError,
+  requireStripePriceId,
+  requireStripeSecret,
+  resolveBusinessExtraEditorPriceId,
+  resolveStripePriceId,
+  resolveStripePortalConfiguration,
+  type PaidPlan,
+} from "./prices.js";
 export { syncPlanToDatabase } from "./sync-plan.js";
 
 let stripe: Stripe | undefined;
@@ -61,10 +69,36 @@ export async function getOrCreateCustomer(
   return customer.id;
 }
 
+export function buildCheckoutLineItems(args: {
+  plan: PaidPlan;
+  interval: "month" | "year";
+  editorCount: number;
+  env?: NodeJS.ProcessEnv;
+}): { price: string; quantity: number }[] {
+  const env = args.env ?? process.env;
+  const editors = args.editorCount || 1;
+
+  if (args.plan === "business") {
+    const base = resolveStripePriceId("business", args.interval, env);
+    if (!base) throw new BusinessCheckoutUnavailableError();
+    const items: { price: string; quantity: number }[] = [{ price: base, quantity: 1 }];
+    const extra = businessExtraEditors(editors);
+    if (extra > 0) {
+      const extraPrice = resolveBusinessExtraEditorPriceId(args.interval, env);
+      if (!extraPrice) throw new BusinessCheckoutUnavailableError();
+      items.push({ price: extraPrice, quantity: extra });
+    }
+    return items;
+  }
+
+  const quantity = args.plan === "team" ? teamSeats(editors) : 1;
+  return [{ price: requireStripePriceId(args.plan, args.interval, env), quantity }];
+}
+
 export async function createCheckoutSession(
   args: {
     workspaceId: string;
-    plan: "pro" | "team";
+    plan: PaidPlan;
     interval: "month" | "year";
     userId: string;
     successUrl: string;
@@ -81,8 +115,11 @@ export async function createCheckoutSession(
     .eq("workspace_id", args.workspaceId)
     .in("role", ["owner", "editor"]);
 
-  const quantity = args.plan === "team" ? teamSeats(editorCount || 1) : 1;
-  const priceId = requireStripePriceId(args.plan, args.interval);
+  const line_items = buildCheckoutLineItems({
+    plan: args.plan,
+    interval: args.interval,
+    editorCount: editorCount || 1,
+  });
 
   const { data: userData } = await supabase
     .from("users")
@@ -93,12 +130,7 @@ export async function createCheckoutSession(
   const session = await getStripe().checkout.sessions.create({
     customer: customerId,
     mode: "subscription",
-    line_items: [
-      {
-        price: priceId,
-        quantity,
-      },
-    ],
+    line_items,
     success_url: args.successUrl,
     cancel_url: args.cancelUrl,
     subscription_data: checkoutSubscriptionData({
@@ -144,7 +176,7 @@ export async function createPortalSession(
 export function checkoutSubscriptionData(args: {
   trialUsed: boolean;
   workspaceId: string;
-  plan: "pro" | "team";
+  plan: PaidPlan;
   interval: "month" | "year";
 }): {
   metadata: { workspace_id: string; plan: string; interval: string };

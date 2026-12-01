@@ -121,7 +121,7 @@ export type Acquisition = {
 const MS_DAY = 86_400_000;
 
 /** Monthly list price per seat, used only for the MRR estimate. */
-const LIST_PRICE_CENTS: Record<string, number> = { pro: 2900, team: 5900 };
+const LIST_PRICE_CENTS: Record<string, number> = { pro: 7900, team: 9900, business: 49900 };
 
 const PAID_MEDIUMS = new Set(["cpc", "ppc", "paid", "paidsearch", "paid_search", "paid-search", "paidsocial", "paid_social", "paid-social", "display", "ads", "ad", "sponsored", "cpm", "retargeting"]);
 const SOCIAL = ["linkedin", "facebook", "meta", "instagram", "twitter", "x.com", "t.co", "tiktok", "reddit", "youtube", "threads", "bluesky"];
@@ -457,7 +457,12 @@ export function buildAcquisition(input: {
     .filter((workspace) => workspace.paid_plan && cohortIds.has(workspace.created_by))
     .reduce((total, workspace) => {
       const price = LIST_PRICE_CENTS[workspace.paid_plan ?? ""] ?? 0;
-      const seats = workspace.paid_plan === "team" ? Math.max(2, workspace.seats ?? 2) : 1;
+      const seats =
+        workspace.paid_plan === "team"
+          ? Math.max(2, workspace.seats ?? 2)
+          : workspace.paid_plan === "business"
+            ? Math.max(5, workspace.seats ?? 5)
+            : 1;
       return total + price * seats;
     }, 0);
 

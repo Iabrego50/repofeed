@@ -167,8 +167,8 @@ describe("StoryOnboarding", () => {
     fireEvent.click(screen.getByRole("button", { name: /Put it on air/i }));
     expect(screen.getByRole("heading", { name: /You're on air/i })).toBeInTheDocument();
     expect(screen.getByText(/^Plans$/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Start free$/i })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Start 14-day trial/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Request a demo/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: /Talk to sales/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Learn more/i })).toHaveAttribute("href", "/landing");
     expect(screen.getByRole("button", { name: /^Back$/i })).toBeVisible();
   });

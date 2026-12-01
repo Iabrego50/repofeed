@@ -91,6 +91,7 @@ describe("reel AI video policy", () => {
     expect(studyVideoCap("free")).toBe(PLAN_VIDEO_CAPS.free);
     expect(studyVideoCap("pro")).toBe(PLAN_VIDEO_CAPS.pro);
     expect(studyVideoCap("team")).toBe(PLAN_VIDEO_CAPS.team);
+    expect(studyVideoCap("business")).toBe(PLAN_VIDEO_CAPS.business);
     expect(studyVideoCap("pro", { OPENAI_VIDEO_STUDY_CAP: "3" })).toBe(3);
     expect(countsTowardCap({ footage: null, video: queuedVideoState() })).toBe(
       true,

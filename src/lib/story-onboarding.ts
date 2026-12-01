@@ -113,7 +113,7 @@ export function markViewerOnboardingComplete(): void {
   writeLocalFlag(VIEWER_ONBOARDING_DONE_KEY);
 }
 
-export type PendingPlan = { plan: "pro" | "team"; interval: "month" | "year" };
+export type PendingPlan = { plan: "pro" | "team" | "business"; interval: "month" | "year" };
 
 export function setPendingPlan(plan: PendingPlan): void {
   try {
@@ -130,7 +130,7 @@ export function takePendingPlan(): PendingPlan | null {
     sessionStorage.removeItem(PENDING_PLAN_KEY);
     const parsed = JSON.parse(raw) as PendingPlan;
     if (
-      (parsed.plan === "pro" || parsed.plan === "team") &&
+      (parsed.plan === "pro" || parsed.plan === "team" || parsed.plan === "business") &&
       (parsed.interval === "month" || parsed.interval === "year")
     ) {
       return parsed;

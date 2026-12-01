@@ -3,11 +3,20 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils.ts";
 import type { Plan } from "@/schema/validators";
-import { PLANS, formatPrice, type Interval, type PlanCard } from "@/lib/plans.ts";
+import {
+  PLANS,
+  SALES_MAILTO,
+  formatPrice,
+  type CheckoutPlan,
+  type Interval,
+  type PlanCard,
+} from "@/lib/plans.ts";
 
 /** One plan column. Shared by the public pricing section and the in-app billing page so the two never drift. */
 export function PlanColumn({ plan, interval, action, note }: { plan: PlanCard; interval: Interval; action: ReactNode; note?: string }) {
-  const yearlySaving = (plan.price.month - plan.price.year) * 12;
+  const monthly = plan.price?.[interval];
+  const yearlySaving =
+    plan.price && plan.price.month > plan.price.year ? (plan.price.month - plan.price.year) * 12 : 0;
   return (
     <div className={cn("flex flex-col rounded-xl border bg-card p-6", plan.highlight ? "border-foreground shadow-lift" : "border-border")}>
       <div className="flex items-baseline justify-between gap-2">
@@ -16,11 +25,19 @@ export function PlanColumn({ plan, interval, action, note }: { plan: PlanCard; i
       </div>
       <p className="mt-0.5 text-sm text-muted-foreground">{plan.tagline}</p>
       <p className="mt-5 flex items-baseline gap-1.5">
-        <span className="text-4xl font-bold tracking-tight">{formatPrice(plan.price[interval])}</span>
-        <span className="text-sm text-muted-foreground">{plan.id === "free" ? "forever" : plan.unit}</span>
+        <span className="text-4xl font-bold tracking-tight">
+          {monthly == null ? "Custom" : formatPrice(monthly)}
+        </span>
+        <span className="text-sm text-muted-foreground">{plan.unit}</span>
       </p>
       <p className="mt-1 min-h-5 text-sm text-muted-foreground">
-        {plan.id === "free" ? "No card needed" : interval === "year" && yearlySaving > 0 ? `Billed yearly. You save $${yearlySaving.toFixed(0)} a year.` : "Billed monthly"}
+        {plan.id === "enterprise"
+          ? "Annual contracts · Talk to sales"
+          : interval === "year" && plan.yearlyTotal
+            ? `$${plan.yearlyTotal.toLocaleString("en-US")}/yr${plan.id === "team" ? " per editor" : ""}. You save $${yearlySaving.toFixed(0)} a year.`
+            : interval === "year" && yearlySaving > 0
+              ? `Billed yearly. You save $${yearlySaving.toFixed(0)} a year.`
+              : "Billed monthly"}
       </p>
       <ul className="mt-6 flex-1 space-y-2.5">
         {plan.features.map((feature) => (
@@ -44,7 +61,7 @@ export default function PlanGrid({
   onIntervalChange,
 }: {
   currentPlan: Plan;
-  onSelect: (plan: "pro" | "team", interval: Interval) => void;
+  onSelect: (plan: CheckoutPlan, interval: Interval) => void;
   usage?: { studies: number; editors: number };
   trialAvailable: boolean;
   interval?: Interval;
@@ -59,7 +76,12 @@ export default function PlanGrid({
       <div className="mb-6 flex justify-center">
         <IntervalToggle value={interval} onChange={setInterval} />
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      {currentPlan === "free" && (
+        <p className="mb-4 text-center text-sm text-muted-foreground">
+          This workspace is on Free (legacy). Viewers stay free on every plan.
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((plan) => (
           <PlanColumn
             key={plan.id}
@@ -68,17 +90,21 @@ export default function PlanGrid({
             action={
               currentPlan === plan.id ? (
                 <Button disabled variant="outline" className="h-10 w-full">Your current plan</Button>
-              ) : plan.id === "free" ? (
-                <Button variant="outline" disabled className="h-10 w-full">Included with every workspace</Button>
+              ) : plan.id === "enterprise" ? (
+                <Button asChild variant="outline" className="h-10 w-full font-semibold">
+                  <a href={SALES_MAILTO}>Talk to sales</a>
+                </Button>
               ) : (
                 <Button
                   onClick={() => {
-                    if (plan.id === "pro" || plan.id === "team") onSelect(plan.id, interval);
+                    if (plan.id === "pro" || plan.id === "team" || plan.id === "business") {
+                      onSelect(plan.id, interval);
+                    }
                   }}
                   variant={plan.highlight ? "default" : "outline"}
                   className="h-10 w-full font-semibold"
                 >
-                  {trialAvailable ? "Start 14-day trial" : `Upgrade to ${plan.name}`}
+                  {trialAvailable ? `Start 14-day trial` : `Upgrade to ${plan.name}`}
                 </Button>
               )
             }
@@ -107,7 +133,7 @@ export function IntervalToggle({ value, onChange }: { value: Interval; onChange:
   return (
     <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-lg border border-border bg-card p-0.5">
       {option("month", "Monthly")}
-      {option("year", "Yearly, save 20%")}
+      {option("year", "Yearly")}
     </div>
   );
 }

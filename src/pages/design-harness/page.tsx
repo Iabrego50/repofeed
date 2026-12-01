@@ -10,6 +10,9 @@ import StakeholderStory from "@/components/stakeholder-story/stakeholder-story.t
 import type { ChannelInfo } from "@/components/stakeholder-story/channel-info.ts";
 import type { FeedReel } from "@/lib/api/mappers";
 import StorySignupPlans from "@/components/story-onboarding/story-signup-plans.tsx";
+import PlanGrid from "@/components/plan-grid.tsx";
+import PageHeader from "@/components/page-header.tsx";
+import PricingSection from "@/pages/landing/pricing-section.tsx";
 import {
   DIVISION_CHANNEL_CODES,
   DIVISION_HINTS,
@@ -32,13 +35,40 @@ function StorySignupFixture() {
           <span className="slop-serif-emphasis slop-text-gradient-hot">channel</span>.
         </h1>
         <p className="slop-lead mt-2 max-w-prose">
-          Same prices as the site. Viewers stay free. Paid plans open Stripe after workspace setup.
+          Same prices as the site. Viewers stay free. Request a demo to continue; checkout stays on /billing for sold workspaces.
         </p>
         <div className="mt-8">
           <StorySignupPlans onStartFree={() => undefined} onStartPaid={() => undefined} />
         </div>
       </div>
     </SlopShell>
+  );
+}
+
+/** Same PlanGrid the real /billing page uses (auth-free fixture for review). */
+function BillingFixture() {
+  return (
+    <div className="mx-auto max-w-5xl px-5 py-8 lg:py-12">
+      <PageHeader
+        eyebrow="Acme Research"
+        title="Plan and billing"
+        description="You pay for the people who make studies. Everyone who watches is free."
+      />
+      <div className="mt-8" />
+      <div className="mb-8">
+        <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
+          <div className="rounded-xl border border-border bg-card px-4 py-3">
+            <dt className="text-sm text-muted-foreground">Active studies</dt>
+            <dd className="text-2xl font-bold">2</dd>
+          </div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3">
+            <dt className="text-sm text-muted-foreground">Editors</dt>
+            <dd className="text-2xl font-bold">1</dd>
+          </div>
+        </dl>
+      </div>
+      <PlanGrid currentPlan="free" onSelect={() => undefined} trialAvailable usage={{ studies: 2, editors: 1 }} />
+    </div>
   );
 }
 
@@ -78,6 +108,8 @@ const HARNESS_SCREENS = [
   "01-viewer-onboarding",
   "03-stakeholder-story",
   "02-story-signup",
+  "04-billing",
+  "05-landing-pricing",
   "07-join-code",
   "08-division",
   "10-upload",
@@ -678,6 +710,14 @@ export default function DesignHarnessPage() {
       return <StakeholderStory workspaceName={WORKSPACE} channels={FIXTURE_CHANNELS} onDone={() => undefined} />;
     case "02-story-signup":
       return <StorySignupFixture />;
+    case "04-billing":
+      return <BillingFixture />;
+    case "05-landing-pricing":
+      return (
+        <div className="min-h-dvh bg-paper">
+          <PricingSection variant="harness" />
+        </div>
+      );
     case "07-join-code":
       return (
         <SlopShell>

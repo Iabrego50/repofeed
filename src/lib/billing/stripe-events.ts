@@ -13,7 +13,7 @@ export type StripeSubscriptionLike = {
 };
 
 function asPlan(value: unknown): Plan | undefined {
-  if (value === "pro" || value === "team" || value === "free") return value;
+  if (value === "pro" || value === "team" || value === "business" || value === "free") return value;
   return undefined;
 }
 

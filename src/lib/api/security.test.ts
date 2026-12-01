@@ -28,7 +28,7 @@ describe("security safeguards", () => {
   });
 
   it("assertPaid blocks free users from pro features", () => {
-    expect(() => assertPaid("free", FEATURE_PRO)).toThrow(/part of Pro/);
+    expect(() => assertPaid("free", FEATURE_PRO)).toThrow(/part of Researcher/);
     expect(() => assertPaid("pro", FEATURE_PRO)).not.toThrow();
     expect(() => assertPaid("team", FEATURE_PRO)).not.toThrow();
   });
