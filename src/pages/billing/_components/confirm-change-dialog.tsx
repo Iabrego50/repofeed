@@ -8,13 +8,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { PLAN_LABEL } from '@/lib/plans';
 import type { Plan } from '@/schema/validators';
-
-const PLAN_NAMES = {
-  free: 'Free',
-  pro: 'Pro',
-  team: 'Team',
-};
 
 export default function ConfirmChangeDialog({
   open,
@@ -34,16 +29,19 @@ export default function ConfirmChangeDialog({
   loading: boolean;
 }) {
   const isUpgrade = plan !== 'free';
+  const nextName = PLAN_LABEL[plan] ?? plan;
+  const currentName = PLAN_LABEL[currentPlan] ?? currentPlan;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isUpgrade ? 'Upgrade' : 'Change'} to {PLAN_NAMES[plan]}
+            {isUpgrade ? 'Upgrade' : 'Change'} to {nextName}
           </DialogTitle>
           <DialogDescription>
-            You're about to change from {PLAN_NAMES[currentPlan]} to {PLAN_NAMES[plan]}.
+            You're about to change from {currentName} to {nextName}
+            {interval === 'year' ? ' (yearly)' : ' (monthly)'}.
             {isUpgrade && (
               <> This will redirect you to Stripe to complete your purchase.</>
             )}

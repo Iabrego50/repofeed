@@ -29,8 +29,8 @@ export interface Workspace {
   name: string;
   created_by: string;
   customer_id?: string;
-  paid_plan?: 'pro' | 'team';
-  lapsed_plan?: 'pro' | 'team';
+  paid_plan?: 'pro' | 'team' | 'business';
+  lapsed_plan?: 'pro' | 'team' | 'business';
   seat_variant?: string;
   seats?: number;
   seat_overage?: boolean;

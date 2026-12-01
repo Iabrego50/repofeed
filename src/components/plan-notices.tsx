@@ -12,8 +12,9 @@ import { isNativeIos } from "@/lib/native";
 
 const PLAN_LABEL = {
   free: 'Free',
-  pro: 'Pro',
+  pro: 'Researcher',
   team: 'Team',
+  business: 'Business',
 };
 
 function Banner({ icon, children, actions }: { icon: React.ReactNode; children: React.ReactNode; actions?: React.ReactNode }) {

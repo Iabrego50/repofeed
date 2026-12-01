@@ -52,7 +52,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq("id", workspaceId)
       .maybeSingle();
 
-    const plan = data?.paid_plan === "pro" || data?.paid_plan === "team" ? data.paid_plan : "free";
+    const paid = data?.paid_plan;
+    const plan =
+      paid === "pro" || paid === "team" || paid === "business" ? paid : "free";
     return res.status(200).json({ plan, variant: data?.seat_variant ?? null });
   } catch (error) {
     return sendRouteError(res, error);

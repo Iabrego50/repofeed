@@ -35,7 +35,7 @@ async function billingFetch<T>(url: string, init: RequestInit): Promise<T> {
 
 export async function checkout(args: {
   workspaceId: string;
-  plan: "pro" | "team";
+  plan: "pro" | "team" | "business";
   interval: "month" | "year";
   successUrl: string;
   cancelUrl: string;

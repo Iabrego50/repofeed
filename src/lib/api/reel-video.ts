@@ -16,6 +16,7 @@ export const PLAN_VIDEO_CAPS = {
   free: 6,
   pro: 12,
   team: 24,
+  business: 48,
 } as const;
 
 export type VideoPlan = keyof typeof PLAN_VIDEO_CAPS;
@@ -159,6 +160,7 @@ export function studyVideoCap(
     const override = Number(raw);
     if (Number.isFinite(override) && override >= 0) return Math.floor(override);
   }
+  if (plan === "business") return PLAN_VIDEO_CAPS.business;
   if (plan === "team") return PLAN_VIDEO_CAPS.team;
   if (plan === "pro") return PLAN_VIDEO_CAPS.pro;
   return PLAN_VIDEO_CAPS.free;

@@ -32,9 +32,11 @@ import {
   countEditors,
   teamSeats,
 } from "./limits";
-import { checkoutSubscriptionData, portalSessionParams } from "./stripe";
+import { businessExtraEditors } from "./constants";
+import { buildCheckoutLineItems, checkoutSubscriptionData, portalSessionParams } from "./stripe";
 import { handleStripeEvent } from "./stripe-events";
 import { planSyncPayload } from "./sync-plan";
+import { BusinessCheckoutUnavailableError } from "./prices";
 
 describe("plan limits", () => {
   beforeEach(() => {
@@ -53,6 +55,7 @@ describe("plan limits", () => {
     expect(EDITOR_LIMIT.free).toBe(1);
     expect(EDITOR_LIMIT.pro).toBe(1);
     expect(EDITOR_LIMIT.team).toBe(Number.POSITIVE_INFINITY);
+    expect(EDITOR_LIMIT.business).toBe(Number.POSITIVE_INFINITY);
     expect(teamSeats(1)).toBe(2);
     expect(teamSeats(5)).toBe(5);
   });
@@ -84,12 +87,18 @@ describe("plan limits", () => {
 
   it("assertEditorSeat throws when free plan tries to add second editor", async () => {
     fake().queue("workspace_members", { count: 1 });
-    await expect(assertEditorSeat("workspace-1", "free")).rejects.toThrow(/Team plan/);
+    await expect(assertEditorSeat("workspace-1", "free")).rejects.toThrow(/Team or Business/);
     expect(FEATURE_TEAM).toMatch(/editor/i);
   });
 
-  it("assertEditorSeat allows team plan unlimited editors", async () => {
+  it("businessExtraEditors bills only seats above the included five", () => {
+    expect(businessExtraEditors(5)).toBe(0);
+    expect(businessExtraEditors(7)).toBe(2);
+  });
+
+  it("assertEditorSeat allows team and business plan unlimited editors", async () => {
     await expect(assertEditorSeat("workspace-1", "team")).resolves.toBeUndefined();
+    await expect(assertEditorSeat("workspace-1", "business")).resolves.toBeUndefined();
   });
 
   it("countEditors queries owner and editor roles", async () => {
@@ -107,7 +116,26 @@ describe("stripe integration", () => {
 
   it("trial period is 14 days", () => {
     expect(TRIAL_DAYS).toBe(14);
-    expect(() => assertPaid("free", FEATURE_PRO)).toThrow(/Pro/);
+    expect(() => assertPaid("free", FEATURE_PRO)).toThrow(/Researcher/);
+  });
+
+  it("builds Business checkout line items with optional extra editors", () => {
+    const env = {
+      STRIPE_PRICE_BUSINESS_MONTHLY: "price_biz",
+      STRIPE_PRICE_BUSINESS_EXTRA_EDITOR_MONTHLY: "price_extra",
+    };
+    expect(
+      buildCheckoutLineItems({ plan: "business", interval: "month", editorCount: 5, env }),
+    ).toEqual([{ price: "price_biz", quantity: 1 }]);
+    expect(
+      buildCheckoutLineItems({ plan: "business", interval: "month", editorCount: 7, env }),
+    ).toEqual([
+      { price: "price_biz", quantity: 1 },
+      { price: "price_extra", quantity: 2 },
+    ]);
+    expect(() =>
+      buildCheckoutLineItems({ plan: "business", interval: "month", editorCount: 5, env: {} }),
+    ).toThrow(BusinessCheckoutUnavailableError);
   });
 
   it("omits trial_period_days when the trial is already used", () => {

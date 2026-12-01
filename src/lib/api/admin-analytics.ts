@@ -59,7 +59,7 @@ export type VideoProviderStat = {
 export type PlanUsageRow = {
   workspaceId: string;
   name: string;
-  plan: "free" | "pro" | "team";
+  plan: "free" | "pro" | "team" | "business";
   paid: boolean;
   customerId: string | null;
   studies: number;
@@ -574,7 +574,9 @@ export function buildAdminAnalytics(
   );
   const usage: PlanUsageRow[] = workspaces.map((workspace) => {
     const plan =
-      workspace.paid_plan === "team" || workspace.paid_plan === "pro"
+      workspace.paid_plan === "team" ||
+      workspace.paid_plan === "pro" ||
+      workspace.paid_plan === "business"
         ? workspace.paid_plan
         : "free";
     const wsStudies = studies.filter((study) => study.workspace_id === workspace.id);

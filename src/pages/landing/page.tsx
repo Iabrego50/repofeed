@@ -19,7 +19,7 @@ const SHELL = "mx-auto max-w-6xl px-5";
 const EYEBROW = "font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase";
 const H2 = "max-w-[22ch] text-balance text-[2rem] font-bold tracking-tight leading-[1.02] sm:text-[2.75rem]";
 const LEAD = "mt-4 max-w-[58ch] text-lg leading-relaxed text-muted-foreground";
-const FREE_NOTE = "Free for your first three studies. No card, no password.";
+const DEMO_NOTE = "Request a demo — we’ll walk through your use case. Viewers stay free on every plan.";
 
 const TRUST = [
   { title: "Files stay on your computer", body: "Your browser reads them. Only the text is sent." },
@@ -117,7 +117,7 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
                 Sign in
               </Link>
               <CtaLink location="nav" variant={variant} className="h-10 px-4 text-sm">
-                Start free
+                Request a demo
               </CtaLink>
             </>
           )}
@@ -164,13 +164,13 @@ export default function Landing() {
             <div ref={heroCtaRef} className="mt-8">
               <HeroSignup variant={variant.slug} />
               <p className="mt-3 text-[0.9375rem] text-slate-400">
-                {FREE_NOTE}{" "}
+                {DEMO_NOTE}{" "}
                 <Link
                   to="/demo"
                   onClick={() => track("demo_open", { location: "hero_text" })}
                   className="cursor-pointer font-medium whitespace-nowrap text-white underline underline-offset-4"
                 >
-                  Watch the demo first
+                  Watch the sample feed
                 </Link>
               </p>
             </div>
@@ -261,9 +261,9 @@ export default function Landing() {
           </ol>
           <div className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-3">
             <CtaLink location="how" variant={variant.slug}>
-              Start free
+              Request a demo
             </CtaLink>
-            <p className="text-[0.9375rem] text-muted-foreground">{FREE_NOTE}</p>
+            <p className="text-[0.9375rem] text-muted-foreground">{DEMO_NOTE}</p>
           </div>
         </section>
 
@@ -394,7 +394,7 @@ export default function Landing() {
               </p>
               <div ref={finalCtaRef} className="mt-6">
                 <HeroSignup variant={variant.slug} id="final-email" location="final" />
-                <p className="mt-3 text-[0.9375rem] text-white/55">{FREE_NOTE}</p>
+                <p className="mt-3 text-[0.9375rem] text-white/55">{DEMO_NOTE}</p>
               </div>
             </div>
           </div>

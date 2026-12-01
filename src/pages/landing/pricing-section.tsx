@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { IntervalToggle, PlanColumn } from "@/components/plan-grid.tsx";
-import { PLANS, type Interval } from "@/lib/plans.ts";
+import { Button } from "@/components/ui/button.tsx";
+import { track } from "@/lib/analytics";
+import { DEMO_REQUEST_PATH, PLANS, SALES_MAILTO, type Interval } from "@/lib/plans.ts";
+import { cn } from "@/lib/utils.ts";
 import { CtaLink } from "./_components/cta.tsx";
 
-/** Public pricing. Every button leads to sign-up; upgrades happen inside the app. */
+/** Public pricing. Sales-led: CTAs request a demo; checkout stays on /billing for sold workspaces. */
 export default function PricingSection({ variant = "" }: { variant?: string }) {
   const [interval, setInterval] = useState<Interval>("year");
   return (
@@ -18,22 +21,45 @@ export default function PricingSection({ variant = "" }: { variant?: string }) {
             Pay for editors. Viewers are free.
           </h2>
           <p className="mt-4 max-w-[58ch] text-lg leading-relaxed text-muted-foreground">
-            The people who watch, react and comment never need a paid seat. Paid plans start with a 14-day free trial,
-            one per person. Prices don’t include tax.
+            Members and viewers never need a paid seat. Request a demo to see the product; checkout stays available for
+            sold workspaces. Prices don’t include tax.
           </p>
         </div>
         <IntervalToggle value={interval} onChange={setInterval} />
       </div>
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((plan) => (
           <PlanColumn
             key={plan.id}
             plan={plan}
             interval={interval}
             action={
-              <CtaLink location={`pricing_${plan.id}`} variant={variant} secondary={!plan.highlight} className="w-full">
-                {plan.id === "free" ? "Start free" : "Start 14-day trial"}
-              </CtaLink>
+              plan.id === "enterprise" ? (
+                <Button asChild size="lg" variant="outline" className={cn("h-11 w-full px-5 text-[0.9375rem] font-semibold")}>
+                  <a
+                    href={SALES_MAILTO}
+                    onClick={() =>
+                      track("cta_click", {
+                        location: `pricing_${plan.id}`,
+                        variant: variant || "home",
+                        target: SALES_MAILTO,
+                      })
+                    }
+                  >
+                    Talk to sales
+                  </a>
+                </Button>
+              ) : (
+                <CtaLink
+                  location={`pricing_${plan.id}`}
+                  variant={variant}
+                  secondary={!plan.highlight}
+                  className="w-full"
+                  to={DEMO_REQUEST_PATH}
+                >
+                  Request a demo
+                </CtaLink>
+              )
             }
           />
         ))}

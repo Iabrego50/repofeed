@@ -1,6 +1,6 @@
 import { ServerNotConfiguredError } from "../server-env.js";
 
-export type PaidPlan = "pro" | "team";
+export type PaidPlan = "pro" | "team" | "business";
 export type BillingInterval = "month" | "year";
 
 const PRICE_ENV: Record<PaidPlan, Record<BillingInterval, readonly string[]>> = {
@@ -12,10 +12,23 @@ const PRICE_ENV: Record<PaidPlan, Record<BillingInterval, readonly string[]>> = 
     month: ["STRIPE_PRICE_TEAM_MONTHLY", "STRIPE_PRICE_TEAM"],
     year: ["STRIPE_PRICE_TEAM_YEARLY", "STRIPE_PRICE_TEAM"],
   },
+  business: {
+    month: ["STRIPE_PRICE_BUSINESS_MONTHLY"],
+    year: ["STRIPE_PRICE_BUSINESS_YEARLY"],
+  },
+};
+
+const BUSINESS_EXTRA_EDITOR_ENV: Record<BillingInterval, readonly string[]> = {
+  month: ["STRIPE_PRICE_BUSINESS_EXTRA_EDITOR_MONTHLY"],
+  year: ["STRIPE_PRICE_BUSINESS_EXTRA_EDITOR_YEARLY"],
 };
 
 export function stripePriceEnvNames(plan: PaidPlan, interval: BillingInterval): readonly string[] {
   return PRICE_ENV[plan][interval];
+}
+
+export function businessExtraEditorEnvNames(interval: BillingInterval): readonly string[] {
+  return BUSINESS_EXTRA_EDITOR_ENV[interval];
 }
 
 export function resolveStripePriceId(
@@ -28,6 +41,25 @@ export function resolveStripePriceId(
     if (value) return value;
   }
   return undefined;
+}
+
+export function resolveBusinessExtraEditorPriceId(
+  interval: BillingInterval,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  for (const name of businessExtraEditorEnvNames(interval)) {
+    const value = String(env[name] ?? "").trim();
+    if (value) return value;
+  }
+  return undefined;
+}
+
+/** True when both the Business base price and (if needed later) extra-editor prices can be resolved for an interval. */
+export function isBusinessCheckoutConfigured(
+  interval: BillingInterval,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return Boolean(resolveStripePriceId("business", interval, env));
 }
 
 export function requireStripePriceId(
@@ -58,4 +90,16 @@ export function resolveStripePortalConfiguration(
 ): string | undefined {
   const value = String(env.STRIPE_PORTAL_CONFIGURATION ?? "").trim();
   return value || undefined;
+}
+
+/** Soft failure when Business Stripe prices are not wired yet — callers should offer contact sales. */
+export class BusinessCheckoutUnavailableError extends Error {
+  readonly contactSales = true;
+
+  constructor(
+    message = "Business plan checkout isn’t available yet. Contact sales at hello@repofeed.ai.",
+  ) {
+    super(message);
+    this.name = "BusinessCheckoutUnavailableError";
+  }
 }

@@ -3,7 +3,7 @@
 export type Role = 'owner' | 'editor' | 'member';
 export type InviteRole = 'editor' | 'member';
 export type StudyStatus = 'draft' | 'generating' | 'review' | 'published' | 'archived';
-export type Plan = 'free' | 'pro' | 'team';
+export type Plan = 'free' | 'pro' | 'team' | 'business';
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 export type JobPhase = 'extract' | 'compose' | 'verify' | 'done';
 export type FindingType = 'insight' | 'quote' | 'stat' | 'recommendation' | 'context';
