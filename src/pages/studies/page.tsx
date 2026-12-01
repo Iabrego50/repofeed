@@ -16,6 +16,7 @@ import { isNativeIos } from "@/lib/native";
 import type { StudyStatus } from "@/schema/validators.ts";
 import StatusBadge from "./_components/status-badge.tsx";
 import StudyActions from "./_components/study-actions.tsx";
+import ChannelsPanel from "./_components/channels-panel.tsx";
 
 interface Study {
   _id: string;
@@ -153,6 +154,8 @@ export default function StudiesPage() {
           )}
         </section>
       )}
+
+      <ChannelsPanel />
     </div>
   );
 }

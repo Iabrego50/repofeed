@@ -184,9 +184,42 @@ export async function updateStudy(args: {
     throw new Error('Must be an editor');
   }
 
-  const allowed = new Set(['auto', 'gi', 'wood', 'marine', 'website']);
-  if (args.division !== undefined && args.division !== null && !allowed.has(args.division)) {
-    throw new Error('Invalid division');
+  if (args.division !== undefined && args.division !== null) {
+    const { data: channelRows, error: channelError } = await supabase
+      .from('workspace_channels')
+      .select('slug')
+      .eq('workspace_id', study.workspace_id)
+      .eq('slug', args.division)
+      .maybeSingle();
+
+    if (channelError) {
+      // Migration not applied yet — keep the historical five-slug allow-list.
+      const msg = (channelError.message ?? '').toLowerCase();
+      const missing =
+        channelError.code === '42P01' ||
+        channelError.code === 'PGRST205' ||
+        msg.includes('workspace_channels') ||
+        msg.includes('does not exist') ||
+        msg.includes('schema cache');
+      if (missing) {
+        const allowed = new Set(['auto', 'gi', 'wood', 'marine', 'website']);
+        if (!allowed.has(args.division)) throw new Error('Invalid division');
+      } else {
+        throw channelError;
+      }
+    } else if (!channelRows) {
+      // Empty table still falls back to defaults for pre-migrate workspaces.
+      const { count } = await supabase
+        .from('workspace_channels')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', study.workspace_id);
+      if ((count ?? 0) === 0) {
+        const allowed = new Set(['auto', 'gi', 'wood', 'marine', 'website']);
+        if (!allowed.has(args.division)) throw new Error('Invalid division');
+      } else {
+        throw new Error('Invalid division');
+      }
+    }
   }
 
   const updates: {

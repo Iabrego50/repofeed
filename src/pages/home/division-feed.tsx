@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Clapperboard } from "lucide-react";
 import { api } from "@/lib/api/complete";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
+import { useWorkspaceChannels } from "@/hooks/use-workspace-channels.ts";
 import { useIsDesktop } from "@/hooks/use-is-desktop.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
@@ -13,11 +14,9 @@ import { Presenter } from "@/pages/insights/deck/page.tsx";
 import type { Deck } from "@/pages/insights/deck/_lib/deck.ts";
 import {
   DIVISION_HOME_PATH,
-  DIVISION_LABELS,
-  DIVISION_SLUGS,
+  channelLabel,
   divisionFeedPath,
   isDivisionSlug,
-  type DivisionSlug,
 } from "@/lib/divisions.ts";
 import { useState } from "react";
 import { cn } from "@/lib/utils.ts";
@@ -26,23 +25,31 @@ import { cn } from "@/lib/utils.ts";
 export default function DivisionFeedPage() {
   const { division: raw } = useParams();
   const { current } = useWorkspace();
+  const { channels, isLoading: channelsLoading } = useWorkspaceChannels();
   const isDesktop = useIsDesktop();
   const [previewDeck, setPreviewDeck] = useState<Deck | null>(null);
 
-  if (!isDivisionSlug(raw)) {
-    return <Navigate to={DIVISION_HOME_PATH} replace />;
-  }
-  const division = raw as DivisionSlug;
+  const division = isDivisionSlug(raw) ? raw : null;
 
   const { data: reels, isLoading } = useQuery({
     queryKey: ["feed", "list", current?._id, "division", division],
-    queryFn: () => api.feed.list({ workspaceId: current!._id, division }),
-    enabled: !!current,
+    queryFn: () => api.feed.list({ workspaceId: current!._id, division: division! }),
+    enabled: !!current && !!division,
   });
+
+  if (!division) {
+    return <Navigate to={DIVISION_HOME_PATH} replace />;
+  }
+
+  // Once channels load, bounce unknown slugs home (still allow defaults before migrate).
+  if (!channelsLoading && channels && channels.length > 0 && !channels.some((c) => c.slug === division)) {
+    return <Navigate to={DIVISION_HOME_PATH} replace />;
+  }
 
   if (!current) return null;
 
-  const label = DIVISION_LABELS[division];
+  const label = channelLabel(division, channels);
+  const navChannels = channels ?? [];
   const canExport = (reels?.length ?? 0) > 0;
   const generateOverlay = canExport ? (
     <GeneratePptButton
@@ -80,12 +87,12 @@ export default function DivisionFeedPage() {
         aria-label="Channels"
         className="pointer-events-auto mt-1 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:justify-center"
       >
-        {DIVISION_SLUGS.map((slug) => {
-          const active = slug === division;
+        {navChannels.map((channel) => {
+          const active = channel.slug === division;
           return (
             <Link
-              key={slug}
-              to={divisionFeedPath(slug)}
+              key={channel.id}
+              to={divisionFeedPath(channel.slug)}
               replace
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -95,7 +102,7 @@ export default function DivisionFeedPage() {
                   : "border-white/25 bg-black/45 text-white/85 hover:bg-white/15 hover:text-white",
               )}
             >
-              {DIVISION_LABELS[slug]}
+              {channel.name}
             </Link>
           );
         })}

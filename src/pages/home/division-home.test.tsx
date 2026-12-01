@@ -8,7 +8,20 @@ vi.mock("@/components/native-viewer-account-menu.tsx", () => ({
 
 const role = vi.hoisted(() => ({ isEditor: false }));
 vi.mock("@/hooks/use-workspace.ts", () => ({
-  useWorkspace: () => ({ isEditor: role.isEditor }),
+  useWorkspace: () => ({ current: { _id: "ws1", name: "Acme" }, isEditor: role.isEditor }),
+}));
+
+vi.mock("@/hooks/use-workspace-channels.ts", () => ({
+  useWorkspaceChannels: () => ({
+    channels: [
+      { id: "1", workspaceId: "ws1", slug: "auto", name: "Auto", hint: "Automotive", sortOrder: 1, code: "CH 01" },
+      { id: "2", workspaceId: "ws1", slug: "gi", name: "GI", hint: "General Industrial", sortOrder: 2, code: "CH 02" },
+      { id: "3", workspaceId: "ws1", slug: "wood", name: "Wood", hint: "Wood", sortOrder: 3, code: "CH 03" },
+      { id: "4", workspaceId: "ws1", slug: "marine", name: "Marine", hint: "Marine", sortOrder: 4, code: "CH 04" },
+      { id: "5", workspaceId: "ws1", slug: "website", name: "Website", hint: "Website", sortOrder: 5, code: "CH 05" },
+    ],
+    isLoading: false,
+  }),
 }));
 
 import DivisionHomePage from "./division-home.tsx";

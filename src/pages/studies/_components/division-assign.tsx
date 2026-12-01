@@ -3,14 +3,8 @@ import { toast } from "sonner";
 import { api } from "@/lib/api/complete";
 import { SlopPill } from "@/components/slop/slop-shell.tsx";
 import { cn } from "@/lib/utils.ts";
-import {
-  DIVISION_CHANNEL_CODES,
-  DIVISION_HINTS,
-  DIVISION_LABELS,
-  DIVISION_SLUGS,
-  isDivisionSlug,
-  type DivisionSlug,
-} from "@/lib/divisions.ts";
+import { useWorkspaceChannels } from "@/hooks/use-workspace-channels.ts";
+import { isDivisionSlug } from "@/lib/divisions.ts";
 
 /**
  * Desktop control: assign a study to one mobile division feed (or none).
@@ -24,10 +18,12 @@ export default function DivisionAssign({
   value: string | null | undefined;
 }) {
   const queryClient = useQueryClient();
+  const { channels } = useWorkspaceChannels();
   const current = isDivisionSlug(value) ? value : null;
+  const currentChannel = channels?.find((c) => c.slug === current) ?? null;
 
   const mutation = useMutation({
-    mutationFn: (division: DivisionSlug | null) =>
+    mutationFn: (division: string | null) =>
       api.studies.updateDetails({ studyId, division }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["studies"] });
@@ -37,6 +33,8 @@ export default function DivisionAssign({
       toast.error(err instanceof Error ? err.message : "Couldn’t update division");
     },
   });
+
+  const list = channels ?? [];
 
   return (
     <section className="slop-scope space-y-8 rounded-2xl p-1">
@@ -72,16 +70,16 @@ export default function DivisionAssign({
             className="grid gap-3"
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))" }}
           >
-            {DIVISION_SLUGS.map((slug) => {
-              const selected = current === slug;
+            {list.map((channel) => {
+              const selected = current === channel.slug;
               return (
                 <button
-                  key={slug}
+                  key={channel.id}
                   type="button"
                   aria-pressed={selected}
                   disabled={mutation.isPending}
-                  title={DIVISION_HINTS[slug]}
-                  onClick={() => mutation.mutate(slug)}
+                  title={channel.hint ?? channel.name}
+                  onClick={() => mutation.mutate(channel.slug)}
                   className={cn(
                     "flex min-h-[88px] cursor-pointer flex-col items-start justify-between gap-2.5 p-4 text-left",
                     selected ? "slop-card slop-card-beam" : "slop-card",
@@ -91,7 +89,7 @@ export default function DivisionAssign({
                     className="font-mono text-[13px] tracking-[0.08em]"
                     style={{ color: selected ? "#c084fc" : "#94a3b8" }}
                   >
-                    {DIVISION_CHANNEL_CODES[slug]}
+                    {channel.code}
                   </span>
                   <span
                     className={cn(
@@ -99,7 +97,7 @@ export default function DivisionAssign({
                       selected && "slop-text-gradient",
                     )}
                   >
-                    {DIVISION_LABELS[slug]}
+                    {channel.name}
                   </span>
                 </button>
               );
@@ -135,13 +133,13 @@ export default function DivisionAssign({
             >
               Where it lands
             </h4>
-            {current ? (
+            {currentChannel ? (
               <>
                 <div className="slop-text-gradient text-4xl font-extrabold leading-tight tracking-tight">
-                  {DIVISION_LABELS[current]} channel
+                  {currentChannel.name} channel
                 </div>
                 <p className="m-0 text-base leading-relaxed" style={{ color: "#cbd5e1" }}>
-                  Scenes from this study appear in the {DIVISION_LABELS[current]} channel on the iOS app.
+                  Scenes from this study appear in the {currentChannel.name} channel on the iOS app.
                 </p>
               </>
             ) : (
@@ -154,8 +152,8 @@ export default function DivisionAssign({
             )}
           </div>
           <span className="slop-status self-start">
-            <span className={cn("slop-dot", current ? "slop-dot-green" : "slop-dot-amber")} />
-            {current ? "iOS app" : "Desktop only"}
+            <span className={cn("slop-dot", currentChannel ? "slop-dot-green" : "slop-dot-amber")} />
+            {currentChannel ? "iOS app" : "Desktop only"}
           </span>
         </aside>
       </div>

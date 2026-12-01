@@ -11,10 +11,10 @@ import type { ChannelInfo } from "@/components/stakeholder-story/channel-info.ts
 import type { FeedReel } from "@/lib/api/mappers";
 import StorySignupPlans from "@/components/story-onboarding/story-signup-plans.tsx";
 import {
-  DIVISION_CHANNEL_CODES,
-  DIVISION_HINTS,
-  DIVISION_LABELS,
   DIVISION_SLUGS,
+  channelCodeForSlug,
+  channelHint,
+  channelLabel,
   divisionFeedPath,
   type DivisionSlug,
 } from "@/lib/divisions.ts";
@@ -147,7 +147,7 @@ function DivisionPickerFixture() {
                     key={slug}
                     type="button"
                     aria-pressed={selected}
-                    title={DIVISION_HINTS[slug]}
+                    title={channelHint(slug) ?? channelLabel(slug)}
                     onClick={() => setCurrent(slug)}
                     className={cn(
                       "min-h-[4.5rem] cursor-pointer rounded-2xl border px-4 py-3 text-left transition-colors",
@@ -157,9 +157,9 @@ function DivisionPickerFixture() {
                     )}
                   >
                     <span className="font-mono text-[11px] tracking-[0.12em]" style={{ color: selected ? "#c084fc" : "#94a3b8" }}>
-                      {DIVISION_CHANNEL_CODES[slug]}
+                      {channelCodeForSlug(slug)}
                     </span>
-                    <span className="mt-1 block text-lg font-bold">{DIVISION_LABELS[slug]}</span>
+                    <span className="mt-1 block text-lg font-bold">{channelLabel(slug)}</span>
                   </button>
                 );
               })}
@@ -185,10 +185,10 @@ function DivisionPickerFixture() {
             {current ? (
               <>
                 <p className="m-0 text-2xl font-bold" style={{ color: "#c084fc" }}>
-                  {DIVISION_LABELS[current]} channel
+                  {channelLabel(current)} channel
                 </p>
                 <p className="m-0 text-sm" style={{ color: "#94a3b8" }}>
-                  Scenes from this study appear in the {DIVISION_LABELS[current]} channel on the iOS app.
+                  Scenes from this study appear in the {channelLabel(current)} channel on the iOS app.
                 </p>
                 <span className="slop-badge slop-badge-ai mt-4 w-fit">iOS app</span>
               </>
@@ -508,10 +508,10 @@ function HomeFixture() {
                 className="flex min-h-14 w-full items-center justify-between rounded-2xl border border-white/12 bg-white/[0.05] px-5 text-left"
               >
                 <span className="flex flex-col">
-                  <span className="font-mono text-[10px] tracking-[0.14em] text-mark">{DIVISION_CHANNEL_CODES[slug]}</span>
-                  <span className="text-base font-semibold tracking-wide text-white">{DIVISION_LABELS[slug]}</span>
+                  <span className="font-mono text-[10px] tracking-[0.14em] text-mark">{channelCodeForSlug(slug)}</span>
+                  <span className="text-base font-semibold tracking-wide text-white">{channelLabel(slug)}</span>
                 </span>
-                <span className="text-xs font-medium text-white/45">{DIVISION_HINTS[slug]}</span>
+                <span className="text-xs font-medium text-white/45">{channelHint(slug)}</span>
               </Link>
             </li>
           ))}

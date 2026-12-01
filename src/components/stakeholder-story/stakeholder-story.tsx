@@ -7,7 +7,7 @@ import {
   CrtTvVisual,
   ScatteredFilesVisual,
 } from "@/components/story-onboarding/story-visuals.tsx";
-import { DIVISION_HOME_PATH, DIVISION_LABELS, divisionFeedPath, type DivisionSlug } from "@/lib/divisions.ts";
+import { DIVISION_HOME_PATH, channelLabel, divisionFeedPath, type DivisionSlug } from "@/lib/divisions.ts";
 import { markViewerOnboardingComplete } from "@/lib/story-onboarding.ts";
 import { cn } from "@/lib/utils.ts";
 import { firstLiveChannel, type ChannelInfo } from "./channel-info.ts";
@@ -170,7 +170,7 @@ export default function StakeholderStory({ workspaceName, channels, preview = fa
       eyebrow: "Your channels",
       title: "Pick *your* channel.",
       body: "Each channel is its own feed. Start with the one closest to your work. You can switch from the bar at the top of the feed any time.",
-      cta: selected ? `Start watching ${DIVISION_LABELS[selected]} 🚀` : "See the channels 🚀",
+      cta: selected ? `Start watching ${channelLabel(selected)} 🚀` : "See the channels 🚀",
     },
   };
   const step = copy[stepId];
