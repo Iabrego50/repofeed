@@ -1261,6 +1261,47 @@ export type Database = {
           }
         ]
       }
+      workspace_channels: {
+        Row: {
+          id: string
+          workspace_id: string
+          slug: string
+          name: string
+          hint: string | null
+          sort_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          slug: string
+          name: string
+          hint?: string | null
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          slug?: string
+          name?: string
+          hint?: string | null
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_channels_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       workspace_invites: {
         Row: {
           id: string

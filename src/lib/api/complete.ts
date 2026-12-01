@@ -6,6 +6,7 @@ import * as shareModule from "./share";
 import * as footageModule from "./footage";
 import * as joinCodesModule from "./join-codes";
 import * as studyViewsModule from "./study-views";
+import * as channelsModule from "./channels";
 import { supabase } from "../supabase";
 import * as billingClient from "../billing/client";
 import { jsonAuthHeaders } from "./bearer";
@@ -17,6 +18,11 @@ import {
 } from "./async-jobs";
 
 export const api = {
+  channels: {
+    list: channelsModule.listChannels,
+    create: channelsModule.createChannel,
+    destroy: channelsModule.deleteChannel,
+  },
   studies: {
     list: studiesModule.listStudies,
     get: studiesModule.getStudy,

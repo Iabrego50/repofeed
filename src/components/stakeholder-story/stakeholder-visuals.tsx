@@ -1,9 +1,10 @@
 import { Fragment, useRef, useState } from "react";
 import type { FeedReel } from "@/lib/api/mappers";
 import {
-  DIVISION_CHANNEL_CODES,
-  DIVISION_HINTS,
-  DIVISION_LABELS,
+  DEFAULT_DIVISION_SLUGS,
+  channelCodeForSlug,
+  channelHint,
+  channelLabel,
   type DivisionSlug,
 } from "@/lib/divisions.ts";
 import { cn } from "@/lib/utils.ts";
@@ -227,7 +228,8 @@ export function ChannelGuideVisual({
   onSelect: (slug: DivisionSlug) => void;
   className?: string;
 }) {
-  const slugs = Object.keys(DIVISION_LABELS) as DivisionSlug[];
+  const slugs: DivisionSlug[] =
+    channels && channels.length > 0 ? channels.map((c) => c.slug) : [...DEFAULT_DIVISION_SLUGS];
   return (
     <div className={cn("slop-card slop-card-beam mx-auto w-full max-w-[460px] p-5", className)}>
       <div className="flex items-baseline justify-between font-mono text-[12px] tracking-[0.14em] text-slate-400 uppercase">
@@ -259,12 +261,12 @@ export function ChannelGuideVisual({
               )}
             >
               <span className="w-12 shrink-0 font-mono text-[11px] tracking-[0.12em] text-cyan-300">
-                {DIVISION_CHANNEL_CODES[slug]}
+                {channelCodeForSlug(slug)}
               </span>
               <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="text-[17px] font-bold">{DIVISION_LABELS[slug]}</span>
-                {DIVISION_HINTS[slug] !== DIVISION_LABELS[slug] ? (
-                  <span className="text-[13px] text-slate-300">{DIVISION_HINTS[slug]}</span>
+                <span className="text-[17px] font-bold">{channelLabel(slug)}</span>
+                {channelHint(slug) && channelHint(slug) !== channelLabel(slug) ? (
+                  <span className="text-[13px] text-slate-300">{channelHint(slug)}</span>
                 ) : null}
               </span>
               <span className={cn("flex shrink-0 items-center gap-1.5 text-[13px] font-semibold", live ? "text-emerald-300" : "text-slate-400")}>

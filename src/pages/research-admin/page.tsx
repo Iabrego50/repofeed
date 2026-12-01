@@ -12,10 +12,10 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select.
 import PageHeader from "@/components/page-header.tsx";
 import UserAvatar from "@/components/user-avatar.tsx";
 import { useWorkspace } from "@/hooks/use-workspace.ts";
+import { useWorkspaceChannels } from "@/hooks/use-workspace-channels.ts";
 import { SHAREABLE_ORIGIN } from "@/lib/site.ts";
 import {
-  DIVISION_LABELS,
-  DIVISION_SLUGS,
+  channelLabel,
   divisionFeedPath,
   isDivisionSlug,
   type DivisionSlug,
@@ -251,8 +251,10 @@ function InsightSearch({ workspaceId, studies }: { workspaceId: string; studies:
 /** Every study, with its status and channel, editable in place. */
 function Studies({ studies }: { studies: Study[] | undefined }) {
   const queryClient = useQueryClient();
+  const { channels } = useWorkspaceChannels();
   const [status, setStatus] = useState<StudyStatus | "all">("all");
   const [channel, setChannel] = useState<DivisionSlug | "all" | "none">("all");
+  const channelOptions = channels ?? [];
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["studies"] });
   const channelMutation = useMutation({
@@ -282,7 +284,7 @@ function Studies({ studies }: { studies: Study[] | undefined }) {
 
   const shown = (studies ?? []).filter((s) => {
     if (status !== "all" && s.status !== status) return false;
-    if (channel === "none") return !isDivisionSlug(s.division);
+    if (channel === "none") return !s.division;
     if (channel !== "all") return s.division === channel;
     return true;
   });
@@ -325,9 +327,9 @@ function Studies({ studies }: { studies: Study[] | undefined }) {
             >
               <NativeSelectOption value="all">All channels</NativeSelectOption>
               <NativeSelectOption value="none">No channel</NativeSelectOption>
-              {DIVISION_SLUGS.map((d) => (
-                <NativeSelectOption key={d} value={d}>
-                  {DIVISION_LABELS[d]}
+              {channelOptions.map((d) => (
+                <NativeSelectOption key={d.id} value={d.slug}>
+                  {d.name}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
@@ -376,9 +378,9 @@ function Studies({ studies }: { studies: Study[] | undefined }) {
                   }
                 >
                   <NativeSelectOption value="">No channel</NativeSelectOption>
-                  {DIVISION_SLUGS.map((d) => (
-                    <NativeSelectOption key={d} value={d}>
-                      {DIVISION_LABELS[d]}
+                  {channelOptions.map((d) => (
+                    <NativeSelectOption key={d.id} value={d.slug}>
+                      {d.name}
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
@@ -409,6 +411,8 @@ function Studies({ studies }: { studies: Study[] | undefined }) {
 
 /** What is live on each phone channel. */
 function Channels({ studies }: { studies: Study[] | undefined }) {
+  const { channels } = useWorkspaceChannels();
+  const list = channels ?? [];
   return (
     <section className={CARD} aria-labelledby="ra-channels-title">
       <p className={EYEBROW}>Phone channels</p>
@@ -416,15 +420,15 @@ function Channels({ studies }: { studies: Study[] | undefined }) {
         What each channel is showing
       </h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {DIVISION_SLUGS.map((d) => {
-          const live = (studies ?? []).filter((s) => s.status === "published" && s.division === d).length;
+        {list.map((d) => {
+          const live = (studies ?? []).filter((s) => s.status === "published" && s.division === d.slug).length;
           return (
-            <li key={d}>
+            <li key={d.id}>
               <Link
-                to={divisionFeedPath(d)}
+                to={divisionFeedPath(d.slug)}
                 className="block rounded-2xl border border-border p-4 transition-colors hover:bg-secondary"
               >
-                <span className="block text-lg font-bold tracking-tight">{DIVISION_LABELS[d]}</span>
+                <span className="block text-lg font-bold tracking-tight">{channelLabel(d.slug, list)}</span>
                 <span className="block text-sm text-muted-foreground">
                   {studies === undefined ? "…" : live === 0 ? "Nothing live" : `${live} live ${live === 1 ? "study" : "studies"}`}
                 </span>

@@ -8,6 +8,18 @@ vi.mock("@/hooks/use-workspace.ts", () => ({
   useWorkspace: () => ({ current: { _id: "ws1", name: "Acme Research" } }),
 }));
 vi.mock("@/hooks/use-is-desktop.ts", () => ({ useIsDesktop: () => true }));
+vi.mock("@/hooks/use-workspace-channels.ts", () => ({
+  useWorkspaceChannels: () => ({
+    channels: [
+      { id: "1", workspaceId: "ws1", slug: "auto", name: "Auto", hint: null, sortOrder: 1, code: "CH 01" },
+      { id: "2", workspaceId: "ws1", slug: "gi", name: "GI", hint: null, sortOrder: 2, code: "CH 02" },
+      { id: "3", workspaceId: "ws1", slug: "wood", name: "Wood", hint: null, sortOrder: 3, code: "CH 03" },
+      { id: "4", workspaceId: "ws1", slug: "marine", name: "Marine", hint: null, sortOrder: 4, code: "CH 04" },
+      { id: "5", workspaceId: "ws1", slug: "website", name: "Website", hint: null, sortOrder: 5, code: "CH 05" },
+    ],
+    isLoading: false,
+  }),
+}));
 vi.mock("@/lib/api/complete", () => ({ api: { feed: { list: vi.fn(async () => []) } } }));
 vi.mock("@/pages/feed/_components/reel-feed.tsx", () => ({
   default: ({ toolbar }: { toolbar: ReactNode }) => <div>{toolbar}</div>,
