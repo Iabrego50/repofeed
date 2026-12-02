@@ -142,8 +142,8 @@ export default function ReelFeed({
   }, [activeReel?._id, onCaughtUp]);
 
   const openPanel = (tab: PanelTab) => {
-    // feedOnly stakeholders: allow Evidence, block Discussion
-    if (showEvidenceOnly && tab !== "evidence") return;
+    // feedOnly stakeholders: allow Evidence AND Discussion (Comments)
+    if (showEvidenceOnly && tab !== "evidence" && tab !== "discussion") return;
     if (!showPanels && !showEvidenceOnly) return;
     
     if (tab === "evidence" && activeReel) {
