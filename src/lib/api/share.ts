@@ -344,3 +344,34 @@ export async function shareEvidence(args: { token: string; reelId: string }) {
   });
   return (rows || []).map(mapShareFinding);
 }
+
+type WorkspaceChannelRow = {
+  id: string;
+  slug: string;
+  name: string;
+  hint: string | null;
+  sortOrder: number;
+  publishedCount: number;
+};
+
+export async function shareWorkspaceChannels(args: { token: string }) {
+  const data = await rpcJson<{
+    currentChannel: string | null;
+    channels: WorkspaceChannelRow[];
+  } | null>("share_workspace_channels", {
+    p_token: args.token,
+  });
+  if (!data) return null;
+  return {
+    currentChannel: data.currentChannel,
+    channels: data.channels || [],
+  };
+}
+
+export async function shareChannelReels(args: { token: string; channelSlug: string }) {
+  const rows = await rpcJson<DbReel[]>("share_channel_reels", {
+    p_token: args.token,
+    p_channel_slug: args.channelSlug,
+  });
+  return (rows || []).map(mapReel);
+}

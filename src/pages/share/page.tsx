@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
@@ -14,22 +14,41 @@ import type { Deck } from "@/pages/insights/deck/_lib/deck.ts";
 import NamePrompt from "./_components/name-prompt.tsx";
 import GeneratePptButton from "./_components/generate-ppt-button.tsx";
 import { DeckSelectionProvider } from "./_lib/deck-selection.ts";
+import { cn } from "@/lib/utils.ts";
 
 const secretKey = (token: string) => `fieldreel.guest.${token}`;
 
 export default function SharePage() {
   const { token = "" } = useParams();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const isDesktop = useIsDesktop();
   const [secret, setSecret] = useState<string | null>(() =>
     token ? localStorage.getItem(secretKey(token)) : null,
   );
   const [previewDeck, setPreviewDeck] = useState<Deck | null>(null);
+  const channelParam = params.get("channel") ?? undefined;
 
   const { data } = useQuery({
     queryKey: ["share", "feed", token, secret],
     queryFn: () => api.share.feed({ token, secret: secret ?? undefined }),
     enabled: !!token,
+  });
+
+  const { data: channelsData } = useQuery({
+    queryKey: ["share", "channels", token],
+    queryFn: () => api.share.workspaceChannels({ token }),
+    enabled: !!token,
+  });
+
+  const selectedChannel = channelParam || channelsData?.currentChannel || null;
+
+  const { data: channelReels } = useQuery({
+    queryKey: ["share", "channelReels", token, selectedChannel],
+    queryFn: () =>
+      selectedChannel
+        ? api.share.channelReels({ token, channelSlug: selectedChannel })
+        : Promise.resolve([]),
+    enabled: !!token && !!selectedChannel && selectedChannel !== channelsData?.currentChannel,
   });
 
   const joinMutation = useMutation({
@@ -69,9 +88,40 @@ export default function SharePage() {
     [token, validSecret, ensureGuest],
   );
 
-  const reels = data?.reels ?? [];
+  // Show channel reels if viewing a different channel, otherwise show the original study's reels
+  const displayReels =
+    selectedChannel && selectedChannel !== channelsData?.currentChannel
+      ? channelReels ?? []
+      : data?.reels ?? [];
+
+  const reels = displayReels;
   const canExport = reels.length > 0;
   const studyTitle = data?.studyTitle ?? "Research readout";
+
+  // Filter channels to only show those with published content
+  const availableChannels = useMemo(
+    () => (channelsData?.channels || []).filter((c) => c.publishedCount > 0),
+    [channelsData],
+  );
+
+  const handleChannelChange = (slug: string) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (slug === channelsData?.currentChannel) {
+        next.delete("channel");
+      } else {
+        next.set("channel", slug);
+      }
+      return next;
+    });
+  };
+
+  // Auto-select current channel if no channel param and channels are loaded
+  useEffect(() => {
+    if (!channelParam && channelsData?.currentChannel && availableChannels.length > 0) {
+      // Current channel is already selected by default, no need to update URL
+    }
+  }, [channelParam, channelsData?.currentChannel, availableChannels]);
 
   if (data === null) {
     return (
@@ -122,17 +172,42 @@ export default function SharePage() {
     />
   ) : null;
 
+  const channelTabs = availableChannels.length > 0 && (
+    <div className="flex items-center gap-1.5 overflow-x-auto px-2 pb-1 scrollbar-none">
+      {availableChannels.map((channel) => {
+        const isActive = channel.slug === selectedChannel;
+        return (
+          <button
+            key={channel.slug}
+            onClick={() => handleChannelChange(channel.slug)}
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+              isActive
+                ? "bg-white/20 text-white"
+                : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
+            )}
+          >
+            {channel.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const header = (
-    <div className="absolute inset-x-0 top-0 z-30 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-4 pt-2 sm:bg-none sm:py-3">
-      <Link
-        to="/"
-        aria-label="Back to repofeed.ai"
-        className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 bg-studio-panel/80 text-white/85 backdrop-blur transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Logo withText={false} />
-      </Link>
-      <div className="flex-1" />
-      {!isDesktop && generateOverlay}
+    <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent sm:bg-none">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-2 sm:py-3">
+        <Link
+          to="/"
+          aria-label="Back to repofeed.ai"
+          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 bg-studio-panel/80 text-white/85 backdrop-blur transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Logo withText={false} />
+        </Link>
+        <div className="flex-1" />
+        {!isDesktop && generateOverlay}
+      </div>
+      {channelTabs}
     </div>
   );
 

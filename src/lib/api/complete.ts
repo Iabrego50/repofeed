@@ -203,6 +203,8 @@ export const api = {
     reelShareLink: shareModule.reelShareLink,
     comments: shareModule.shareComments,
     evidence: shareModule.shareEvidence,
+    workspaceChannels: shareModule.shareWorkspaceChannels,
+    channelReels: shareModule.shareChannelReels,
   },
   art: {
     paintReel: async (args: { reelId: string }) => {
