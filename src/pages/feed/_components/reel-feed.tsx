@@ -111,9 +111,10 @@ export default function ReelFeed({
     [mode, recordView],
   );
 
-  // Share recipients get the discussion/evidence panel; feed-only stakeholders see ONLY scenes.
+  // Share recipients get the discussion/evidence panel; feed-only stakeholders get Evidence ONLY (read-only).
   // Export stays member-only.
   const showPanels = mode.kind === "member" || (mode.kind === "share" && !mode.feedOnly);
+  const showEvidenceOnly = mode.kind === "share" && mode.feedOnly;
   const canExport = mode.kind === "member";
 
   useEffect(() => {
@@ -141,7 +142,10 @@ export default function ReelFeed({
   }, [activeReel?._id, onCaughtUp]);
 
   const openPanel = (tab: PanelTab) => {
-    if (!showPanels) return;
+    // feedOnly stakeholders: allow Evidence, block Discussion
+    if (showEvidenceOnly && tab !== "evidence") return;
+    if (!showPanels && !showEvidenceOnly) return;
+    
     if (tab === "evidence" && activeReel) {
       track("evidence_open", {
         reelId: activeReel._id,
@@ -216,7 +220,7 @@ export default function ReelFeed({
       {showPanels && isDesktop && (activeReel || asideFooter) && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-border lg:flex">
           {activeReel ? (
-            <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} className="min-h-0 w-full flex-1" />
+            <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} evidenceOnly={showEvidenceOnly} className="min-h-0 w-full flex-1" />
           ) : (
             <div className="min-h-0 flex-1" />
           )}
@@ -225,7 +229,7 @@ export default function ReelFeed({
       )}
 
       <AnimatePresence>
-        {showPanels && !isDesktop && panel && activeReel && (
+        {(showPanels || showEvidenceOnly) && !isDesktop && panel && activeReel && (
           <>
             <motion.div
               key="scrim"
@@ -248,7 +252,7 @@ export default function ReelFeed({
               transition={{ type: "spring", damping: 32, stiffness: 340 }}
             >
               <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
-              <ReelPanel reel={activeReel} tab={panel} onTab={setPanel} onClose={() => setPanel(null)} className="min-h-0 flex-1" />
+              <ReelPanel reel={activeReel} tab={panel} onTab={setPanel} onClose={() => setPanel(null)} evidenceOnly={showEvidenceOnly} className="min-h-0 flex-1" />
             </motion.div>
           </>
         )}
