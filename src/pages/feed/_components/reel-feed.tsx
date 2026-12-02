@@ -142,8 +142,8 @@ export default function ReelFeed({
   }, [activeReel?._id, onCaughtUp]);
 
   const openPanel = (tab: PanelTab) => {
-    // feedOnly stakeholders: allow Evidence, block Discussion
-    if (showEvidenceOnly && tab !== "evidence") return;
+    // feedOnly stakeholders: allow Evidence AND Discussion (Comments)
+    if (showEvidenceOnly && tab !== "evidence" && tab !== "discussion") return;
     if (!showPanels && !showEvidenceOnly) return;
     
     if (tab === "evidence" && activeReel) {
@@ -205,6 +205,7 @@ export default function ReelFeed({
                       }
                       hideActions={mode.kind === "share" && mode.feedOnly}
                       showEvidenceButton={mode.kind === "share" && mode.feedOnly}
+                      showCommentButton={mode.kind === "share" && mode.feedOnly}
                     />
                   ) : (
                     <div className="h-full w-full bg-[#020617]" aria-hidden />
@@ -217,7 +218,7 @@ export default function ReelFeed({
         )}
       </div>
 
-      {showPanels && isDesktop && (activeReel || asideFooter) && (
+      {(showPanels || showEvidenceOnly) && isDesktop && (activeReel || asideFooter) && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-border lg:flex">
           {activeReel ? (
             <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} evidenceOnly={showEvidenceOnly} className="min-h-0 w-full flex-1" />
