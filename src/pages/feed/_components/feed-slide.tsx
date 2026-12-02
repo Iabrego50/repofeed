@@ -199,11 +199,11 @@ export default function FeedSlide({
                 style={{ width: active ? undefined : "0%" }}
               />
             </div>
-            {!hideActions && (
-              <div
-                className="pointer-events-auto ml-auto flex flex-col items-center gap-2.5"
-                data-tour={active ? "scene-actions" : undefined}
-              >
+            <div
+              className="pointer-events-auto ml-auto flex flex-col items-center gap-2.5"
+              data-tour={active && !hideActions ? "scene-actions" : undefined}
+            >
+              {!hideActions && (
                 <SceneActions
                   liked={mine === "true"}
                   likePending={reactMutation.isPending}
@@ -215,9 +215,9 @@ export default function FeedSlide({
                   onHeardBefore={() => react("surprised")}
                   compact
                 />
-                {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
-              </div>
-            )}
+              )}
+              {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
+            </div>
           </div>
         ) : (
           <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between gap-5 p-4 pb-5 text-white sm:p-5">
@@ -265,11 +265,11 @@ export default function FeedSlide({
                   ) : null}
                 </div>
 
-                {!hideActions && (
-                  <div
-                    className="pointer-events-auto flex shrink-0 flex-col items-center gap-3"
-                    data-tour={active ? "scene-actions" : undefined}
-                  >
+                <div
+                  className="pointer-events-auto flex shrink-0 flex-col items-center gap-3"
+                  data-tour={active && !hideActions ? "scene-actions" : undefined}
+                >
+                  {!hideActions && (
                     <SceneActions
                       liked={mine === "true"}
                       likePending={reactMutation.isPending}
@@ -280,9 +280,9 @@ export default function FeedSlide({
                       heardPending={reactMutation.isPending}
                       onHeardBefore={() => react("surprised")}
                     />
-                    {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
-                  </div>
-                )}
+                  )}
+                  {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
+                </div>
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-1">
