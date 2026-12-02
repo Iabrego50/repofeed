@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
 import { Link2Off } from "lucide-react";
-import { Button } from "@/components/ui/button.tsx";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
 import Logo from "@/components/logo.tsx";
 import { useIsDesktop } from "@/hooks/use-is-desktop.ts";
 import ReelFeed from "../feed/_components/reel-feed.tsx";
@@ -84,7 +83,7 @@ export default function SharePage() {
     });
   }, [validSecret]);
 
-  // Feed-only mode for stakeholder view: no comments, no name prompt
+  // Feed-only mode for stakeholder view: ONLY scenes, no UI
   const isFeedOnly = viewMode === "feed";
   
   const mode = useMemo<FeedMode>(
@@ -92,7 +91,8 @@ export default function SharePage() {
       kind: "share", 
       token, 
       secret: isFeedOnly ? null : validSecret, // No auth for feed-only
-      ensureGuest: isFeedOnly ? async () => null : ensureGuest // Disable auth prompts
+      ensureGuest: isFeedOnly ? async () => null : ensureGuest, // Disable auth prompts
+      feedOnly: isFeedOnly // Flag to disable all UI chrome
     }),
     [token, validSecret, ensureGuest, isFeedOnly],
   );

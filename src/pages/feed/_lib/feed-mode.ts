@@ -12,6 +12,8 @@ export type FeedMode =
       secret: string | null;
       /** Resolves with the guest secret, asking for a name first if needed. Null if dismissed. */
       ensureGuest: () => Promise<string | null>;
+      /** Feed-only mode: ONLY scenes, no side panel, no actions, no researcher tools */
+      feedOnly?: boolean;
     };
 
 export const FeedModeContext = createContext<FeedMode>({ kind: "member" });
