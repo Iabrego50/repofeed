@@ -143,9 +143,6 @@ export default function SharePage() {
             <EmptyTitle>This link isn't available</EmptyTitle>
             <EmptyDescription>It may have been turned off or the study was unpublished. Ask the person who sent it for a new link.</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
-            <Button asChild variant="secondary" className="h-11 font-semibold"><Link to="/">Go to repofeed.ai</Link></Button>
-          </EmptyContent>
         </Empty>
       </div>
     );
@@ -207,13 +204,12 @@ export default function SharePage() {
   const feedOnlyHeader = (
     <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/40 to-transparent">
       <div className="flex items-center px-3 py-3">
-        <Link
-          to="/"
+        <div
           aria-label="repofeed.ai"
-          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 bg-black/40 text-white/85 backdrop-blur transition-colors hover:text-white"
+          className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/40 text-white/85 backdrop-blur"
         >
           <Logo withText={false} />
-        </Link>
+        </div>
       </div>
     </div>
   );
@@ -221,13 +217,12 @@ export default function SharePage() {
   const header = isFeedOnly ? feedOnlyHeader : (
     <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 pb-2 pt-3">
-        <Link
-          to="/"
-          aria-label="Back to repofeed.ai"
-          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/10 bg-studio-panel/80 text-white/85 backdrop-blur transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
+        <div
+          aria-label="repofeed.ai"
+          className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-studio-panel/80 text-white/85 backdrop-blur"
         >
           <Logo withText={false} />
-        </Link>
+        </div>
         <div className="flex-1" />
         {!isDesktop && generateOverlay}
       </div>
