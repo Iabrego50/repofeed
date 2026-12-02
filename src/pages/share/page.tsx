@@ -202,16 +202,18 @@ export default function SharePage() {
     </div>
   );
 
-  // Feed-only view: minimal branding + CHANNEL TABS (per Isaac's clarification)
+  // Feed-only view: minimal branding + CHANNEL TABS + GENERATE PPT
   const feedOnlyHeader = (
     <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
-      <div className="flex items-center px-3 pb-2 pt-3">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <div
           aria-label="repofeed.ai"
           className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/40 text-white/85 backdrop-blur"
         >
           <Logo withText={false} />
         </div>
+        <div className="flex-1" />
+        {generateOverlay}
       </div>
       {channelTabs}
     </div>
