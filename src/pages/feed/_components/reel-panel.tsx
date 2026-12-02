@@ -19,6 +19,7 @@ export default function ReelPanel({
   onAddComment,
   findings,
   discussionFooter,
+  evidenceOnly = false,
 }: {
   reel: FeedReel;
   tab: PanelTab;
@@ -34,52 +35,74 @@ export default function ReelPanel({
   }) => void;
   findings?: Finding[];
   discussionFooter?: ReactNode;
+  /** Stakeholder feedOnly: hide Discussion tab, show only Evidence */
+  evidenceOnly?: boolean;
 }) {
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex items-center gap-2 border-b border-border px-3 pt-2">
-        <div
-          role="tablist"
-          aria-label="Scene details"
-          className="flex flex-1 gap-1"
-        >
-          {(["discussion", "evidence"] as const).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              type="button"
-              aria-selected={tab === t}
-              onClick={() => onTab(t)}
-              className={cn(
-                "-mb-px min-h-11 cursor-pointer border-b-2 border-transparent px-3 text-sm font-semibold capitalize text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-                tab === t && "border-primary text-foreground",
-              )}
+        {evidenceOnly ? (
+          // Stakeholder view: Evidence title only, no tabs
+          <>
+            <h2 className="flex-1 py-2.5 text-sm font-semibold">Evidence</h2>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="grid size-11 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                aria-label="Close panel"
+              >
+                <X className="size-5" />
+              </button>
+            )}
+          </>
+        ) : (
+          // Regular view: Discussion + Evidence tabs
+          <>
+            <div
+              role="tablist"
+              aria-label="Scene details"
+              className="flex flex-1 gap-1"
             >
-              {t}
-              {t === "discussion" &&
-                (reel.counts?.comments || reel.commentCount || 0) > 0 && (
-                  <span className="ml-1.5 text-xs text-muted-foreground">
-                    {reel.counts?.comments || reel.commentCount || 0}
-                  </span>
-                )}
-            </button>
-          ))}
-        </div>
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid size-11 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label="Close panel"
-          >
-            <X className="size-5" />
-          </button>
+              {(["discussion", "evidence"] as const).map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === t}
+                  onClick={() => onTab(t)}
+                  className={cn(
+                    "-mb-px min-h-11 cursor-pointer border-b-2 border-transparent px-3 text-sm font-semibold capitalize text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                    tab === t && "border-primary text-foreground",
+                  )}
+                >
+                  {t}
+                  {t === "discussion" &&
+                    (reel.counts?.comments || reel.commentCount || 0) > 0 && (
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        {reel.counts?.comments || reel.commentCount || 0}
+                      </span>
+                    )}
+                </button>
+              ))}
+            </div>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="grid size-11 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                aria-label="Close panel"
+              >
+                <X className="size-5" />
+              </button>
+            )}
+          </>
         )}
       </div>
       <div className="border-b border-border px-4 py-3">
         <p className="truncate font-bold">{reel.title}</p>
       </div>
-      {tab === "discussion" ? (
+      {tab === "discussion" && !evidenceOnly ? (
         <Discussion
           reelId={reel._id}
           comments={comments}

@@ -220,7 +220,7 @@ export default function ReelFeed({
       {showPanels && isDesktop && (activeReel || asideFooter) && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-border lg:flex">
           {activeReel ? (
-            <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} className="min-h-0 w-full flex-1" />
+            <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} evidenceOnly={showEvidenceOnly} className="min-h-0 w-full flex-1" />
           ) : (
             <div className="min-h-0 flex-1" />
           )}
@@ -252,7 +252,7 @@ export default function ReelFeed({
               transition={{ type: "spring", damping: 32, stiffness: 340 }}
             >
               <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
-              <ReelPanel reel={activeReel} tab={panel} onTab={setPanel} onClose={() => setPanel(null)} className="min-h-0 flex-1" />
+              <ReelPanel reel={activeReel} tab={panel} onTab={setPanel} onClose={() => setPanel(null)} evidenceOnly={showEvidenceOnly} className="min-h-0 flex-1" />
             </motion.div>
           </>
         )}
