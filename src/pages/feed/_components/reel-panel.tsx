@@ -42,9 +42,35 @@ export default function ReelPanel({
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex items-center gap-2 border-b border-border px-3 pt-2">
         {evidenceOnly ? (
-          // Stakeholder view: Evidence title only, no tabs
+          // Stakeholder feedOnly: Comments + Evidence tabs (no other tabs)
           <>
-            <h2 className="flex-1 py-2.5 text-sm font-semibold">Evidence</h2>
+            <div
+              role="tablist"
+              aria-label="Scene details"
+              className="flex flex-1 gap-1"
+            >
+              {(["discussion", "evidence"] as const).map((t) => (
+                <button
+                  key={t}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === t}
+                  onClick={() => onTab(t)}
+                  className={cn(
+                    "-mb-px min-h-11 cursor-pointer border-b-2 border-transparent px-3 text-sm font-semibold capitalize text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+                    tab === t && "border-primary text-foreground",
+                  )}
+                >
+                  {t === "discussion" ? "Comments" : "Evidence"}
+                  {t === "discussion" &&
+                    (reel.counts?.comments || reel.commentCount || 0) > 0 && (
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        {reel.counts?.comments || reel.commentCount || 0}
+                      </span>
+                    )}
+                </button>
+              ))}
+            </div>
             {onClose && (
               <button
                 type="button"
@@ -57,7 +83,7 @@ export default function ReelPanel({
             )}
           </>
         ) : (
-          // Regular view: Discussion + Evidence tabs
+          // Member/regular view: Discussion + Evidence tabs
           <>
             <div
               role="tablist"
@@ -102,7 +128,7 @@ export default function ReelPanel({
       <div className="border-b border-border px-4 py-3">
         <p className="truncate font-bold">{reel.title}</p>
       </div>
-      {tab === "discussion" && !evidenceOnly ? (
+      {tab === "discussion" ? (
         <Discussion
           reelId={reel._id}
           comments={comments}

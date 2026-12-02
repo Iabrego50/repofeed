@@ -205,6 +205,7 @@ export default function ReelFeed({
                       }
                       hideActions={mode.kind === "share" && mode.feedOnly}
                       showEvidenceButton={mode.kind === "share" && mode.feedOnly}
+                      showCommentButton={mode.kind === "share" && mode.feedOnly}
                     />
                   ) : (
                     <div className="h-full w-full bg-[#020617]" aria-hidden />

@@ -32,13 +32,13 @@ interface FeedSlideProps {
   cleanChrome?: boolean;
   /**
    * Feed-only stakeholder mode: hide all actions (like/comment/check rail).
-   * Show Evidence button + Add to PPT.
+   * Show Comment, Evidence, and Add to PPT buttons.
    */
   hideActions?: boolean;
-  /**
-   * Show Evidence button in feedOnly stakeholder mode.
-   */
+  /** Show Evidence button (feedOnly stakeholder view) */
   showEvidenceButton?: boolean;
+  /** Show Comment button (feedOnly stakeholder view) */
+  showCommentButton?: boolean;
 }
 
 function isTyping(target: EventTarget | null) {
@@ -62,6 +62,7 @@ export default function FeedSlide({
   cleanChrome,
   hideActions = false,
   showEvidenceButton = false,
+  showCommentButton = false,
 }: FeedSlideProps) {
   const queryClient = useQueryClient();
   const { current: workspace, isEditor } = useWorkspace();
@@ -221,6 +222,16 @@ export default function FeedSlide({
                   compact
                 />
               )}
+              {showCommentButton && (
+                <button
+                  type="button"
+                  onClick={() => onOpenPanel("discussion")}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/10 px-3 text-xs font-bold text-white backdrop-blur transition-all hover:scale-105 hover:bg-white/20"
+                  aria-label="Add comment"
+                >
+                  Comment
+                </button>
+              )}
               {showEvidenceButton && (
                 <button
                   type="button"
@@ -295,6 +306,16 @@ export default function FeedSlide({
                       heardPending={reactMutation.isPending}
                       onHeardBefore={() => react("surprised")}
                     />
+                  )}
+                  {showCommentButton && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenPanel("discussion")}
+                      className="flex min-h-[44px] items-center justify-center rounded-full bg-white/10 px-5 text-sm font-bold text-white backdrop-blur transition-all hover:scale-105 hover:bg-white/20"
+                      aria-label="Add comment"
+                    >
+                      Comment
+                    </button>
                   )}
                   {showEvidenceButton && (
                     <button
