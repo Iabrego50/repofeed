@@ -1677,6 +1677,19 @@ export type Database = {
         }
         Returns: string
       }
+      share_workspace_channels: {
+        Args: {
+          p_token: string
+        }
+        Returns: Json
+      }
+      share_channel_reels: {
+        Args: {
+          p_token: string
+          p_channel_slug: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
