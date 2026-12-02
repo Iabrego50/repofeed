@@ -52,6 +52,7 @@ export default function ReelFeed({
   );
   const [panel, setPanel] = useState<PanelTab | null>(null);
   const [desktopTab, setDesktopTab] = useState<PanelTab>("discussion");
+  const [desktopAsideOpen, setDesktopAsideOpen] = useState(false);
   const [exporting, setExporting] = useState<ReelData | null>(null);
   const isDesktop = useIsDesktop();
   const deepLinkHandled = useRef<string | null>(null);
@@ -152,8 +153,23 @@ export default function ReelFeed({
         workspaceId: activeReel.workspaceId,
       });
     }
-    if (isDesktop) setDesktopTab(tab);
-    else setPanel(tab);
+    
+    if (isDesktop) {
+      // feedOnly: toggle aside open/closed, switching tabs if already open
+      if (showEvidenceOnly) {
+        if (desktopAsideOpen && desktopTab === tab) {
+          setDesktopAsideOpen(false);
+        } else {
+          setDesktopTab(tab);
+          setDesktopAsideOpen(true);
+        }
+      } else {
+        // Regular mode: always open, just switch tabs
+        setDesktopTab(tab);
+      }
+    } else {
+      setPanel(tab);
+    }
   };
 
   return (
@@ -218,16 +234,29 @@ export default function ReelFeed({
         )}
       </div>
 
-      {(showPanels || showEvidenceOnly) && isDesktop && (activeReel || asideFooter) && (
-        <aside className="hidden w-[380px] shrink-0 flex-col border-l border-border lg:flex">
-          {activeReel ? (
-            <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} evidenceOnly={showEvidenceOnly} className="min-h-0 w-full flex-1" />
-          ) : (
-            <div className="min-h-0 flex-1" />
-          )}
-          {asideFooter}
-        </aside>
-      )}
+      <AnimatePresence>
+        {(showPanels || (showEvidenceOnly && desktopAsideOpen)) && isDesktop && activeReel && (
+          <motion.aside
+            key="desktop-aside"
+            initial={{ x: 380 }}
+            animate={{ x: 0 }}
+            exit={{ x: 380 }}
+            transition={{ type: "spring", damping: 30, stiffness: 300 }}
+            className="hidden w-[380px] shrink-0 flex-col border-l border-border lg:flex"
+          >
+            <ReelPanel
+              reel={activeReel}
+              tab={desktopTab}
+              onTab={setDesktopTab}
+              onClose={showEvidenceOnly ? () => setDesktopAsideOpen(false) : undefined}
+              evidenceOnly={showEvidenceOnly}
+              className="min-h-0 w-full flex-1"
+            />
+            {/* feedOnly stakeholders: no asideFooter (Generate PPT is in top header only) */}
+            {!showEvidenceOnly && asideFooter}
+          </motion.aside>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {(showPanels || showEvidenceOnly) && !isDesktop && panel && activeReel && (
