@@ -106,6 +106,15 @@ export default function SharePage() {
   const reels = displayReels;
   const canExport = reels.length > 0;
   const studyTitle = data?.studyTitle ?? "Research readout";
+  
+  // Debug logging for stakeholder view
+  if (isFeedOnly) {
+    console.log('[STAKEHOLDER] feedOnly mode active', {
+      reelsCount: reels.length,
+      canExport,
+      studyTitle
+    });
+  }
 
   // Show all workspace channels (even if empty)
   const availableChannels = useMemo(
@@ -170,6 +179,12 @@ export default function SharePage() {
       alwaysVisible={isFeedOnly}
     />
   ) : null;
+  
+  if (isFeedOnly && canExport) {
+    console.log('[STAKEHOLDER] Generate PPT overlay created with alwaysVisible=true');
+  } else if (isFeedOnly && !canExport) {
+    console.log('[STAKEHOLDER] Generate PPT overlay is NULL (canExport=false)');
+  }
   const generateAside = canExport ? (
     <GeneratePptButton
       studyTitle={studyTitle}

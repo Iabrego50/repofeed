@@ -30,6 +30,17 @@ export default function GeneratePptButton({
   
   // Stakeholder mode: always visible, use all reels
   const finalCount = alwaysVisible ? reels.length : count;
+  
+  if (alwaysVisible) {
+    console.log('[GeneratePptButton] Stakeholder mode:', {
+      alwaysVisible,
+      reelsLength: reels.length,
+      selectedCount: count,
+      finalCount,
+      variant
+    });
+  }
+  
   if (finalCount === 0) return null;
 
   const generate = () => {
