@@ -119,22 +119,29 @@ function RequireWorkspace() {
 
 /**
  * VIEWER LOCKDOWN: Web members (viewer role, member accounts who joined via
- * /join?code=...) and guests ONLY see the feed. Every researcher route bounces
- * them to /feed. Editors and owners are never affected.
+ * /join?code=...) and guests can ONLY access allowed routes. Researcher routes
+ * bounce them to /feed. Editors and owners are never affected.
  */
 function ChannelViewersOnly() {
   const { user } = useAuth();
   const { isEditor, loading, current } = useWorkspace();
+  const location = useLocation();
   
   // On native, everyone (including admins) stays in the native viewer shell
   if (isNativePlatform()) return <Outlet />;
   
-  // Wait for workspace role to load before deciding
+  // Editors and owners: unrestricted access, don't wait for loading
+  if (isEditor) return <Outlet />;
+  
+  // Wait for workspace role to load for non-editors only
   if (loading || !current) return <FullScreenLoader />;
   
-  // Viewer lockdown: if NOT an editor (i.e., has member/viewer role), redirect to feed
-  // This catches join-code viewers, guests, and anyone with member role
-  if (!isEditor) return <Navigate to={FEED_PATH} replace />;
+  // Viewer-allowed routes: /feed, /explore, /help
+  const viewerAllowedPaths = [FEED_PATH, EXPLORE_PATH, "/help"];
+  const isAllowed = viewerAllowedPaths.some(path => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  
+  // Viewer lockdown: if NOT on an allowed route, redirect to feed
+  if (!isAllowed) return <Navigate to={FEED_PATH} replace />;
   
   return <Outlet />;
 }
