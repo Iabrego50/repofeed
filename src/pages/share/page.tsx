@@ -225,7 +225,8 @@ export default function SharePage() {
           <Logo withText={false} />
         </div>
         <div className="flex-1" />
-        {!isDesktop && generateOverlay}
+        {/* Mobile: Show Generate PPT in feedOnly stakeholder view */}
+        {generateOverlay}
       </div>
       {channelTabs}
     </div>
@@ -239,7 +240,7 @@ export default function SharePage() {
             reels={reels}
             deepLink={params.get("reel")}
             toolbar={header}
-            asideFooter={isDesktop && !isFeedOnly ? generateAside : undefined}
+            asideFooter={isDesktop ? generateAside : undefined}
             empty={
               <Empty className="dark border-0 bg-transparent text-white">
                 <EmptyHeader>
