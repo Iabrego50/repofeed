@@ -16,18 +16,25 @@ export default function GeneratePptButton({
   onPreview,
   className,
   variant = "default",
+  alwaysVisible = false,
 }: {
   studyTitle: string;
   reels: FeedReel[];
   onPreview: (deck: Deck) => void;
   className?: string;
   variant?: "default" | "overlay" | "aside";
+  /** Stakeholder feedOnly: show even with 0 selections (uses all reels) */
+  alwaysVisible?: boolean;
 }) {
   const { selected, count } = useRequiredDeckSelection();
-  if (count === 0) return null;
+  
+  // Stakeholder mode: always visible, use all reels
+  const finalCount = alwaysVisible ? reels.length : count;
+  if (finalCount === 0) return null;
 
   const generate = () => {
-    const picked = reels.filter((r) => selected.has(r._id));
+    // Stakeholder mode: use all reels; regular mode: use selected only
+    const picked = alwaysVisible ? reels : reels.filter((r) => selected.has(r._id));
     onPreview(
       buildShareDeck({
         studyTitle,
@@ -41,7 +48,7 @@ export default function GeneratePptButton({
     );
   };
 
-  const label = `Generate PowerPoint (${count})`;
+  const label = `Generate PowerPoint (${finalCount})`;
 
   if (variant === "overlay") {
     return (
@@ -50,7 +57,7 @@ export default function GeneratePptButton({
         onClick={generate}
         aria-label={label}
         className={cn(
-          "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/55 px-4 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white",
+          "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/55 px-4 text-sm font-bold text-white backdrop-blur transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white",
           className,
         )}
       >

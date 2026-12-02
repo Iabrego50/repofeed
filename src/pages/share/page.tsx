@@ -160,13 +160,14 @@ export default function SharePage() {
     );
   }
 
-  // Leave-feed control only; Generate appears when N > 0 (button returns null otherwise).
+  // Generate PPT: always visible in feedOnly stakeholder mode (uses all reels)
   const generateOverlay = canExport ? (
     <GeneratePptButton
       studyTitle={studyTitle}
       reels={reels}
       onPreview={setPreviewDeck}
       variant="overlay"
+      alwaysVisible={isFeedOnly}
     />
   ) : null;
   const generateAside = canExport ? (
@@ -175,6 +176,7 @@ export default function SharePage() {
       reels={reels}
       onPreview={setPreviewDeck}
       variant="aside"
+      alwaysVisible={isFeedOnly}
     />
   ) : null;
 
