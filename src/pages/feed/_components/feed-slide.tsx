@@ -32,9 +32,13 @@ interface FeedSlideProps {
   cleanChrome?: boolean;
   /**
    * Feed-only stakeholder mode: hide all actions (like/comment/check rail).
-   * Scenes and Add to PPT only.
+   * Show Evidence button + Add to PPT.
    */
   hideActions?: boolean;
+  /**
+   * Show Evidence button in feedOnly stakeholder mode.
+   */
+  showEvidenceButton?: boolean;
 }
 
 function isTyping(target: EventTarget | null) {
@@ -57,6 +61,7 @@ export default function FeedSlide({
   channelName,
   cleanChrome,
   hideActions = false,
+  showEvidenceButton = false,
 }: FeedSlideProps) {
   const queryClient = useQueryClient();
   const { current: workspace, isEditor } = useWorkspace();
@@ -216,6 +221,16 @@ export default function FeedSlide({
                   compact
                 />
               )}
+              {showEvidenceButton && (
+                <button
+                  type="button"
+                  onClick={() => onOpenPanel("evidence")}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/10 px-3 text-xs font-bold text-white backdrop-blur transition-all hover:scale-105 hover:bg-white/20"
+                  aria-label="View evidence"
+                >
+                  Evidence
+                </button>
+              )}
               {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
             </div>
           </div>
@@ -280,6 +295,16 @@ export default function FeedSlide({
                       heardPending={reactMutation.isPending}
                       onHeardBefore={() => react("surprised")}
                     />
+                  )}
+                  {showEvidenceButton && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenPanel("evidence")}
+                      className="flex min-h-[44px] items-center justify-center rounded-full bg-white/10 px-5 text-sm font-bold text-white backdrop-blur transition-all hover:scale-105 hover:bg-white/20"
+                      aria-label="View evidence"
+                    >
+                      Evidence
+                    </button>
                   )}
                   {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
                 </div>

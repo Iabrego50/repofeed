@@ -160,13 +160,14 @@ export default function SharePage() {
     );
   }
 
-  // Leave-feed control only; Generate appears when N > 0 (button returns null otherwise).
+  // Generate PPT: always visible in feedOnly stakeholder mode (uses all reels)
   const generateOverlay = canExport ? (
     <GeneratePptButton
       studyTitle={studyTitle}
       reels={reels}
       onPreview={setPreviewDeck}
       variant="overlay"
+      alwaysVisible={isFeedOnly}
     />
   ) : null;
   const generateAside = canExport ? (
@@ -175,6 +176,7 @@ export default function SharePage() {
       reels={reels}
       onPreview={setPreviewDeck}
       variant="aside"
+      alwaysVisible={isFeedOnly}
     />
   ) : null;
 
@@ -225,7 +227,8 @@ export default function SharePage() {
           <Logo withText={false} />
         </div>
         <div className="flex-1" />
-        {!isDesktop && generateOverlay}
+        {/* Mobile: Show Generate PPT in feedOnly stakeholder view */}
+        {generateOverlay}
       </div>
       {channelTabs}
     </div>
@@ -239,7 +242,7 @@ export default function SharePage() {
             reels={reels}
             deepLink={params.get("reel")}
             toolbar={header}
-            asideFooter={isDesktop && !isFeedOnly ? generateAside : undefined}
+            asideFooter={isDesktop ? generateAside : undefined}
             empty={
               <Empty className="dark border-0 bg-transparent text-white">
                 <EmptyHeader>
