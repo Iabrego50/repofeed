@@ -26,6 +26,7 @@ export default function GeneratePptButton({
   /** Stakeholder feedOnly: show even with 0 selections (uses all reels) */
   alwaysVisible?: boolean;
 }) {
+  console.log('[GeneratePptButton] CALLED with:', { variant, alwaysVisible, reelsLength: reels.length });
   const { selected, count } = useRequiredDeckSelection();
   
   // Stakeholder mode: always visible, use all reels
