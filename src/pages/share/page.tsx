@@ -178,7 +178,7 @@ export default function SharePage() {
     />
   ) : null;
 
-  const channelTabs = availableChannels.length > 0 && !isFeedOnly && (
+  const channelTabs = availableChannels.length > 0 && (
     <div className="flex items-center gap-2 overflow-x-auto px-3 pb-3 pt-2 scrollbar-none">
       {availableChannels.map((channel) => {
         const isActive = channel.slug === selectedChannel;
@@ -200,10 +200,10 @@ export default function SharePage() {
     </div>
   );
 
-  // Feed-only view: minimal branding only
+  // Feed-only view: minimal branding + CHANNEL TABS (per Isaac's clarification)
   const feedOnlyHeader = (
-    <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/40 to-transparent">
-      <div className="flex items-center px-3 py-3">
+    <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
+      <div className="flex items-center px-3 pb-2 pt-3">
         <div
           aria-label="repofeed.ai"
           className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/40 text-white/85 backdrop-blur"
@@ -211,6 +211,7 @@ export default function SharePage() {
           <Logo withText={false} />
         </div>
       </div>
+      {channelTabs}
     </div>
   );
 
