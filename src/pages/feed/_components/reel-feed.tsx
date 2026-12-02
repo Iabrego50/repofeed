@@ -111,8 +111,9 @@ export default function ReelFeed({
     [mode, recordView],
   );
 
-  // Share recipients get the same discussion/evidence panel; export stays member-only.
-  const showPanels = mode.kind === "member" || mode.kind === "share";
+  // Share recipients get the discussion/evidence panel; feed-only stakeholders see ONLY scenes.
+  // Export stays member-only.
+  const showPanels = mode.kind === "member" || (mode.kind === "share" && !mode.feedOnly);
   const canExport = mode.kind === "member";
 
   useEffect(() => {
@@ -198,6 +199,7 @@ export default function ReelFeed({
                               })
                           : undefined
                       }
+                      hideActions={mode.kind === "share" && mode.feedOnly}
                     />
                   ) : (
                     <div className="h-full w-full bg-[#020617]" aria-hidden />
