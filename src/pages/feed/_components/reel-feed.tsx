@@ -218,7 +218,7 @@ export default function ReelFeed({
         )}
       </div>
 
-      {showPanels && isDesktop && (activeReel || asideFooter) && (
+      {(showPanels || showEvidenceOnly) && isDesktop && (activeReel || asideFooter) && (
         <aside className="hidden w-[380px] shrink-0 flex-col border-l border-border lg:flex">
           {activeReel ? (
             <ReelPanel reel={activeReel} tab={desktopTab} onTab={setDesktopTab} evidenceOnly={showEvidenceOnly} className="min-h-0 w-full flex-1" />
