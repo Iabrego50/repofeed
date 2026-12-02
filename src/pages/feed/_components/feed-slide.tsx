@@ -30,6 +30,11 @@ interface FeedSlideProps {
    * native / guests / non-editors so overlays don't block the scene.
    */
   cleanChrome?: boolean;
+  /**
+   * Feed-only stakeholder mode: hide all actions (like/comment/check rail).
+   * Scenes and Add to PPT only.
+   */
+  hideActions?: boolean;
 }
 
 function isTyping(target: EventTarget | null) {
@@ -51,6 +56,7 @@ export default function FeedSlide({
   onExport: _onExport,
   channelName,
   cleanChrome,
+  hideActions = false,
 }: FeedSlideProps) {
   const queryClient = useQueryClient();
   const { current: workspace, isEditor } = useWorkspace();
@@ -195,19 +201,21 @@ export default function FeedSlide({
             </div>
             <div
               className="pointer-events-auto ml-auto flex flex-col items-center gap-2.5"
-              data-tour={active ? "scene-actions" : undefined}
+              data-tour={active && !hideActions ? "scene-actions" : undefined}
             >
-              <SceneActions
-                liked={mine === "true"}
-                likePending={reactMutation.isPending}
-                onLike={() => react("true")}
-                commentCount={reel.commentCount ?? 0}
-                onComment={() => onOpenPanel("discussion")}
-                heardBefore={mine === "surprised"}
-                heardPending={reactMutation.isPending}
-                onHeardBefore={() => react("surprised")}
-                compact
-              />
+              {!hideActions && (
+                <SceneActions
+                  liked={mine === "true"}
+                  likePending={reactMutation.isPending}
+                  onLike={() => react("true")}
+                  commentCount={reel.commentCount ?? 0}
+                  onComment={() => onOpenPanel("discussion")}
+                  heardBefore={mine === "surprised"}
+                  heardPending={reactMutation.isPending}
+                  onHeardBefore={() => react("surprised")}
+                  compact
+                />
+              )}
               {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
             </div>
           </div>
@@ -259,18 +267,20 @@ export default function FeedSlide({
 
                 <div
                   className="pointer-events-auto flex shrink-0 flex-col items-center gap-3"
-                  data-tour={active ? "scene-actions" : undefined}
+                  data-tour={active && !hideActions ? "scene-actions" : undefined}
                 >
-                  <SceneActions
-                    liked={mine === "true"}
-                    likePending={reactMutation.isPending}
-                    onLike={() => react("true")}
-                    commentCount={reel.commentCount ?? 0}
-                    onComment={() => onOpenPanel("discussion")}
-                    heardBefore={mine === "surprised"}
-                    heardPending={reactMutation.isPending}
-                    onHeardBefore={() => react("surprised")}
-                  />
+                  {!hideActions && (
+                    <SceneActions
+                      liked={mine === "true"}
+                      likePending={reactMutation.isPending}
+                      onLike={() => react("true")}
+                      commentCount={reel.commentCount ?? 0}
+                      onComment={() => onOpenPanel("discussion")}
+                      heardBefore={mine === "surprised"}
+                      heardPending={reactMutation.isPending}
+                      onHeardBefore={() => react("surprised")}
+                    />
+                  )}
                   {showDeck ? <AddToPptButton reelId={reel._id} /> : null}
                 </div>
               </div>

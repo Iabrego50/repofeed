@@ -118,17 +118,31 @@ function RequireWorkspace() {
 }
 
 /**
- * Web viewers who came in with a join code or a "share the feed" link get the
- * channels and nothing else: every route inside the app shell sends them back.
- * Editors and owners are never affected, whatever is stored in their browser.
+ * VIEWER LOCKDOWN: Web members (viewer role, member accounts who joined via
+ * /join?code=...) and guests can ONLY access allowed routes. Researcher routes
+ * bounce them to /feed. Editors and owners are never affected.
  */
 function ChannelViewersOnly() {
   const { user } = useAuth();
   const { isEditor, loading, current } = useWorkspace();
-  // Guests always count as channel viewers, whatever this browser has stored.
-  if (isNativePlatform() || !(prefersChannelHome() || isGuestUser(user))) return <Outlet />;
+  const location = useLocation();
+  
+  // On native, everyone (including admins) stays in the native viewer shell
+  if (isNativePlatform()) return <Outlet />;
+  
+  // Editors and owners: unrestricted access, don't wait for loading
+  if (isEditor) return <Outlet />;
+  
+  // Wait for workspace role to load for non-editors only
   if (loading || !current) return <FullScreenLoader />;
-  if (!isEditor) return <Navigate to={DIVISION_HOME_PATH} replace />;
+  
+  // Viewer-allowed routes: /feed, /explore, /help
+  const viewerAllowedPaths = [FEED_PATH, EXPLORE_PATH, "/help"];
+  const isAllowed = viewerAllowedPaths.some(path => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  
+  // Viewer lockdown: if NOT on an allowed route, redirect to feed
+  if (!isAllowed) return <Navigate to={FEED_PATH} replace />;
+  
   return <Outlet />;
 }
 
