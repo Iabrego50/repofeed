@@ -118,17 +118,24 @@ function RequireWorkspace() {
 }
 
 /**
- * Web viewers who came in with a join code or a "share the feed" link get the
- * channels and nothing else: every route inside the app shell sends them back.
- * Editors and owners are never affected, whatever is stored in their browser.
+ * VIEWER LOCKDOWN: Web members (viewer role, member accounts who joined via
+ * /join?code=...) and guests ONLY see the feed. Every researcher route bounces
+ * them to /feed. Editors and owners are never affected.
  */
 function ChannelViewersOnly() {
   const { user } = useAuth();
   const { isEditor, loading, current } = useWorkspace();
-  // Guests always count as channel viewers, whatever this browser has stored.
-  if (isNativePlatform() || !(prefersChannelHome() || isGuestUser(user))) return <Outlet />;
+  
+  // On native, everyone (including admins) stays in the native viewer shell
+  if (isNativePlatform()) return <Outlet />;
+  
+  // Wait for workspace role to load before deciding
   if (loading || !current) return <FullScreenLoader />;
-  if (!isEditor) return <Navigate to={DIVISION_HOME_PATH} replace />;
+  
+  // Viewer lockdown: if NOT an editor (i.e., has member/viewer role), redirect to feed
+  // This catches join-code viewers, guests, and anyone with member role
+  if (!isEditor) return <Navigate to={FEED_PATH} replace />;
+  
   return <Outlet />;
 }
 
