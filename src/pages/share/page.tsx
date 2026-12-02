@@ -27,6 +27,7 @@ export default function SharePage() {
   );
   const [previewDeck, setPreviewDeck] = useState<Deck | null>(null);
   const channelParam = params.get("channel") ?? undefined;
+  const viewMode = params.get("view"); // 'feed' for stakeholder feed-only view
 
   const { data } = useQuery({
     queryKey: ["share", "feed", token, secret],
@@ -83,9 +84,17 @@ export default function SharePage() {
     });
   }, [validSecret]);
 
+  // Feed-only mode for stakeholder view: no comments, no name prompt
+  const isFeedOnly = viewMode === "feed";
+  
   const mode = useMemo<FeedMode>(
-    () => ({ kind: "share", token, secret: validSecret, ensureGuest }),
-    [token, validSecret, ensureGuest],
+    () => ({ 
+      kind: "share", 
+      token, 
+      secret: isFeedOnly ? null : validSecret, // No auth for feed-only
+      ensureGuest: isFeedOnly ? async () => null : ensureGuest // Disable auth prompts
+    }),
+    [token, validSecret, ensureGuest, isFeedOnly],
   );
 
   // Show channel reels if viewing a different channel, otherwise show the original study's reels
@@ -172,7 +181,7 @@ export default function SharePage() {
     />
   ) : null;
 
-  const channelTabs = availableChannels.length > 0 && (
+  const channelTabs = availableChannels.length > 0 && !isFeedOnly && (
     <div className="flex items-center gap-2 overflow-x-auto px-3 pb-3 pt-2 scrollbar-none">
       {availableChannels.map((channel) => {
         const isActive = channel.slug === selectedChannel;
@@ -194,7 +203,22 @@ export default function SharePage() {
     </div>
   );
 
-  const header = (
+  // Feed-only view: minimal branding only
+  const feedOnlyHeader = (
+    <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/40 to-transparent">
+      <div className="flex items-center px-3 py-3">
+        <Link
+          to="/"
+          aria-label="repofeed.ai"
+          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 bg-black/40 text-white/85 backdrop-blur transition-colors hover:text-white"
+        >
+          <Logo withText={false} />
+        </Link>
+      </div>
+    </div>
+  );
+
+  const header = isFeedOnly ? feedOnlyHeader : (
     <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <Link
@@ -219,37 +243,41 @@ export default function SharePage() {
             reels={reels}
             deepLink={params.get("reel")}
             toolbar={header}
-            asideFooter={isDesktop ? generateAside : undefined}
+            asideFooter={isDesktop && !isFeedOnly ? generateAside : undefined}
             empty={
               <Empty className="dark border-0 bg-transparent text-white">
                 <EmptyHeader>
                   <p className="font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase">
-                    {selectedChannel ? `${availableChannels.find(c => c.slug === selectedChannel)?.name || "Channel"}` : "Shared feed"}
+                    {isFeedOnly ? "Shared feed" : selectedChannel ? `${availableChannels.find(c => c.slug === selectedChannel)?.name || "Channel"}` : "Shared feed"}
                   </p>
                   <EmptyTitle className="text-white">
-                    {selectedChannel 
-                      ? `Nothing published in ${availableChannels.find(c => c.slug === selectedChannel)?.name || "this channel"} yet`
-                      : "No scenes here yet"}
+                    {isFeedOnly 
+                      ? "No scenes here yet"
+                      : selectedChannel 
+                        ? `Nothing published in ${availableChannels.find(c => c.slug === selectedChannel)?.name || "this channel"} yet`
+                        : "No scenes here yet"}
                   </EmptyTitle>
                   <EmptyDescription className="text-white/60">
-                    {selectedChannel ? "Try another channel or check back later." : "Check back later."}
+                    {isFeedOnly ? "Check back later." : selectedChannel ? "Try another channel or check back later." : "Check back later."}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             }
           />
         </div>
-        <NamePrompt
-          open={prompting}
-          studyTitle={data?.studyTitle ?? "this study"}
-          onCancel={() => settle(null)}
-          onSubmit={async (name) => {
-            const res = await joinMutation.mutateAsync({ token, name });
-            localStorage.setItem(secretKey(token), res.secret);
-            setSecret(res.secret);
-            settle(res.secret);
-          }}
-        />
+        {!isFeedOnly && (
+          <NamePrompt
+            open={prompting}
+            studyTitle={data?.studyTitle ?? "this study"}
+            onCancel={() => settle(null)}
+            onSubmit={async (name) => {
+              const res = await joinMutation.mutateAsync({ token, name });
+              localStorage.setItem(secretKey(token), res.secret);
+              setSecret(res.secret);
+              settle(res.secret);
+            }}
+          />
+        )}
       </DeckSelectionProvider>
     </FeedModeContext.Provider>
   );
