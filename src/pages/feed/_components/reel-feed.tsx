@@ -111,9 +111,10 @@ export default function ReelFeed({
     [mode, recordView],
   );
 
-  // Share recipients get the discussion/evidence panel; feed-only stakeholders see ONLY scenes.
+  // Share recipients get the discussion/evidence panel; feed-only stakeholders get Evidence ONLY (read-only).
   // Export stays member-only.
   const showPanels = mode.kind === "member" || (mode.kind === "share" && !mode.feedOnly);
+  const showEvidenceOnly = mode.kind === "share" && mode.feedOnly;
   const canExport = mode.kind === "member";
 
   useEffect(() => {
@@ -141,7 +142,10 @@ export default function ReelFeed({
   }, [activeReel?._id, onCaughtUp]);
 
   const openPanel = (tab: PanelTab) => {
-    if (!showPanels) return;
+    // feedOnly stakeholders: allow Evidence, block Discussion
+    if (showEvidenceOnly && tab !== "evidence") return;
+    if (!showPanels && !showEvidenceOnly) return;
+    
     if (tab === "evidence" && activeReel) {
       track("evidence_open", {
         reelId: activeReel._id,
@@ -225,7 +229,7 @@ export default function ReelFeed({
       )}
 
       <AnimatePresence>
-        {showPanels && !isDesktop && panel && activeReel && (
+        {(showPanels || showEvidenceOnly) && !isDesktop && panel && activeReel && (
           <>
             <motion.div
               key="scrim"
