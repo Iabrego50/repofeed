@@ -98,9 +98,9 @@ export default function SharePage() {
   const canExport = reels.length > 0;
   const studyTitle = data?.studyTitle ?? "Research readout";
 
-  // Filter channels to only show those with published content
+  // Show all workspace channels (even if empty)
   const availableChannels = useMemo(
-    () => (channelsData?.channels || []).filter((c) => c.publishedCount > 0),
+    () => channelsData?.channels || [],
     [channelsData],
   );
 
@@ -173,7 +173,7 @@ export default function SharePage() {
   ) : null;
 
   const channelTabs = availableChannels.length > 0 && (
-    <div className="flex items-center gap-1.5 overflow-x-auto px-2 pb-1 scrollbar-none">
+    <div className="flex items-center gap-2 overflow-x-auto px-3 pb-3 pt-2 scrollbar-none">
       {availableChannels.map((channel) => {
         const isActive = channel.slug === selectedChannel;
         return (
@@ -181,10 +181,10 @@ export default function SharePage() {
             key={channel.slug}
             onClick={() => handleChannelChange(channel.slug)}
             className={cn(
-              "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+              "shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all min-h-[44px]",
               isActive
-                ? "bg-white/20 text-white"
-                : "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
+                ? "bg-white text-studio shadow-md"
+                : "bg-white/10 text-white hover:bg-white/20 hover:scale-105",
             )}
           >
             {channel.name}
@@ -195,8 +195,8 @@ export default function SharePage() {
   );
 
   const header = (
-    <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent sm:bg-none">
-      <div className="flex items-center gap-2 px-3 pb-2 pt-2 sm:py-3">
+    <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <Link
           to="/"
           aria-label="Back to repofeed.ai"
@@ -216,16 +216,24 @@ export default function SharePage() {
       <DeckSelectionProvider>
         <div className="dark relative h-dvh">
           <ReelFeed
-            reels={data?.reels}
+            reels={reels}
             deepLink={params.get("reel")}
             toolbar={header}
             asideFooter={isDesktop ? generateAside : undefined}
             empty={
               <Empty className="dark border-0 bg-transparent text-white">
                 <EmptyHeader>
-                  <p className="font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase">Shared feed</p>
-                  <EmptyTitle className="text-white">No scenes here yet</EmptyTitle>
-                  <EmptyDescription className="text-white/60">Check back later.</EmptyDescription>
+                  <p className="font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase">
+                    {selectedChannel ? `${availableChannels.find(c => c.slug === selectedChannel)?.name || "Channel"}` : "Shared feed"}
+                  </p>
+                  <EmptyTitle className="text-white">
+                    {selectedChannel 
+                      ? `Nothing published in ${availableChannels.find(c => c.slug === selectedChannel)?.name || "this channel"} yet`
+                      : "No scenes here yet"}
+                  </EmptyTitle>
+                  <EmptyDescription className="text-white/60">
+                    {selectedChannel ? "Try another channel or check back later." : "Check back later."}
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             }
