@@ -28,17 +28,17 @@ export const DEMO_REQUEST_PATH = "/welcome";
 export const PLANS: PlanCard[] = [
   {
     id: "pro",
-    name: "Researcher",
-    tagline: "For the solo researcher",
-    price: { month: 79, year: 69 },
+    name: "Pro",
+    tagline: "For individual researchers",
+    price: { month: 29, year: 24 },
     unit: "per month",
-    yearlyTotal: 828,
+    yearlyTotal: 288,
     features: [
       "Unlimited studies",
       "1 editor",
-      "Unlimited members and viewers",
-      "AI readout decks",
-      "Uploaded footage and AI backdrops",
+      "Free viewers",
+      "AI insight scenes",
+      "PowerPoint exports",
     ],
   },
   {
@@ -111,7 +111,7 @@ export function comparison(interval: Interval) {
 
 export const PLAN_LABEL: Record<Plan, string> = {
   free: "Free",
-  pro: "Researcher",
+  pro: "Pro",
   team: "Team",
   business: "Business",
 };

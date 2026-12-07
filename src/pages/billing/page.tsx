@@ -191,7 +191,15 @@ export default function BillingPage() {
       ) : (
         <>
           <div className="mb-8">
-            <h2 className="sr-only">What this workspace uses today</h2>
+            <h2 className="text-xl font-bold">Start with Pro</h2>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              $29/month or $288/year. One editor, unlimited studies and viewers.{" "}
+              Buying for a team? Email <a href={`mailto:${SALES_EMAIL}`} className="underline">{SALES_EMAIL}</a>
+            </p>
+          </div>
+
+          <div className="mb-8">
+            <h3 className="sr-only">What this workspace uses today</h3>
             <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
               <div className="rounded-xl border border-border bg-card px-4 py-3">
                 <dt className="text-sm text-muted-foreground">Active studies</dt>

@@ -18,9 +18,9 @@ export function PlanColumn({ plan, interval, action, note }: { plan: PlanCard; i
   const yearlySaving =
     plan.price && plan.price.month > plan.price.year ? (plan.price.month - plan.price.year) * 12 : 0;
   return (
-    <div className={cn("flex flex-col rounded-xl border bg-card p-6", plan.highlight ? "border-foreground shadow-lift" : "border-border")}>
+    <div className={cn("flex flex-col rounded-xl border bg-card text-card-foreground p-6", plan.highlight ? "border-foreground shadow-lift" : "border-border")}>
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-lg font-bold">{plan.name}</h3>
+        <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
         {plan.highlight && <span className="rounded bg-mark px-1.5 py-0.5 text-xs font-semibold text-mark-foreground">Recommended</span>}
       </div>
       <p className="mt-0.5 text-sm text-muted-foreground">{plan.tagline}</p>
@@ -41,7 +41,7 @@ export function PlanColumn({ plan, interval, action, note }: { plan: PlanCard; i
       </p>
       <ul className="mt-6 flex-1 space-y-2.5">
         {plan.features.map((feature) => (
-          <li key={feature} className="flex gap-2.5 text-[0.9375rem]">
+          <li key={feature} className="flex gap-2.5 text-[0.9375rem] text-foreground">
             <Check className="mt-1 size-4 shrink-0 text-success" strokeWidth={2.5} />
             <span>{feature}</span>
           </li>

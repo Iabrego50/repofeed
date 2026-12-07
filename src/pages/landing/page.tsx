@@ -19,7 +19,7 @@ const SHELL = "mx-auto max-w-6xl px-5";
 const EYEBROW = "font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase";
 const H2 = "max-w-[22ch] text-balance text-[2rem] font-bold tracking-tight leading-[1.02] sm:text-[2.75rem]";
 const LEAD = "mt-4 max-w-[58ch] text-lg leading-relaxed text-muted-foreground";
-const DEMO_NOTE = "Request a demo — we’ll walk through your use case. Viewers stay free on every plan.";
+const DEMO_NOTE = "Start with Pro — $29/month or $288/year. One editor, unlimited viewers.";
 
 const TRUST = [
   { title: "Files stay on your computer", body: "Your browser reads them. Only the text is sent." },
@@ -96,10 +96,10 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
         <nav aria-label="Site" className="flex items-center gap-1">
           {!focused && (
             <>
-              <Link to="/demo" onClick={() => track("demo_open", { location: "nav" })} className={link}>
+              <Link to="/demo" onClick={() => track("demo_open", { location: "nav" })} className="hidden sm:flex min-h-10 cursor-pointer items-center rounded-md px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white">
                 Demo
               </Link>
-              <a href="#pricing" className={link}>
+              <a href="#pricing" className="hidden sm:flex min-h-10 cursor-pointer items-center rounded-md px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white">
                 Pricing
               </a>
             </>
@@ -112,12 +112,12 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
             <>
               <Link
                 to="/signin"
-                className="flex min-h-10 cursor-pointer items-center rounded-md px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white"
+                className="flex min-h-10 cursor-pointer items-center rounded-md px-2 sm:px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white whitespace-nowrap"
               >
                 Sign in
               </Link>
-              <CtaLink location="nav" variant={variant} className="h-10 px-4 text-sm">
-                Request a demo
+              <CtaLink location="nav" variant={variant} to="/" className="h-10 px-3 sm:px-4 text-sm whitespace-nowrap">
+                Start
               </CtaLink>
             </>
           )}
@@ -140,23 +140,20 @@ export default function Landing() {
   }, [variant.slug]);
 
   return (
-    <div className="landing min-h-dvh bg-paper max-md:pb-24">
+    <div className="landing min-h-dvh bg-paper max-md:pb-24 overflow-x-clip">
       <Nav variant={variant.slug} focused={focused} />
 
       <main>
         <section
-          className={cn(
-            SHELL,
-            "relative grid items-center gap-x-10 gap-y-14 overflow-hidden pb-16 pt-10 text-white lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-16",
-          )}
+          className="relative overflow-hidden pb-16 pt-10 text-white lg:pb-24 lg:pt-16"
           style={{
             marginInline: "calc(50% - 50vw)",
             width: "100vw",
-            paddingInline: "max(1.25rem, calc((100vw - 72rem) / 2 + 1.25rem))",
             background:
               "radial-gradient(ellipse at 20% 0%, rgba(139,92,246,0.28), transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(6,182,212,0.18), transparent 45%), #030712",
           }}
         >
+          <div className={cn(SHELL, "grid items-center gap-x-10 gap-y-14 lg:grid-cols-[1.05fr_0.95fr]")}>
           <div>
             <p className="font-mono text-[11px] tracking-[0.14em] text-violet-300 uppercase">Research, on air</p>
             <h1 className="title-card mt-3 max-w-[13ch] text-[3.25rem] text-white sm:text-[4.5rem] lg:text-[5.25rem]">{variant.headline}</h1>
@@ -176,6 +173,7 @@ export default function Landing() {
             </div>
           </div>
           <HeroDevice />
+          </div>
         </section>
 
         <section aria-labelledby="trust-heading" className="border-y border-border bg-card">
@@ -260,8 +258,8 @@ export default function Landing() {
             ))}
           </ol>
           <div className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <CtaLink location="how" variant={variant.slug}>
-              Request a demo
+            <CtaLink location="how" variant={variant.slug} to="/">
+              Get started
             </CtaLink>
             <p className="text-[0.9375rem] text-muted-foreground">{DEMO_NOTE}</p>
           </div>

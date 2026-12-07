@@ -23,6 +23,7 @@ import {
   markGuestStoryComplete,
   markStoryOnboardingComplete,
   ROLE_LABELS,
+  setPendingPlan,
   STORY_AUDIENCES,
   STORY_RESEARCH_KINDS,
   STORY_ROLES,
@@ -53,9 +54,9 @@ const STORY_HISTORY_KEY = "repofeed_story_step";
 /** Seven design scenes; build-channel substeps share progress bar 6. */
 const PROGRESS_COUNT = 7;
 /** Index of the “Set up a demo” step in STEPS (Skip jumps here). */
-const DEMO_STEP_INDEX = 4;
-
-type StepKind = "story" | "demo" | "question" | "finish";
+/** Index of the sign-up step in STEPS (Skip jumps here). */
+const SIGNUP_STEP_INDEX = 4;
+type StepKind = "story" | "signup" | "pricing" | "demo" | "question" | "finish";
 
 type Step = {
   id: string;
@@ -69,6 +70,8 @@ type Step = {
   cta?: string;
   visual?: "crt" | "yellow" | "scattered" | "phone" | "demo" | "preview" | "ready";
   question?: "role" | "research" | "audience" | "channel";
+  /** Whether this step blocks external previews (share/join must not reach sign-up). */
+  requiresAuth?: boolean;
 };
 
 /**
@@ -113,17 +116,27 @@ const STEPS: Step[] = [
     eyebrow: "repofeed",
     title: "Now it plays *like* a *channel*.",
     body: "It's not just a repository — it's a channel. That buried interview file is now a reel of short insight scenes in one common feed. Go on — swipe, like, add one to the deck.",
-    cta: "Set up a demo ⚡",
+    cta: "Get started",
     visual: "phone",
   },
   {
-    id: "demo",
-    kind: "demo",
+    id: "signup",
+    kind: "signup",
     scene: 4,
-    eyebrow: "Your demo",
-    title: "Want *this* with *your* research?",
-    body: "Enter your work email — we’ll set up a demo channel with your team’s own research in it.",
+    eyebrow: "Get started",
+    title: "Sign up with *your* email",
+    body: "We'll send you a code to verify. No password needed. Already have an account? Same step.",
     visual: "demo",
+    requiresAuth: true,
+  },
+  {
+    id: "pricing",
+    kind: "pricing",
+    scene: 4,
+    eyebrow: "Choose your plan",
+    title: "Start with *Pro*",
+    body: "$29/month or $288/year. One editor, unlimited studies and viewers.",
+    requiresAuth: true,
   },
   {
     id: "role",
@@ -275,7 +288,7 @@ export default function StoryOnboarding({
   onFinished,
 }: StoryOnboardingProps) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, signInWithOtp } = useAuth();
   const { workspaces, refresh } = useWorkspace();
   const { nativeViewerMode } = useNativeViewer();
   const reduced = useReducedMotion();
@@ -300,16 +313,19 @@ export default function StoryOnboarding({
   const [demoError, setDemoError] = useState("");
   const [demoSent, setDemoSent] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  const [signupAttempted, setSignupAttempted] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const step = STEPS[index]!;
   const isQuestion = step.kind === "question";
+  const isSignup = step.kind === "signup";
+  const isPricing = step.kind === "pricing";
   const isDemo = step.kind === "demo";
   const isFinish = step.kind === "finish";
-  const showPricing = isFinish && preview && !isNativePlatform();
-  const scrollableStep = isQuestion || isFinish || isDemo;
-  const showSkip = index < DEMO_STEP_INDEX;
+  const showPricing = isPricing || (isFinish && preview && !isNativePlatform());
+  const scrollableStep = isQuestion || isFinish || isDemo || isSignup || isPricing;
+  const showSkip = index < SIGNUP_STEP_INDEX;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -493,8 +509,8 @@ export default function StoryOnboarding({
 
   /** Skip the early story beats → jump to the demo capture step (artboard scene 4). */
   const skip = () => {
-    if (busy || index >= DEMO_STEP_INDEX) return;
-    goTo(DEMO_STEP_INDEX, "push");
+    if (busy || index >= SIGNUP_STEP_INDEX) return;
+    goTo(SIGNUP_STEP_INDEX, "push");
   };
 
   const digLine =
@@ -630,6 +646,78 @@ export default function StoryOnboarding({
                 <Title text={step.title} />
               </h1>
 
+              {isSignup && (
+                <>
+                  <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>
+                  <form
+                    id="signup-form"
+                    noValidate
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (busy) return;
+                      setSignupAttempted(true);
+                      const email = demoEmail.trim();
+                      if (!email || !email.includes("@")) {
+                        setDemoError("Please enter a valid email address.");
+                        return;
+                      }
+                      setBusy(true);
+                      try {
+                        await signInWithOtp(email);
+                        next();
+                      } catch (err) {
+                        setDemoError(err instanceof Error ? err.message : "Failed to send code. Please try again.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="mt-1 flex w-full max-w-md flex-col gap-2"
+                  >
+                    <label htmlFor="rf-signup-email" className="text-[15px] font-semibold">
+                      Your email
+                    </label>
+                    <div className="slop-ai-bar" style={{ minHeight: 56 }}>
+                      <span aria-hidden>✉️</span>
+                      <input
+                        id="rf-signup-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={demoEmail}
+                        onChange={(e) => {
+                          setDemoEmail(e.target.value);
+                          if (signupAttempted) {
+                            setDemoError("");
+                          }
+                        }}
+                        aria-describedby="rf-signup-error"
+                        className="flex-1"
+                        style={{ height: 44, fontSize: 18 }}
+                      />
+                    </div>
+                    <span
+                      id="rf-signup-error"
+                      role="alert"
+                      className="min-h-5 text-[14px] font-semibold"
+                      style={{ color: "#fca5a5" }}
+                    >
+                      {signupAttempted ? demoError : ""}
+                    </span>
+                  </form>
+                </>
+              )}
+
+              {isPricing && showPricing && (
+                <StorySignupPlans
+                  onStartFree={() => next()}
+                  onStartPaid={(plan, interval) => {
+                    setPendingPlan({ plan, interval });
+                    next();
+                  }}
+                />
+              )}
+
               {isDemo && !demoSent && (
                 <>
                   <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>
@@ -691,7 +779,7 @@ export default function StoryOnboarding({
                 </>
               )}
 
-              {!isDemo && <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>}
+              {!isDemo && !isSignup && !isPricing && <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>}
 
               {step.id === "cost" && (
                 <p aria-live="polite" className="m-0 text-base font-semibold">
@@ -832,10 +920,11 @@ export default function StoryOnboarding({
                   </>
                 ) : !isDemo ? (
                   <button
-                    type="button"
+                    type={isSignup ? "submit" : "button"}
+                    form={isSignup ? "signup-form" : undefined}
                     className="slop-btn slop-btn-primary slop-btn-lg"
                     disabled={!canAdvance}
-                    onClick={next}
+                    onClick={isSignup ? undefined : next}
                   >
                     {step.id === "cost" ? costCta : (step.cta ?? "Continue")}
                   </button>

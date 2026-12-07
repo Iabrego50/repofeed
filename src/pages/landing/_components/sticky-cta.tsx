@@ -38,7 +38,7 @@ export default function StickyCta({
       )}
     >
       <CtaLink location="sticky" variant={variant} className="w-full">
-        Request a demo
+        Get started
       </CtaLink>
       <p className="mt-1.5 text-center text-xs text-muted-foreground">Talk through your use case. Viewers stay free.</p>
     </div>
