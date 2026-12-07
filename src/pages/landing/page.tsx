@@ -96,10 +96,10 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
         <nav aria-label="Site" className="flex items-center gap-1">
           {!focused && (
             <>
-              <Link to="/demo" onClick={() => track("demo_open", { location: "nav" })} className={link}>
+              <Link to="/demo" onClick={() => track("demo_open", { location: "nav" })} className="hidden sm:flex min-h-10 cursor-pointer items-center rounded-md px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white">
                 Demo
               </Link>
-              <a href="#pricing" className={link}>
+              <a href="#pricing" className="hidden sm:flex min-h-10 cursor-pointer items-center rounded-md px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white">
                 Pricing
               </a>
             </>
@@ -112,12 +112,12 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
             <>
               <Link
                 to="/signin"
-                className="flex min-h-10 cursor-pointer items-center rounded-md px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white"
+                className="flex min-h-10 cursor-pointer items-center rounded-md px-2 sm:px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white"
               >
                 Sign in
               </Link>
-              <CtaLink location="nav" variant={variant} to="/" className="h-10 px-4 text-sm">
-                Get started
+              <CtaLink location="nav" variant={variant} to="/" className="h-10 px-3 sm:px-4 text-sm whitespace-nowrap">
+                Start
               </CtaLink>
             </>
           )}
