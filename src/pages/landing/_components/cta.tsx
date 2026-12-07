@@ -61,7 +61,7 @@ export function HeroSignup({
 
   return (
     <CtaLink location={location} variant={variant} to={"/"} className={cn("h-12 px-6 text-base", className)}>
-      Request a demo
+      Get started
     </CtaLink>
   );
 }
