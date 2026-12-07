@@ -19,7 +19,7 @@ const SHELL = "mx-auto max-w-6xl px-5";
 const EYEBROW = "font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase";
 const H2 = "max-w-[22ch] text-balance text-[2rem] font-bold tracking-tight leading-[1.02] sm:text-[2.75rem]";
 const LEAD = "mt-4 max-w-[58ch] text-lg leading-relaxed text-muted-foreground";
-const DEMO_NOTE = "Request a demo — we’ll walk through your use case. Viewers stay free on every plan.";
+const DEMO_NOTE = "Start with Pro — $29/month or $288/year. One editor, unlimited viewers.";
 
 const TRUST = [
   { title: "Files stay on your computer", body: "Your browser reads them. Only the text is sent." },
