@@ -649,6 +649,7 @@ export default function StoryOnboarding({
                 <>
                   <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>
                   <form
+                    id="signup-form"
                     noValidate
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -673,27 +674,22 @@ export default function StoryOnboarding({
                     <label htmlFor="rf-signup-email" className="text-[15px] font-semibold">
                       Your email
                     </label>
-                    <div className="slop-ai-bar flex-col sm:flex-row" style={{ minHeight: 56 }}>
-                      <div className="flex w-full items-center gap-2">
-                        <span aria-hidden className="sm:block hidden">✉️</span>
-                        <input
-                          id="rf-signup-email"
-                          type="email"
-                          autoComplete="email"
-                          placeholder="you@example.com"
-                          value={demoEmail}
-                          onChange={(e) => {
-                            setDemoEmail(e.target.value);
-                            setDemoError("");
-                          }}
-                          aria-describedby="rf-signup-error"
-                          className="flex-1"
-                          style={{ height: 44, fontSize: 18 }}
-                        />
-                      </div>
-                      <button type="submit" className="slop-btn slop-btn-primary w-full sm:w-auto" style={{ minHeight: 44 }} disabled={busy}>
-                        {busy ? "Sending..." : "Continue →"}
-                      </button>
+                    <div className="slop-ai-bar" style={{ minHeight: 56 }}>
+                      <span aria-hidden>✉️</span>
+                      <input
+                        id="rf-signup-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={demoEmail}
+                        onChange={(e) => {
+                          setDemoEmail(e.target.value);
+                          setDemoError("");
+                        }}
+                        aria-describedby="rf-signup-error"
+                        className="flex-1"
+                        style={{ height: 44, fontSize: 18 }}
+                      />
                     </div>
                     <span
                       id="rf-signup-error"
