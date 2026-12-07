@@ -116,8 +116,8 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
               >
                 Sign in
               </Link>
-              <CtaLink location="nav" variant={variant} className="h-10 px-4 text-sm">
-                Request a demo
+              <CtaLink location="nav" variant={variant} to="/" className="h-10 px-4 text-sm">
+                Get started
               </CtaLink>
             </>
           )}
@@ -260,8 +260,8 @@ export default function Landing() {
             ))}
           </ol>
           <div className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <CtaLink location="how" variant={variant.slug}>
-              Request a demo
+            <CtaLink location="how" variant={variant.slug} to="/">
+              Get started
             </CtaLink>
             <p className="text-[0.9375rem] text-muted-foreground">{DEMO_NOTE}</p>
           </div>
