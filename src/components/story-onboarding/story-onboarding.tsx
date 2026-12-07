@@ -120,7 +120,6 @@ const STEPS: Step[] = [
     visual: "phone",
   },
   {
-  {
     id: "signup",
     kind: "signup",
     scene: 4,
@@ -289,7 +288,7 @@ export default function StoryOnboarding({
   onFinished,
 }: StoryOnboardingProps) {
   const navigate = useNavigate();
-  const { user, refresh, signInWithOtp } = useAuth();
+  const { user, signInWithOtp } = useAuth();
   const { workspaces, refresh } = useWorkspace();
   const { nativeViewerMode } = useNativeViewer();
   const reduced = useReducedMotion();
