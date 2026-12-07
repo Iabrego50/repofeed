@@ -54,9 +54,9 @@ const STORY_HISTORY_KEY = "repofeed_story_step";
 /** Seven design scenes; build-channel substeps share progress bar 6. */
 const PROGRESS_COUNT = 7;
 /** Index of the “Set up a demo” step in STEPS (Skip jumps here). */
-const DEMO_STEP_INDEX = 4;
-
-type StepKind = "story" | "demo" | "question" | "finish";
+/** Index of the sign-up step in STEPS (Skip jumps here). */
+const SIGNUP_STEP_INDEX = 4;
+type StepKind = "story" | "signup" | "pricing" | "demo" | "question" | "finish";
 
 type Step = {
   id: string;
@@ -776,7 +776,7 @@ export default function StoryOnboarding({
                 </>
               )}
 
-              {!isDemo && <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>}
+              {!isDemo && !isSignup && !isPricing && <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>}
 
               {step.id === "cost" && (
                 <p aria-live="polite" className="m-0 text-base font-semibold">
