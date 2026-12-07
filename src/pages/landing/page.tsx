@@ -112,7 +112,7 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
             <>
               <Link
                 to="/signin"
-                className="flex min-h-10 cursor-pointer items-center rounded-md px-2 sm:px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white"
+                className="flex min-h-10 cursor-pointer items-center rounded-md px-2 sm:px-3 text-[0.9375rem] font-medium text-slate-300 hover:text-white whitespace-nowrap"
               >
                 Sign in
               </Link>
@@ -140,7 +140,7 @@ export default function Landing() {
   }, [variant.slug]);
 
   return (
-    <div className="landing min-h-dvh bg-paper max-md:pb-24">
+    <div className="landing min-h-dvh bg-paper max-md:pb-24 overflow-x-clip">
       <Nav variant={variant.slug} focused={focused} />
 
       <main>
