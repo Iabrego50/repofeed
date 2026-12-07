@@ -62,7 +62,7 @@ export default function PublicEntry({ loader }: { loader: React.ReactNode }) {
     if (user && (workspaces?.length ?? 0) > 0) {
       return <Navigate to={nativeViewerHomePath()} replace />;
     }
-    return <Navigate to="/join" replace />;
+    return <Navigate to={`/join${search}${hash}`} replace />;
   }
 
   if (reelId) {
