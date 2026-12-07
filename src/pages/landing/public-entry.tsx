@@ -27,7 +27,7 @@ const HelpPage = lazy(() => import("@/pages/help/page.tsx"));
  */
 export default function PublicEntry({ loader }: { loader: React.ReactNode }) {
   const [params] = useSearchParams();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const reelId = params.get("reel");
   const { user, loading: authLoading } = useAuth();
   const { workspaces, loading: workspacesLoading } = useWorkspace();
@@ -62,7 +62,7 @@ export default function PublicEntry({ loader }: { loader: React.ReactNode }) {
     if (user && (workspaces?.length ?? 0) > 0) {
       return <Navigate to={nativeViewerHomePath()} replace />;
     }
-    return <Navigate to="/join" replace />;
+    return <Navigate to={`/join${search}${hash}`} replace />;
   }
 
   if (reelId) {
@@ -75,18 +75,18 @@ export default function PublicEntry({ loader }: { loader: React.ReactNode }) {
   if (user) {
     // Anyone can replay the product story via /?story=1 (or /welcome?story=1).
     if (params.get("story") === "1") {
-      return <Navigate to="/welcome?story=1" replace />;
+      return <Navigate to={`/welcome?story=1${search ? `&${search.slice(1)}` : ''}${hash}`} replace />;
     }
     return <Navigate to={appHomePath()} replace />;
   }
 
   if (shouldShowWebStory(user)) {
-    return <Navigate to="/welcome" replace />;
+    return <Navigate to={`/welcome${search}${hash}`} replace />;
   }
 
   if (hasCompletedGuestStory()) {
-    return <Navigate to={LANDING_PATH} replace />;
+    return <Navigate to={`${LANDING_PATH}${search}${hash}`} replace />;
   }
 
-  return <Navigate to="/welcome" replace />;
+  return <Navigate to={`/welcome${search}${hash}`} replace />;
 }

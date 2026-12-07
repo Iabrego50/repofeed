@@ -691,6 +691,13 @@ export default function StoryOnboarding({
                             setDemoError("");
                           }
                         }}
+                        onBlur={() => {
+                          const email = demoEmail.trim();
+                          if (email && !email.includes("@")) {
+                            setSignupAttempted(true);
+                            setDemoError("Please enter a valid email address.");
+                          }
+                        }}
                         aria-describedby="rf-signup-error"
                         className="flex-1"
                         style={{ height: 44, fontSize: 18 }}

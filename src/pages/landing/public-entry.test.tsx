@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, type Location } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const authState = vi.hoisted(() => ({
@@ -54,7 +54,14 @@ vi.mock("@/pages/help/page.tsx", () => ({
 import PublicEntry from "./public-entry.tsx";
 import { GUEST_STORY_DONE_KEY, STORY_META } from "@/lib/story-onboarding.ts";
 
-function renderAt(path: string) {
+// Location probe to capture actual navigation
+function LocationProbe({ onLocation }: { onLocation: (loc: Location) => void }) {
+  const location = useLocation();
+  onLocation(location);
+  return null;
+}
+
+function renderAt(path: string, onLocation?: (loc: Location) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -62,10 +69,10 @@ function renderAt(path: string) {
         <Routes>
           <Route path="/" element={<PublicEntry loader={<div>loading</div>} />} />
           <Route path="/landing" element={<PublicEntry loader={<div>loading</div>} />} />
-          <Route path="/welcome" element={<div>Product story welcome</div>} />
+          <Route path="/welcome" element={<><div>Product story welcome</div>{onLocation && <LocationProbe onLocation={onLocation} />}</>} />
           <Route path="/feed" element={<div>App feed home</div>} />
           <Route path="/explore" element={<div>Native explore</div>} />
-          <Route path="/join" element={<div>Join code</div>} />
+          <Route path="/join" element={<><div>Join code</div>{onLocation && <LocationProbe onLocation={onLocation} />}</>} />
           <Route path="/signin" element={<div>Sign in</div>} />
         </Routes>
       </MemoryRouter>
@@ -157,5 +164,109 @@ describe("PublicEntry story-first routing", () => {
       expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
     });
     expect(screen.queryByText(/^Join code$/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("PublicEntry UTM preservation", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    authState.user = null;
+    authState.loading = false;
+    nativeState.native = false;
+    workspaceState.workspaces = [];
+    workspaceState.loading = false;
+  });
+
+  afterEach(() => cleanup());
+
+  it("preserves UTM parameters when redirecting / to /welcome", async () => {
+    let capturedLocation: Location | null = null;
+    
+    renderAt("/?utm_source=linkedin&utm_medium=paid-social&utm_id=915164274", (loc) => {
+      capturedLocation = loc;
+    });
+    
+    await waitFor(() => {
+      expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
+    });
+    
+    expect(capturedLocation).toBeTruthy();
+    expect(capturedLocation!.pathname).toBe("/welcome");
+    expect(capturedLocation!.search).toBe("?utm_source=linkedin&utm_medium=paid-social&utm_id=915164274");
+  });
+
+  it("preserves hash fragments during redirects", async () => {
+    let capturedLocation: Location | null = null;
+    
+    renderAt("/#section-anchor", (loc) => {
+      capturedLocation = loc;
+    });
+    
+    await waitFor(() => {
+      expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
+    });
+    
+    expect(capturedLocation).toBeTruthy();
+    expect(capturedLocation!.pathname).toBe("/welcome");
+    expect(capturedLocation!.hash).toBe("#section-anchor");
+  });
+
+  it("preserves both query params and hash together", async () => {
+    let capturedLocation: Location | null = null;
+    
+    renderAt("/?utm_source=test&utm_campaign=spring#intro", (loc) => {
+      capturedLocation = loc;
+    });
+    
+    await waitFor(() => {
+      expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
+    });
+    
+    expect(capturedLocation).toBeTruthy();
+    expect(capturedLocation!.pathname).toBe("/welcome");
+    expect(capturedLocation!.search).toBe("?utm_source=test&utm_campaign=spring");
+    expect(capturedLocation!.hash).toBe("#intro");
+  });
+
+  it("preserves UTM params when combining with ?story=1", async () => {
+    authState.user = {
+      id: "u1",
+      user_metadata: { [STORY_META.completedAt]: "2026-01-01T00:00:00.000Z" },
+    };
+    
+    let capturedLocation: Location | null = null;
+    
+    renderAt("/?story=1&utm_source=email&utm_campaign=newsletter", (loc) => {
+      capturedLocation = loc;
+    });
+    
+    await waitFor(() => {
+      expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
+    });
+    
+    expect(capturedLocation).toBeTruthy();
+    expect(capturedLocation!.pathname).toBe("/welcome");
+    // Should preserve additional UTM params after ?story=1
+    expect(capturedLocation!.search).toContain("story=1");
+    expect(capturedLocation!.search).toContain("utm_source=email");
+    expect(capturedLocation!.search).toContain("utm_campaign=newsletter");
+  });
+
+  it("preserves params when native redirects to /join", async () => {
+    nativeState.native = true;
+    
+    let capturedLocation: Location | null = null;
+    
+    renderAt("/?utm_source=qr-code", (loc) => {
+      capturedLocation = loc;
+    });
+    
+    await waitFor(() => {
+      expect(screen.getByText(/Join code/i)).toBeInTheDocument();
+    });
+    
+    expect(capturedLocation).toBeTruthy();
+    expect(capturedLocation!.pathname).toBe("/join");
+    expect(capturedLocation!.search).toBe("?utm_source=qr-code");
   });
 });

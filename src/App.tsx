@@ -112,7 +112,7 @@ function RequireWorkspace() {
   }
   if (workspaces.length === 0) {
     // Guests are stakeholders with a code, never researchers setting up a workspace.
-    return <Navigate to={nativeViewerMode || isGuestUser(user) ? "/join" : "/welcome"} replace />;
+    return <Navigate to={`${nativeViewerMode || isGuestUser(user) ? "/join" : "/welcome"}${location.search}${location.hash}`} replace />;
   }
   return <Outlet />;
 }
@@ -250,7 +250,7 @@ function StoryOnboardingGate() {
     // would bounce straight back here, forever.
     if (workspacesLoading || workspaces === undefined) return <FullScreenLoader />;
     if (workspaces.length > 0) return <Outlet />;
-    return <Navigate to="/welcome" replace />;
+    return <Navigate to={`/welcome${location.search}${location.hash}`} replace />;
   }
   return <Outlet />;
 }
