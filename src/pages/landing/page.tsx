@@ -145,18 +145,15 @@ export default function Landing() {
 
       <main>
         <section
-          className={cn(
-            SHELL,
-            "relative grid items-center gap-x-10 gap-y-14 overflow-hidden pb-16 pt-10 text-white lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-16",
-          )}
+          className="relative overflow-hidden pb-16 pt-10 text-white lg:pb-24 lg:pt-16"
           style={{
             marginInline: "calc(50% - 50vw)",
             width: "100vw",
-            paddingInline: "max(1.25rem, calc((100vw - 72rem) / 2 + 1.25rem))",
             background:
               "radial-gradient(ellipse at 20% 0%, rgba(139,92,246,0.28), transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(6,182,212,0.18), transparent 45%), #030712",
           }}
         >
+          <div className={cn(SHELL, "grid items-center gap-x-10 gap-y-14 lg:grid-cols-[1.05fr_0.95fr]")}>
           <div>
             <p className="font-mono text-[11px] tracking-[0.14em] text-violet-300 uppercase">Research, on air</p>
             <h1 className="title-card mt-3 max-w-[13ch] text-[3.25rem] text-white sm:text-[4.5rem] lg:text-[5.25rem]">{variant.headline}</h1>
