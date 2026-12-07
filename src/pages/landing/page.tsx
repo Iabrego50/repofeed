@@ -172,11 +172,11 @@ export default function Landing() {
               </p>
             </div>
           </div>
+          </div>
           <HeroDevice />
         </section>
 
         <section aria-labelledby="trust-heading" className="border-y border-border bg-card">
-          <h2 id="trust-heading" className="sr-only">
             What you can count on
           </h2>
           <div className={cn(SHELL, "grid divide-border sm:grid-cols-2 lg:grid-cols-4 lg:divide-x")}>
