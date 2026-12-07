@@ -313,6 +313,7 @@ export default function StoryOnboarding({
   const [demoError, setDemoError] = useState("");
   const [demoSent, setDemoSent] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  const [signupAttempted, setSignupAttempted] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -653,7 +654,9 @@ export default function StoryOnboarding({
                     noValidate
                     onSubmit={async (e) => {
                       e.preventDefault();
+                      e.stopPropagation();
                       if (busy) return;
+                      setSignupAttempted(true);
                       const email = demoEmail.trim();
                       if (!email || !email.includes("@")) {
                         setDemoError("Please enter a valid email address.");
@@ -684,7 +687,9 @@ export default function StoryOnboarding({
                         value={demoEmail}
                         onChange={(e) => {
                           setDemoEmail(e.target.value);
-                          setDemoError("");
+                          if (signupAttempted) {
+                            setDemoError("");
+                          }
                         }}
                         aria-describedby="rf-signup-error"
                         className="flex-1"
@@ -697,7 +702,7 @@ export default function StoryOnboarding({
                       className="min-h-5 text-[14px] font-semibold"
                       style={{ color: "#fca5a5" }}
                     >
-                      {demoError}
+                      {signupAttempted ? demoError : ""}
                     </span>
                   </form>
                 </>
