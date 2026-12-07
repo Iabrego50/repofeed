@@ -23,6 +23,7 @@ import {
   markGuestStoryComplete,
   markStoryOnboardingComplete,
   ROLE_LABELS,
+  setPendingPlan,
   STORY_AUDIENCES,
   STORY_RESEARCH_KINDS,
   STORY_ROLES,
@@ -288,7 +289,7 @@ export default function StoryOnboarding({
   onFinished,
 }: StoryOnboardingProps) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refresh, signInWithOtp } = useAuth();
   const { workspaces, refresh } = useWorkspace();
   const { nativeViewerMode } = useNativeViewer();
   const reduced = useReducedMotion();
@@ -644,6 +645,75 @@ export default function StoryOnboarding({
               >
                 <Title text={step.title} />
               </h1>
+
+              {isSignup && (
+                <>
+                  <p className="slop-lead m-0 max-w-[44ch]">{step.body}</p>
+                  <form
+                    noValidate
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (busy) return;
+                      const email = demoEmail.trim();
+                      if (!email || !email.includes("@")) {
+                        setDemoError("Please enter a valid email address.");
+                        return;
+                      }
+                      setBusy(true);
+                      try {
+                        await signInWithOtp(email);
+                        next();
+                      } catch (err) {
+                        setDemoError(err instanceof Error ? err.message : "Failed to send code. Please try again.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="mt-1 flex w-full max-w-md flex-col gap-2"
+                  >
+                    <label htmlFor="rf-signup-email" className="text-[15px] font-semibold">
+                      Your email
+                    </label>
+                    <div className="slop-ai-bar" style={{ minHeight: 56 }}>
+                      <span aria-hidden>✉️</span>
+                      <input
+                        id="rf-signup-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={demoEmail}
+                        onChange={(e) => {
+                          setDemoEmail(e.target.value);
+                          setDemoError("");
+                        }}
+                        aria-describedby="rf-signup-error"
+                        style={{ height: 44, fontSize: 18 }}
+                      />
+                      <button type="submit" className="slop-btn slop-btn-primary" style={{ minHeight: 44 }} disabled={busy}>
+                        {busy ? "Sending..." : "Continue →"}
+                      </button>
+                    </div>
+                    <span
+                      id="rf-signup-error"
+                      role="alert"
+                      className="min-h-5 text-[14px] font-semibold"
+                      style={{ color: "#fca5a5" }}
+                    >
+                      {demoError}
+                    </span>
+                  </form>
+                </>
+              )}
+
+              {isPricing && showPricing && (
+                <StorySignupPlans
+                  onStartFree={() => next()}
+                  onStartPaid={(plan, interval) => {
+                    setPendingPlan({ plan, interval });
+                    next();
+                  }}
+                />
+              )}
 
               {isDemo && !demoSent && (
                 <>
