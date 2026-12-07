@@ -915,10 +915,11 @@ export default function StoryOnboarding({
                   </>
                 ) : !isDemo ? (
                   <button
-                    type="button"
+                    type={isSignup ? "submit" : "button"}
+                    form={isSignup ? "signup-form" : undefined}
                     className="slop-btn slop-btn-primary slop-btn-lg"
                     disabled={!canAdvance}
-                    onClick={next}
+                    onClick={isSignup ? undefined : next}
                   >
                     {step.id === "cost" ? costCta : (step.cta ?? "Continue")}
                   </button>
