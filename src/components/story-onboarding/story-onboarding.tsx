@@ -115,17 +115,28 @@ const STEPS: Step[] = [
     eyebrow: "repofeed",
     title: "Now it plays *like* a *channel*.",
     body: "It's not just a repository — it's a channel. That buried interview file is now a reel of short insight scenes in one common feed. Go on — swipe, like, add one to the deck.",
-    cta: "Set up a demo ⚡",
+    cta: "Get started",
     visual: "phone",
   },
   {
-    id: "demo",
-    kind: "demo",
+  {
+    id: "signup",
+    kind: "signup",
     scene: 4,
-    eyebrow: "Your demo",
-    title: "Want *this* with *your* research?",
-    body: "Enter your work email — we’ll set up a demo channel with your team’s own research in it.",
+    eyebrow: "Get started",
+    title: "Sign up with *your* email",
+    body: "We'll send you a code to verify. No password needed. Already have an account? Same step.",
     visual: "demo",
+    requiresAuth: true,
+  },
+  {
+    id: "pricing",
+    kind: "pricing",
+    scene: 4,
+    eyebrow: "Choose your plan",
+    title: "Start with *Pro*",
+    body: "$29/month or $288/year. One editor, unlimited studies and viewers.",
+    requiresAuth: true,
   },
   {
     id: "role",
@@ -307,11 +318,13 @@ export default function StoryOnboarding({
 
   const step = STEPS[index]!;
   const isQuestion = step.kind === "question";
+  const isSignup = step.kind === "signup";
+  const isPricing = step.kind === "pricing";
   const isDemo = step.kind === "demo";
   const isFinish = step.kind === "finish";
-  const showPricing = isFinish && preview && !isNativePlatform();
-  const scrollableStep = isQuestion || isFinish || isDemo;
-  const showSkip = index < DEMO_STEP_INDEX;
+  const showPricing = isPricing || (isFinish && preview && !isNativePlatform());
+  const scrollableStep = isQuestion || isFinish || isDemo || isSignup || isPricing;
+  const showSkip = index < SIGNUP_STEP_INDEX;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -495,8 +508,8 @@ export default function StoryOnboarding({
 
   /** Skip the early story beats → jump to the demo capture step (artboard scene 4). */
   const skip = () => {
-    if (busy || index >= DEMO_STEP_INDEX) return;
-    goTo(DEMO_STEP_INDEX, "push");
+    if (busy || index >= SIGNUP_STEP_INDEX) return;
+    goTo(SIGNUP_STEP_INDEX, "push");
   };
 
   const digLine =
