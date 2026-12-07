@@ -166,8 +166,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email,
       options: {
         emailRedirectTo: authCallbackUrl(),
-        // Existing accounts only — public story ends at demo; no self-serve signup.
-        shouldCreateUser: false,
+        // Self-serve: allow new user creation.
+        shouldCreateUser: true,
       },
     });
     // Surface failures (rate limits, bad address) instead of telling people to check an inbox that will stay empty.

@@ -69,6 +69,8 @@ type Step = {
   cta?: string;
   visual?: "crt" | "yellow" | "scattered" | "phone" | "demo" | "preview" | "ready";
   question?: "role" | "research" | "audience" | "channel";
+  /** Whether this step blocks external previews (share/join must not reach sign-up). */
+  requiresAuth?: boolean;
 };
 
 /**
