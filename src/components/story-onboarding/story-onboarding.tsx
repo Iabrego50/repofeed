@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { useReducedMotion } from "@/hooks/use-reduced-motion.ts";
@@ -288,6 +288,7 @@ export default function StoryOnboarding({
   onFinished,
 }: StoryOnboardingProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, signInWithOtp } = useAuth();
   const { workspaces, refresh } = useWorkspace();
   const { nativeViewerMode } = useNativeViewer();
@@ -438,17 +439,14 @@ export default function StoryOnboarding({
       onFinished?.(destination === "signup" ? "setup" : destination);
       if (onFinished) return;
       if (preview) {
+        // Public story: preserve UTM params throughout
+        const utmSuffix = `${location.search}${location.hash}`;
         if (destination === "demo") {
-          navigate("/demo", { replace: true });
+          navigate(`/demo${utmSuffix}`, { replace: true });
           return;
         }
-        if (destination === "home") {
-          // Public story ends at demo email — no self-serve channel builder.
-          navigate("/landing", { replace: true });
-          return;
-        }
-        // Existing accounts: sign in (shouldCreateUser:false elsewhere).
-        navigate("/signin?returnTo=/welcome", { replace: true });
+        // All other destinations land on the marketing page (story → landing → signup)
+        navigate(`/landing${utmSuffix}`, { replace: true });
         return;
       }
       const needsTeam = !workspaces || workspaces.length === 0;

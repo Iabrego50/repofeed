@@ -167,6 +167,34 @@ describe("PublicEntry story-first routing", () => {
   });
 });
 
+describe("PublicEntry story-then-landing flow", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    authState.user = null;
+    authState.loading = false;
+    nativeState.native = false;
+    workspaceState.workspaces = [];
+    workspaceState.loading = false;
+  });
+
+  afterEach(() => cleanup());
+
+  it("sends new visitors to the story first", async () => {
+    renderAt("/");
+    await waitFor(() => {
+      expect(screen.getByText(/Product story welcome/i)).toBeInTheDocument();
+    });
+  });
+
+  it("sends visitors who completed the story to the landing page", async () => {
+    localStorage.setItem(GUEST_STORY_DONE_KEY, "1");
+    renderAt("/");
+    await waitFor(() => {
+      expect(screen.getByText(/Marketing landing with pricing/i)).toBeInTheDocument();
+    });
+  });
+});
+
 describe("PublicEntry UTM preservation", () => {
   beforeEach(() => {
     localStorage.clear();
