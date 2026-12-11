@@ -19,7 +19,7 @@ const SHELL = "mx-auto max-w-6xl px-5";
 const EYEBROW = "font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase";
 const H2 = "max-w-[22ch] text-balance text-[2rem] font-bold tracking-tight leading-[1.02] sm:text-[2.75rem]";
 const LEAD = "mt-4 max-w-[58ch] text-lg leading-relaxed text-muted-foreground";
-const DEMO_NOTE = "Start with Pro — $29/month or $288/year. One editor, unlimited viewers.";
+const DEMO_NOTE = "Free for 60 days, no card. Then Pro is $29/month or $288/year: one editor, unlimited viewers.";
 
 const TRUST = [
   { title: "Files stay on your computer", body: "Your browser reads them. Only the text is sent." },
@@ -258,8 +258,8 @@ export default function Landing() {
             ))}
           </ol>
           <div className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <CtaLink location="how" variant={variant.slug} to="/">
-              Get started
+            <CtaLink location="how" variant={variant.slug}>
+              Start a free pilot
             </CtaLink>
             <p className="text-[0.9375rem] text-muted-foreground">{DEMO_NOTE}</p>
           </div>

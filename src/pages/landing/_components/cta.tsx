@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { track } from "@/lib/analytics";
-import { DEMO_REQUEST_PATH } from "@/lib/plans.ts";
+import { PILOT_REQUEST_PATH } from "@/lib/plans.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/utils.ts";
 
@@ -13,7 +13,7 @@ export function CtaLink({
   children,
   className,
   secondary = false,
-  to = DEMO_REQUEST_PATH,
+  to = PILOT_REQUEST_PATH,
 }: {
   location: string;
   variant: string;
@@ -60,8 +60,8 @@ export function HeroSignup({
   }
 
   return (
-    <CtaLink location={location} variant={variant} to={"/"} className={cn("h-12 px-6 text-base", className)}>
-      Get started
+    <CtaLink location={location} variant={variant} className={cn("h-12 px-6 text-base", className)}>
+      Start a free pilot
     </CtaLink>
   );
 }

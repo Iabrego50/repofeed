@@ -24,6 +24,10 @@ export const SALES_EMAIL = "hello@repofeed.ai";
 export const SALES_MAILTO = `mailto:${SALES_EMAIL}`;
 /** Demo request flow (product story ends with demo email). */
 export const DEMO_REQUEST_PATH = "/welcome";
+/** Opens the story straight on the free 60-day pilot request. */
+export const PILOT_REQUEST_PATH = "/welcome?storyStep=pilot";
+/** Opens the story straight on the account sign-up step. */
+export const SIGNUP_PATH = "/welcome?storyStep=signup";
 
 export const PLANS: PlanCard[] = [
   {

@@ -38,9 +38,9 @@ export default function StickyCta({
       )}
     >
       <CtaLink location="sticky" variant={variant} className="w-full">
-        Get started
+        Start a free pilot
       </CtaLink>
-      <p className="mt-1.5 text-center text-xs text-muted-foreground">Talk through your use case. Viewers stay free.</p>
+      <p className="mt-1.5 text-center text-xs text-muted-foreground">Free for 60 days. No card needed.</p>
     </div>
   );
 }

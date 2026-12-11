@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IntervalToggle, PlanColumn } from "@/components/plan-grid.tsx";
 import { track } from "@/lib/analytics";
-import { PLANS, SALES_MAILTO, type Interval } from "@/lib/plans.ts";
+import { PLANS, SALES_MAILTO, SIGNUP_PATH, type Interval } from "@/lib/plans.ts";
 
 /** Public pricing. Self-serve: lead with Pro plan, Team/Business secondary. */
 export default function PricingSection({ variant = "" }: { variant?: string }) {
@@ -33,9 +33,9 @@ export default function PricingSection({ variant = "" }: { variant?: string }) {
             interval={interval}
             action={
               <Link
-                to="/"
+                to={SIGNUP_PATH}
                 onClick={() => {
-                  track("cta_click", { location: "landing_pricing", plan: "pro", target: "/" });
+                  track("cta_click", { location: "landing_pricing", plan: "pro", target: SIGNUP_PATH });
                 }}
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-[0.9375rem] font-semibold text-primary-foreground ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
