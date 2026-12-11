@@ -483,7 +483,7 @@ export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
                 {current.quote}
               </blockquote>
               <span className="text-[13px] font-medium">{current.who}</span>
-              <span className="slop-badge slop-badge-ai whitespace-normal">Cut from {current.source}</span>
+              <span className="slop-badge slop-badge-ai max-w-full whitespace-normal [overflow-wrap:anywhere]">Cut from {current.source}</span>
               {deckN === 0 && (
                 <span
                   aria-hidden
