@@ -116,8 +116,8 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
               >
                 Sign in
               </Link>
-              <CtaLink location="nav" variant={variant} to="/" className="h-10 px-3 sm:px-4 text-sm whitespace-nowrap">
-                Start
+              <CtaLink location="nav" variant={variant} className="h-10 px-3 sm:px-4 text-sm whitespace-nowrap">
+                Free pilot
               </CtaLink>
             </>
           )}
