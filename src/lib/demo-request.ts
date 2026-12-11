@@ -14,7 +14,7 @@ export function isValidDemoEmail(email: string): boolean {
  * Insert a story demo lead. No `.select()` — RLS is INSERT-only for anon /
  * authenticated, so RETURNING would fail SELECT policies.
  */
-export async function submitDemoRequest(email: string): Promise<void> {
+export async function submitDemoRequest(email: string, source = "story"): Promise<void> {
   const trimmed = email.trim();
   if (!isValidDemoEmail(trimmed)) {
     throw new Error(DEMO_EMAIL_ERROR);
@@ -28,7 +28,7 @@ export async function submitDemoRequest(email: string): Promise<void> {
   // No .select() — RLS is INSERT-only for anon/authenticated.
   const { error } = await client.from("demo_requests").insert({
     email: trimmed.toLowerCase(),
-    source: "story",
+    source: source.slice(0, 40),
     user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 512) : null,
   });
 
@@ -41,7 +41,7 @@ export async function submitDemoRequest(email: string): Promise<void> {
     void fetch("/api/demo-requests/notify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: trimmed.toLowerCase() }),
+      body: JSON.stringify({ email: trimmed.toLowerCase(), source }),
     });
   } catch {
     /* ignore network errors; the row is already saved */

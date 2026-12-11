@@ -652,6 +652,54 @@ export function DemoWhatYouGetCard({ className }: { className?: string }) {
   );
 }
 
+/** Free pilot terms, shown beside the pilot request step. */
+export function PilotOfferCard({ className }: { className?: string }) {
+  const items = [
+    {
+      icon: "📂",
+      iconClass: "slop-icon-cyan",
+      title: "Bring one real study",
+      body: "Interviews, surveys, notes or a readout deck. Any format.",
+    },
+    {
+      icon: "🤝",
+      iconClass: "",
+      title: "We set it up with you",
+      body: "A short call to build your first channel and invite a few stakeholders.",
+    },
+    {
+      icon: "🎁",
+      iconClass: "slop-icon-pink",
+      title: "Free for 60 days",
+      body: "No card needed. Keep going on a plan only if your team is watching.",
+    },
+  ];
+
+  return (
+    <div className={cn("slop-card slop-card-beam flex w-full max-w-[440px] flex-col gap-5 p-7", className)}>
+      <span className="slop-row">
+        <span className="slop-icon-box slop-icon-cyan mb-0" aria-hidden>
+          🧪
+        </span>
+        <span className="font-mono text-[13px] tracking-[0.12em] text-slate-400 uppercase">The pilot</span>
+      </span>
+      <ul className="m-0 flex list-none flex-col gap-4 p-0">
+        {items.map((item) => (
+          <li key={item.title} className="flex items-start gap-3.5">
+            <span className={cn("slop-icon-box mb-0 shrink-0", item.iconClass)} aria-hidden>
+              {item.icon}
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[16px] font-bold leading-snug">{item.title}</span>
+              <span className="text-[14px] leading-snug text-slate-300">{item.body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Live channel preview card used on setup + ready steps. */
 export function ChannelPreviewCard({
   session,

@@ -19,7 +19,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const email = String((req.body as { email?: string } | undefined)?.email ?? "")
+    const body = req.body as { email?: string; source?: string } | undefined;
+    const source = String(body?.source ?? "story").replace(/[^a-z-]/gi, "").slice(0, 20) || "story";
+    const label = source === "pilot" ? "Pilot request" : "Demo request";
+    const email = String(body?.email ?? "")
       .trim()
       .toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
@@ -30,9 +33,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await resend.emails.send({
       from: "repofeed.ai <no-reply@repofeed.ai>",
       to: ["hello@repofeed.ai"],
-      subject: `Demo request: ${email}`,
-      text: `New story demo request from ${email}.\nSource: story onboarding.`,
-      html: `<p>New story demo request from <strong>${email}</strong>.</p><p>Source: story onboarding.</p>`,
+      subject: `${label}: ${email}`,
+      text: `New ${label.toLowerCase()} from ${email}.\nSource: ${source}.`,
+      html: `<p>New ${label.toLowerCase()} from <strong>${email}</strong>.</p><p>Source: ${source}.</p>`,
     });
 
     return res.status(204).end();

@@ -6,6 +6,8 @@ export const ANALYTICS_EVENTS = [
   "landing_view",
   "cta_click",
   "demo_open",
+  "story_step",
+  "pilot_request",
   "signup",
   "onboarding_completed",
   "search",
@@ -93,7 +95,14 @@ const UTM_KEYS = [
 ] as const;
 
 /** Funnel steps we want to slice by campaign in the growth dashboard. */
-const ATTRIBUTED_EVENTS = new Set<AnalyticsEvent>(["landing_view", "cta_click", "demo_open", "checkout_started"]);
+const ATTRIBUTED_EVENTS = new Set<AnalyticsEvent>([
+  "landing_view",
+  "cta_click",
+  "demo_open",
+  "story_step",
+  "pilot_request",
+  "checkout_started",
+]);
 
 let sessionStartSent = false;
 

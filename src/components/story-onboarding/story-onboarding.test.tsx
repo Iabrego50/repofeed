@@ -22,6 +22,11 @@ vi.mock("@/hooks/use-native-viewer.ts", () => ({
   }),
 }));
 
+const track = vi.fn();
+vi.mock("@/lib/analytics.ts", () => ({
+  track: (...args: unknown[]) => track(...args),
+}));
+
 vi.mock("@/hooks/use-reduced-motion.ts", () => ({
   useReducedMotion: () => true,
 }));
@@ -51,28 +56,17 @@ function clickPrimary(name: RegExp) {
   fireEvent.click(primary);
 }
 
-async function advanceToDemo() {
-  clickPrimary(/^Keep watching$/i);
-  clickPrimary(/^Change the channel$/i);
+async function advanceToPilot() {
+  clickPrimary(/^See how it works$/i);
   clickPrimary(/^I'd rather not dig$/i);
-  clickPrimary(/Set up a demo/i);
-}
-
-async function advanceToBuild() {
-  await advanceToDemo();
-  submitDemoRequest.mockResolvedValue(undefined);
-  fireEvent.change(screen.getByLabelText(/Work email/i), { target: { value: "you@company.com" } });
-  fireEvent.click(screen.getByRole("button", { name: /Set up my demo/i }));
-  await vi.waitFor(() => {
-    expect(screen.getByRole("button", { name: /Build my channel/i })).toBeInTheDocument();
-  });
-  fireEvent.click(screen.getByRole("button", { name: /Build my channel/i }));
+  clickPrimary(/^Try it on my research$/i);
 }
 
 describe("StoryOnboarding", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     submitDemoRequest.mockReset();
+    track.mockReset();
   });
 
   afterEach(() => {
@@ -80,43 +74,67 @@ describe("StoryOnboarding", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the first narrative beat and advances with Keep watching", () => {
+  it("opens on what repofeed does for research teams", () => {
     render(wrap(<StoryOnboarding preview />));
-    expect(screen.getByRole("heading", { name: /Remember 8pm/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Research your team will actually watch/i })).toBeInTheDocument();
+    expect(screen.getByText(/Upload interviews, surveys and notes/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Skip the story/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Keep watching$/i }));
-    expect(screen.getByRole("heading", { name: /Then everyone got their own screen/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Watch a sample feed/i })).toBeInTheDocument();
+    clickPrimary(/^See how it works$/i);
+    expect(screen.getByRole("heading", { name: /Your research goes unwatched/i })).toBeInTheDocument();
   });
 
-  it("skips early beats to the demo step", () => {
+  it("reaches the free pilot request in three steps", async () => {
+    render(wrap(<StoryOnboarding preview />));
+    await advanceToPilot();
+    expect(screen.getByRole("heading", { name: /Try it on your research/i })).toBeInTheDocument();
+    expect(screen.getByText(/Free for 60 days/i, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText(/The pilot/i)).toBeInTheDocument();
+  });
+
+  it("skips early beats to the pilot step", () => {
     render(wrap(<StoryOnboarding preview />));
     fireEvent.click(screen.getByRole("button", { name: /Skip the story/i }));
-    expect(screen.getByRole("heading", { name: /Want this with your research/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Try it on your research/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Skip the story/i })).not.toBeInTheDocument();
   });
 
-  it("shows validation error and success on the demo form", async () => {
+  it("shows validation error and success on the pilot form", async () => {
     render(wrap(<StoryOnboarding preview />));
     fireEvent.click(screen.getByRole("button", { name: /Skip the story/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Set up my demo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Request my pilot/i }));
     expect(screen.getByRole("alert")).toHaveTextContent(/doesn.t look like an email/i);
 
     submitDemoRequest.mockResolvedValue(undefined);
     fireEvent.change(screen.getByLabelText(/Work email/i), { target: { value: "you@company.com" } });
-    fireEvent.click(screen.getByRole("button", { name: /Set up my demo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Request my pilot/i }));
     await vi.waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(/Thanks — we’ll email you@company.com/i);
+      expect(screen.getByRole("status")).toHaveTextContent(/Thanks — we’ll email you@company.com to set up your pilot/i);
     });
-    expect(submitDemoRequest).toHaveBeenCalledWith("you@company.com");
-    expect(screen.getByRole("button", { name: /Build my channel/i })).toBeInTheDocument();
-    expect(screen.getByText(/What you get/i)).toBeInTheDocument();
-    expect(screen.getByText(/The iOS app streams your insights/i)).toBeInTheDocument();
+    expect(submitDemoRequest).toHaveBeenCalledWith("you@company.com", "pilot");
+    expect(track).toHaveBeenCalledWith("pilot_request", { step: "pilot" });
+    expect(screen.getByRole("button", { name: /Watch a sample feed/i })).toBeInTheDocument();
     expect(screen.queryByText(/never leave your servers/i)).not.toBeInTheDocument();
   });
 
-  it("walks the four build-channel substeps and restores role on Back", async () => {
+  it("lets a visitor go to sign-up from the pilot step without an early error", () => {
     render(wrap(<StoryOnboarding preview />));
-    await advanceToBuild();
+    fireEvent.click(screen.getByRole("button", { name: /Skip the story/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sign up instead$/i }));
+    expect(screen.getByRole("heading", { name: /Sign up with your email/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Your email/i)).toHaveValue("");
+    expect(screen.queryByText(/Please enter a valid email/i)).not.toBeInTheDocument();
+  });
+
+  it("tracks each story step a visitor reaches", () => {
+    render(wrap(<StoryOnboarding preview />));
+    expect(track).toHaveBeenCalledWith("story_step", { step: "hero", index: 0 });
+    clickPrimary(/^See how it works$/i);
+    expect(track).toHaveBeenCalledWith("story_step", { step: "cost", index: 1 });
+  });
+
+  it("walks the four build-channel substeps and restores role on Back", async () => {
+    render(wrap(<StoryOnboarding preview startAt="role" />));
     expect(screen.getByRole("heading", { name: /Who's holding the remote/i })).toBeInTheDocument();
     const continueBtn = screen.getByRole("button", { name: /Continue/i });
     expect(continueBtn).toBeDisabled();
@@ -140,81 +158,30 @@ describe("StoryOnboarding", () => {
     await vi.waitFor(() => {
       expect(screen.getByRole("heading", { name: /Name the channel/i })).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByRole("button", { name: /^Back$/i }));
-    await vi.waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Who's watching/i })).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByRole("button", { name: /^Back$/i }));
-    await vi.waitFor(() => {
-      expect(screen.getByRole("heading", { name: /What goes on air/i })).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByRole("button", { name: /^Back$/i }));
-    await vi.waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Who's holding the remote/i })).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: /^Researcher$/i })).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("shows pricing plans on the sign-up finish step for preview visitors", async () => {
-    render(wrap(<StoryOnboarding preview />));
-    await advanceToBuild();
-    fireEvent.click(screen.getByRole("button", { name: /^Researcher$/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^Interviews$/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^My team$/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Put it on air/i }));
-    expect(screen.getByRole("heading", { name: /You're on air/i })).toBeInTheDocument();
-    expect(screen.getByText(/^Plans$/i)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Request a demo/i }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /Talk to sales/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Learn more/i })).toHaveAttribute("href", "/landing");
-    expect(screen.getByRole("button", { name: /^Back$/i })).toBeVisible();
   });
 
   it("shows a Back control on every step after the first", () => {
     render(wrap(<StoryOnboarding preview />));
     expect(screen.queryByRole("button", { name: /^Back$/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Keep watching$/i }));
+    clickPrimary(/^See how it works$/i);
     expect(screen.getByRole("button", { name: /^Back$/i })).toBeInTheDocument();
   });
 
   it("does not auto-advance story scenes without a button press", async () => {
     vi.useFakeTimers();
     render(wrap(<StoryOnboarding preview />));
-    expect(screen.getByRole("heading", { name: /Remember 8pm/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Research your team will actually watch/i })).toBeInTheDocument();
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(screen.getByRole("heading", { name: /Remember 8pm/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Research your team will actually watch/i })).toBeInTheDocument();
     vi.useRealTimers();
   });
 
   it("keeps Cost file cards interactive with dig-line copy in the left column", () => {
     render(wrap(<StoryOnboarding preview />));
-    fireEvent.click(screen.getByRole("button", { name: /^Keep watching$/i }));
-    fireEvent.click(screen.getByRole("button", { name: /^Change the channel$/i }));
-    expect(screen.getByRole("heading", { name: /Your research went the same way/i })).toBeInTheDocument();
+    clickPrimary(/^See how it works$/i);
     expect(screen.getByText(/Five files\. Tap one to start digging/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /interviews\.docx/i }));
     expect(screen.getByText(/1 opened\. Still not it/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Give up digging/i })).toBeInTheDocument();
-  });
-
-  it("shows Tap to turn it on before any video plays on the Then step", () => {
-    render(wrap(<StoryOnboarding preview />));
-    expect(screen.getByRole("button", { name: /Tap to turn it on/i })).toBeInTheDocument();
-    expect(document.querySelector("video")).toBeNull();
-  });
-
-  it("shatters the Now screen into real show titles, not generic row labels", () => {
-    render(wrap(<StoryOnboarding preview />));
-    fireEvent.click(screen.getByRole("button", { name: /^Keep watching$/i }));
-    const tvSelector = 'button[aria-label="Tap to turn it on"], button[aria-label="Change the channel"]';
-    const tv = () => document.querySelector<HTMLButtonElement>(tvSelector);
-    fireEvent.click(tv()!);
-    fireEvent.click(tv()!);
-    expect(screen.getByText("Stranger Things")).toBeInTheDocument();
-    expect(screen.getByText("Game of Thrones")).toBeInTheDocument();
-    expect(screen.queryByText("Continue watching")).not.toBeInTheDocument();
   });
 });

@@ -37,10 +37,9 @@ import {
 import {
   ChannelPhoneVisual,
   ChannelPreviewCard,
-  CrtTvVisual,
   DemoWhatYouGetCard,
+  PilotOfferCard,
   ScatteredFilesVisual,
-  YellowScreenVisual,
 } from "./story-visuals.tsx";
 import StorySignupPlans from "./story-signup-plans.tsx";
 import {
@@ -48,14 +47,14 @@ import {
   isValidDemoEmail,
   submitDemoRequest,
 } from "@/lib/demo-request.ts";
+import { track } from "@/lib/analytics.ts";
 import "./story-onboarding.css";
 
 const STORY_HISTORY_KEY = "repofeed_story_step";
 /** Seven design scenes; build-channel substeps share progress bar 6. */
 const PROGRESS_COUNT = 7;
-/** Index of the “Set up a demo” step in STEPS (Skip jumps here). */
-/** Index of the sign-up step in STEPS (Skip jumps here). */
-const SIGNUP_STEP_INDEX = 4;
+/** Index of the free pilot request step in STEPS (Skip jumps here). */
+const PILOT_STEP_INDEX = 3;
 type StepKind = "story" | "signup" | "pricing" | "demo" | "question" | "finish";
 
 type Step = {
@@ -68,7 +67,7 @@ type Step = {
   title: string;
   body: string;
   cta?: string;
-  visual?: "crt" | "yellow" | "scattered" | "phone" | "demo" | "preview" | "ready";
+  visual?: "scattered" | "phone" | "demo" | "pilot" | "preview" | "ready";
   question?: "role" | "research" | "audience" | "channel";
   /** Whether this step blocks external previews (share/join must not reach sign-up). */
   requiresAuth?: boolean;
@@ -80,31 +79,21 @@ type Step = {
  */
 const STEPS: Step[] = [
   {
-    id: "then",
+    id: "hero",
     kind: "story",
     scene: 0,
-    eyebrow: "Then",
-    title: "Remember *8pm*?",
-    body: "One channel. One story. Families, offices, whole cities tuned in together — and had one conversation about it the next morning.",
-    cta: "Keep watching",
-    visual: "crt",
-  },
-  {
-    id: "now",
-    kind: "story",
-    scene: 1,
-    eyebrow: "Now",
-    title: "Then everyone got their *own* screen.",
-    body: "Streaming built a private bubble for every person. Infinite choice — zero common plot. (Ask anyone what they watched last night.)",
-    cta: "Change the channel",
-    visual: "yellow",
+    eyebrow: "For research teams",
+    title: "Research your team will *actually* watch.",
+    body: "Upload interviews, surveys and notes. repofeed turns them into short insight reels, each one cited back to the source, that stakeholders swipe through like a feed. Need a readout? It builds the PowerPoint deck too.",
+    cta: "See how it works",
+    visual: "phone",
   },
   {
     id: "cost",
     kind: "story",
-    scene: 2,
-    eyebrow: "The cost",
-    title: "Your research went the *same* way.",
+    scene: 1,
+    eyebrow: "The problem",
+    title: "Your research goes *unwatched*.",
     body: "Interviews, surveys, decks — all filed, none watched. Somewhere in there is the quote that should have changed the roadmap. Go find it.",
     cta: "I'd rather not dig",
     visual: "scattered",
@@ -112,12 +101,21 @@ const STEPS: Step[] = [
   {
     id: "feed",
     kind: "story",
+    scene: 2,
+    eyebrow: "How it works",
+    title: "Upload once. It plays *like* a *channel*.",
+    body: "Drop in your study files. AI pulls the key moments into short insight scenes and a ready-made deck. Your stakeholders follow your research channel on the web or the iOS app.",
+    cta: "Try it on my research",
+    visual: "demo",
+  },
+  {
+    id: "pilot",
+    kind: "demo",
     scene: 3,
-    eyebrow: "repofeed",
-    title: "Now it plays *like* a *channel*.",
-    body: "It's not just a repository — it's a channel. That buried interview file is now a reel of short insight scenes in one common feed. Go on — swipe, like, add one to the deck.",
-    cta: "Get started",
-    visual: "phone",
+    eyebrow: "Free 60-day pilot",
+    title: "Try it on *your* research.",
+    body: "Free for 60 days for research teams. Leave your work email and we'll set up your first channel with you. No card needed.",
+    visual: "pilot",
   },
   {
     id: "signup",
@@ -326,11 +324,17 @@ export default function StoryOnboarding({
   const isFinish = step.kind === "finish";
   const showPricing = isPricing || (isFinish && preview && !isNativePlatform());
   const scrollableStep = isQuestion || isFinish || isDemo || isSignup || isPricing;
-  const showSkip = index < SIGNUP_STEP_INDEX;
+  const showSkip = index < PILOT_STEP_INDEX;
 
   useEffect(() => {
     headingRef.current?.focus();
   }, [index]);
+
+  // Funnel: which story steps public visitors reach (paid traffic lands here).
+  useEffect(() => {
+    if (!preview) return;
+    track("story_step", { step: STEPS[index]?.id ?? String(index), index });
+  }, [index, preview]);
 
   useEffect(() => {
     try {
@@ -407,8 +411,9 @@ export default function StoryOnboarding({
     setDemoBusy(true);
     setDemoError("");
     try {
-      await submitDemoRequest(value);
+      await submitDemoRequest(value, "pilot");
       setDemoSent(true);
+      track("pilot_request", { step: step.id });
     } catch (err) {
       setDemoError(err instanceof Error ? err.message : DEMO_EMAIL_ERROR);
     } finally {
@@ -505,10 +510,10 @@ export default function StoryOnboarding({
     }
   };
 
-  /** Skip the early story beats → jump to the demo capture step (artboard scene 4). */
+  /** Skip the early story beats → jump to the free pilot request step. */
   const skip = () => {
-    if (busy || index >= SIGNUP_STEP_INDEX) return;
-    goTo(SIGNUP_STEP_INDEX, "push");
+    if (busy || index >= PILOT_STEP_INDEX) return;
+    goTo(PILOT_STEP_INDEX, "push");
   };
 
   const digLine =
@@ -524,10 +529,6 @@ export default function StoryOnboarding({
 
   const visual = (() => {
     switch (step.visual) {
-      case "crt":
-        return <CrtTvVisual reduced={reduced} />;
-      case "yellow":
-        return <YellowScreenVisual reduced={reduced} />;
       case "scattered":
         return (
           <ScatteredFilesVisual
@@ -539,6 +540,8 @@ export default function StoryOnboarding({
         return <ChannelPhoneVisual reduced={reduced} />;
       case "demo":
         return <DemoWhatYouGetCard />;
+      case "pilot":
+        return <PilotOfferCard />;
       case "preview":
         return <ChannelPreviewCard session={session} status="setting" />;
       case "ready":
@@ -750,7 +753,7 @@ export default function StoryOnboarding({
                         style={{ height: 44, fontSize: 18 }}
                       />
                       <button type="submit" className="slop-btn slop-btn-primary" style={{ minHeight: 44 }} disabled={demoBusy}>
-                        {demoBusy ? "Sending…" : "Set up my demo 🚀"}
+                        {demoBusy ? "Sending…" : "Request my pilot 🚀"}
                       </button>
                     </div>
                     <span
@@ -769,7 +772,7 @@ export default function StoryOnboarding({
                 <>
                   <div className="slop-alert slop-border-l-emerald w-full max-w-md" role="status">
                     <span className="slop-dot slop-dot-green" style={{ marginTop: 7 }} />
-                    <div>Thanks — we’ll email {demoEmail.trim()} to set up your demo.</div>
+                    <div>Thanks — we’ll email {demoEmail.trim()} to set up your pilot.</div>
                   </div>
                   {!preview && (
                     <p className="slop-lead m-0 max-w-[44ch]">
@@ -778,7 +781,7 @@ export default function StoryOnboarding({
                   )}
                   {preview && (
                     <p className="slop-lead m-0 max-w-[44ch]">
-                      We’ll be in touch. Existing accounts can sign in anytime.
+                      While you wait, watch a sample feed to see what your stakeholders will get.
                     </p>
                   )}
                 </>
@@ -882,9 +885,9 @@ export default function StoryOnboarding({
                         type="button"
                         className="slop-btn slop-btn-primary slop-btn-lg"
                         disabled={busy}
-                        onClick={() => void finish("home")}
+                        onClick={() => void finish("demo")}
                       >
-                        Done
+                        Watch a sample feed
                       </button>
                     ) : (
                       <button type="button" className="slop-btn slop-btn-primary slop-btn-lg" onClick={next}>
@@ -925,6 +928,7 @@ export default function StoryOnboarding({
                   </>
                 ) : !isDemo ? (
                   <button
+                    key={step.id}
                     type={isSignup ? "submit" : "button"}
                     form={isSignup ? "signup-form" : undefined}
                     className="slop-btn slop-btn-primary slop-btn-lg"
@@ -934,6 +938,21 @@ export default function StoryOnboarding({
                     {step.id === "cost" ? costCta : (step.cta ?? "Continue")}
                   </button>
                 ) : null}
+                {step.id === "hero" && (
+                  <button
+                    type="button"
+                    className="slop-btn slop-btn-ghost slop-btn-lg"
+                    disabled={busy}
+                    onClick={() => void finish("demo")}
+                  >
+                    Watch a sample feed
+                  </button>
+                )}
+                {isDemo && !demoSent && (
+                  <button type="button" className="slop-btn slop-btn-ghost slop-btn-lg" onClick={next}>
+                    {user ? "Skip the pilot" : "Sign up instead"}
+                  </button>
+                )}
               </div>
             </div>
 
