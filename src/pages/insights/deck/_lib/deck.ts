@@ -39,15 +39,15 @@ export const SLIDE_W = 1280;
 export const SLIDE_H = 720;
 
 export const COLORS = {
-  bg: "#070B14",
-  card: "#0E1422",
-  border: "#1F2A40",
-  fg: "#EEF3FB",
-  muted: "#93A0B8",
-  coral: "#2F9BFF",
-  green: "#3FE0A0",
-  amber: "#FFC23D",
-  red: "#FF5A5F",
+  bg: "#062D4E",
+  card: "#0A3A63",
+  border: "#1A5278",
+  fg: "#FFFFFF",
+  muted: "#CACDE2",
+  coral: "#3D5CCF",
+  green: "#67B25E",
+  amber: "#FFCA4D",
+  red: "#DC7F4A",
 } as const;
 
 export const pct = (n: number) => `${Math.round(n * 100)}%`;

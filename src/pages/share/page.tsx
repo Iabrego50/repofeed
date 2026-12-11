@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/complete";
 import { Link2Off } from "lucide-react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty.tsx";
 import Logo from "@/components/logo.tsx";
+import { APP_DISPLAY_NAME } from "@/lib/site.ts";
 import { useIsDesktop } from "@/hooks/use-is-desktop.ts";
 import ReelFeed from "../feed/_components/reel-feed.tsx";
 import { FeedModeContext, type FeedMode } from "../feed/_lib/feed-mode.ts";
@@ -13,42 +14,23 @@ import type { Deck } from "@/pages/insights/deck/_lib/deck.ts";
 import NamePrompt from "./_components/name-prompt.tsx";
 import GeneratePptButton from "./_components/generate-ppt-button.tsx";
 import { DeckSelectionProvider } from "./_lib/deck-selection.ts";
-import { cn } from "@/lib/utils.ts";
 
 const secretKey = (token: string) => `fieldreel.guest.${token}`;
 
 export default function SharePage() {
   const { token = "" } = useParams();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const isDesktop = useIsDesktop();
   const [secret, setSecret] = useState<string | null>(() =>
     token ? localStorage.getItem(secretKey(token)) : null,
   );
   const [previewDeck, setPreviewDeck] = useState<Deck | null>(null);
-  const channelParam = params.get("channel") ?? undefined;
   const viewMode = params.get("view"); // 'feed' for stakeholder feed-only view
 
   const { data } = useQuery({
     queryKey: ["share", "feed", token, secret],
     queryFn: () => api.share.feed({ token, secret: secret ?? undefined }),
     enabled: !!token,
-  });
-
-  const { data: channelsData } = useQuery({
-    queryKey: ["share", "channels", token],
-    queryFn: () => api.share.workspaceChannels({ token }),
-    enabled: !!token,
-  });
-
-  const selectedChannel = channelParam || channelsData?.currentChannel || null;
-
-  const { data: channelReels } = useQuery({
-    queryKey: ["share", "channelReels", token, selectedChannel],
-    queryFn: () =>
-      selectedChannel
-        ? api.share.channelReels({ token, channelSlug: selectedChannel })
-        : Promise.resolve([]),
-    enabled: !!token && !!selectedChannel && selectedChannel !== channelsData?.currentChannel,
   });
 
   const joinMutation = useMutation({
@@ -85,52 +67,21 @@ export default function SharePage() {
 
   // Feed-only mode for stakeholder view: ONLY scenes, no UI
   const isFeedOnly = viewMode === "feed";
-  
+
   const mode = useMemo<FeedMode>(
-    () => ({ 
-      kind: "share", 
-      token, 
+    () => ({
+      kind: "share",
+      token,
       secret: isFeedOnly ? null : validSecret, // No auth for feed-only
       ensureGuest: isFeedOnly ? async () => null : ensureGuest, // Disable auth prompts
-      feedOnly: isFeedOnly // Flag to disable all UI chrome
+      feedOnly: isFeedOnly, // Flag to disable all UI chrome
     }),
     [token, validSecret, ensureGuest, isFeedOnly],
   );
 
-  // Show channel reels if viewing a different channel, otherwise show the original study's reels
-  const displayReels =
-    selectedChannel && selectedChannel !== channelsData?.currentChannel
-      ? channelReels ?? []
-      : data?.reels ?? [];
-
-  const reels = displayReels;
+  const reels = data?.reels ?? [];
   const canExport = reels.length > 0;
   const studyTitle = data?.studyTitle ?? "Research readout";
-
-  // Show all workspace channels (even if empty)
-  const availableChannels = useMemo(
-    () => channelsData?.channels || [],
-    [channelsData],
-  );
-
-  const handleChannelChange = (slug: string) => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (slug === channelsData?.currentChannel) {
-        next.delete("channel");
-      } else {
-        next.set("channel", slug);
-      }
-      return next;
-    });
-  };
-
-  // Auto-select current channel if no channel param and channels are loaded
-  useEffect(() => {
-    if (!channelParam && channelsData?.currentChannel && availableChannels.length > 0) {
-      // Current channel is already selected by default, no need to update URL
-    }
-  }, [channelParam, channelsData?.currentChannel, availableChannels]);
 
   if (data === null) {
     return (
@@ -180,34 +131,12 @@ export default function SharePage() {
     />
   ) : null;
 
-  const channelTabs = availableChannels.length > 0 && (
-    <div className="flex items-center gap-2 overflow-x-auto px-3 pb-3 pt-2 scrollbar-none">
-      {availableChannels.map((channel) => {
-        const isActive = channel.slug === selectedChannel;
-        return (
-          <button
-            key={channel.slug}
-            onClick={() => handleChannelChange(channel.slug)}
-            className={cn(
-              "shrink-0 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all min-h-[44px]",
-              isActive
-                ? "bg-white text-studio shadow-md"
-                : "bg-white/10 text-white hover:bg-white/20 hover:scale-105",
-            )}
-          >
-            {channel.name}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  // Feed-only view: minimal branding + CHANNEL TABS + GENERATE PPT
+  // Feed-only view: minimal branding + GENERATE PPT (no channel filter)
   const feedOnlyHeader = (
     <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <div
-          aria-label="repofeed.ai"
+          aria-label={APP_DISPLAY_NAME}
           className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-black/40 text-white/85 backdrop-blur"
         >
           <Logo withText={false} />
@@ -215,7 +144,6 @@ export default function SharePage() {
         <div className="flex-1" />
         {generateOverlay}
       </div>
-      {channelTabs}
     </div>
   );
 
@@ -223,16 +151,14 @@ export default function SharePage() {
     <div className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/95 to-black/60 backdrop-blur-sm">
       <div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <div
-          aria-label="repofeed.ai"
+          aria-label={APP_DISPLAY_NAME}
           className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-studio-panel/80 text-white/85 backdrop-blur"
         >
           <Logo withText={false} />
         </div>
         <div className="flex-1" />
-        {/* Mobile: Show Generate PPT in feedOnly stakeholder view */}
         {generateOverlay}
       </div>
-      {channelTabs}
     </div>
   );
 
@@ -249,18 +175,10 @@ export default function SharePage() {
               <Empty className="dark border-0 bg-transparent text-white">
                 <EmptyHeader>
                   <p className="font-mono text-[11px] tracking-[0.14em] text-eyebrow uppercase">
-                    {isFeedOnly ? "Shared feed" : selectedChannel ? `${availableChannels.find(c => c.slug === selectedChannel)?.name || "Channel"}` : "Shared feed"}
+                    Shared feed
                   </p>
-                  <EmptyTitle className="text-white">
-                    {isFeedOnly 
-                      ? "No scenes here yet"
-                      : selectedChannel 
-                        ? `Nothing published in ${availableChannels.find(c => c.slug === selectedChannel)?.name || "this channel"} yet`
-                        : "No scenes here yet"}
-                  </EmptyTitle>
-                  <EmptyDescription className="text-white/60">
-                    {isFeedOnly ? "Check back later." : selectedChannel ? "Try another channel or check back later." : "Check back later."}
-                  </EmptyDescription>
+                  <EmptyTitle className="text-white">No scenes here yet</EmptyTitle>
+                  <EmptyDescription className="text-white/60">Check back later.</EmptyDescription>
                 </EmptyHeader>
               </Empty>
             }

@@ -208,9 +208,9 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
   const onFeed = pathname === "/feed";
 
   return (
-    <div className="slop-scope flex h-dvh flex-col overflow-hidden bg-[#030712] text-white">
-      <header className="safe-top flex shrink-0 items-center gap-2 border-b border-white/10 bg-[#020617]/80 px-3 py-2 backdrop-blur-md">
-        <div aria-label="repofeed" className="shrink-0">
+    <div className="slop-scope flex h-dvh flex-col overflow-hidden bg-studio text-white">
+      <header className="safe-top flex shrink-0 items-center gap-2 border-b border-white/10 bg-studio/80 px-3 py-2 backdrop-blur-md">
+        <div aria-label="Oh Snap!" className="shrink-0">
           <Logo withText={!native} className="text-white" />
         </div>
         {native ? (
@@ -225,7 +225,7 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
         {native && unreadCount > 0 && onFeed && (
           <span
             data-testid="feed-unread-badge"
-            className="rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-semibold text-white"
+            className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white"
             title="New studies"
           >
             {unreadCount > 9 ? "9+" : unreadCount} new
@@ -237,7 +237,7 @@ function ViewerLayout({ native = false }: { native?: boolean }) {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Account menu"
-              className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-violet-400"
+              className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <UserAvatar name={user.name ?? user.email} src={user.avatar} />
             </DropdownMenuTrigger>

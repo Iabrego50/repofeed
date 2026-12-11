@@ -1,6 +1,8 @@
 /** Public contact and legal details shown in the footer, legal pages and help menu. */
 export const SUPPORT_EMAIL = "support@repofeed.ai";
 export const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}`;
+/** User-facing product name shown in the UI, titles, and mobile display name. */
+export const APP_DISPLAY_NAME = "Oh Snap!";
 export const COMPANY_NAME = "repofeed.ai";
 export const LEGAL_LAST_UPDATED = "November 9, 2026";
 

@@ -14,7 +14,7 @@ export default function NotFound() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background px-5">
       <header className="relative mx-auto w-full max-w-5xl py-5">
-        <Link to="/" className="cursor-pointer" aria-label="repofeed.ai home">
+        <Link to="/" className="cursor-pointer" aria-label="Oh Snap! home">
           <Logo />
         </Link>
       </header>
@@ -29,7 +29,7 @@ export default function NotFound() {
         </p>
         <Button asChild className="mt-8 h-11 font-semibold">
           <Link to="/">
-            <ArrowLeft className="size-4" /> Back to repofeed.ai
+            <ArrowLeft className="size-4" /> Back to Oh Snap!
           </Link>
         </Button>
       </main>

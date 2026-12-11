@@ -33,7 +33,7 @@ export default function ReelFeed({
   jumpKey?: number;
   toolbar?: ReactNode;
   empty: ReactNode;
-  /** Changing this scrolls back to the top (e.g. a new study filter). */
+  /** Changing this scrolls back to the top (e.g. switching Saved ↔ All). */
   resetKey?: string;
   /** Optional controls under the desktop discussion/evidence panel (e.g. Generate PowerPoint). */
   asideFooter?: ReactNode;
@@ -63,7 +63,7 @@ export default function ReelFeed({
     setActiveIdx(0);
   }
 
-  // Scroll back to the top when the filter changes.
+  // Scroll back to the top when the feed scope changes.
   useEffect(() => {
     scrollerRef.current?.scrollTo({ top: 0 });
   }, [resetKey]);

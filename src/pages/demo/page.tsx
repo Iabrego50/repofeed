@@ -180,7 +180,7 @@ export default function DemoPage() {
           <div className="absolute inset-x-0 top-0 z-30 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-4 pt-2 sm:bg-none sm:py-3">
             <Link
               to="/"
-              aria-label="Back to repofeed.ai"
+              aria-label="Back to Oh Snap!"
               className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-studio-panel/80 px-3 font-mono text-[11px] font-semibold tracking-[0.12em] text-white/85 uppercase backdrop-blur transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
             >
               <ArrowLeft className="size-3.5 shrink-0" />

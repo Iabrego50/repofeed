@@ -584,7 +584,7 @@ export function ChannelPhoneVisual({ reduced, className }: VisualProps) {
                     <li>Source: {s.source}</li>
                   </ul>
                   <span className="mt-auto flex justify-between gap-2 text-[10px] text-slate-600">
-                    <span>repofeed · Team research</span>
+                    <span>Oh Snap! · Team research</span>
                     <span>{k + 1}</span>
                   </span>
                 </li>
@@ -611,7 +611,7 @@ export function DemoWhatYouGetCard({ className }: { className?: string }) {
       icon: "📂",
       iconClass: "slop-icon-cyan",
       title: "Just upload your files",
-      body: "Any research files, any format — repofeed does the work from there.",
+      body: "Any research files, any format — Oh Snap! does the work from there.",
     },
     {
       icon: "✨",

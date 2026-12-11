@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { APP_DISPLAY_NAME } from "@/lib/site.ts";
 import { cn } from "@/lib/utils.ts";
 
 /**
@@ -42,9 +43,7 @@ export function SlopBrand({ className }: { className?: string }) {
       <span className="slop-brand-mark" aria-hidden>
         ✨
       </span>
-      <span>
-        repofeed<span style={{ color: "#94a3b8" }}>.ai</span>
-      </span>
+      <span>{APP_DISPLAY_NAME}</span>
     </span>
   );
 }

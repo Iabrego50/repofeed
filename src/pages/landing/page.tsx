@@ -90,7 +90,7 @@ function Nav({ variant, focused }: { variant: string; focused: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#030712]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-5 py-2.5">
-        <Link to="/landing" aria-label="repofeed.ai home" className="cursor-pointer">
+        <Link to="/landing" aria-label="Oh Snap! home" className="cursor-pointer">
           <Logo className="text-white" />
         </Link>
         <nav aria-label="Site" className="flex items-center gap-1">
@@ -335,7 +335,7 @@ export default function Landing() {
               A repository waits to be searched. A feed shows up.
             </h2>
             <p className={LEAD}>
-              Most research repositories are built for the researcher doing analysis. repofeed is built for the moment
+              Most research repositories are built for the researcher doing analysis. Oh Snap! is built for the moment
               after, when the work has to reach people who weren’t in the room.
             </p>
             <div className="mt-10 overflow-x-auto">
@@ -346,7 +346,7 @@ export default function Landing() {
                       <span className="sr-only">Topic</span>
                     </th>
                     <th className="w-[36%] py-3 pr-6 font-medium text-muted-foreground">A typical repository</th>
-                    <th className="py-3 font-bold">repofeed</th>
+                    <th className="py-3 font-bold">Oh Snap!</th>
                   </tr>
                 </thead>
                 <tbody>

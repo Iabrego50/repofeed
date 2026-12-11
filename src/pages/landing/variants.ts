@@ -19,18 +19,18 @@ export type LandingVariant = {
 export const DEFAULT_VARIANT: LandingVariant = {
   slug: "",
   audience: "Home page (brand and general traffic)",
-  metaTitle: "repofeed.ai | Research your team will actually watch",
+  metaTitle: "Oh Snap! | Research your team will actually watch",
   metaDescription:
-    "Upload interviews, surveys and notes. repofeed.ai turns them into short, cited scenes your team scrolls like a feed, reacts to and acts on.",
+    "Upload interviews, surveys and notes. Oh Snap! turns them into short, cited scenes your team scrolls like a feed, reacts to and acts on.",
   headline: "Nobody reads the report. They’ll watch this.",
-  sub: "Upload your interviews, surveys and field notes. repofeed turns the findings into short scenes, each with the quote and the source attached. Your team scrolls them like a feed, reacts, and asks questions right on the finding.",
+  sub: "Upload your interviews, surveys and field notes. Oh Snap! turns the findings into short scenes, each with the quote and the source attached. Your team scrolls them like a feed, reacts, and asks questions right on the finding.",
 };
 
 export const LANDING_VARIANTS: LandingVariant[] = [
   {
     slug: "research-repository",
     audience: "Search: “research repository”, “UX research repository tool”",
-    metaTitle: "A research repository people open | repofeed.ai",
+    metaTitle: "A research repository people open | Oh Snap!",
     metaDescription:
       "A research repository with no tagging and no taxonomy to maintain. Upload your files and share findings as short, cited scenes.",
     headline: "A research repository people open without being asked.",
@@ -39,16 +39,16 @@ export const LANDING_VARIANTS: LandingVariant[] = [
   {
     slug: "dovetail-alternative",
     audience: "Search: “Dovetail alternative”, competitor terms",
-    metaTitle: "A Dovetail alternative your stakeholders will scroll | repofeed.ai",
+    metaTitle: "A Dovetail alternative your stakeholders will scroll | Oh Snap!",
     metaDescription:
-      "repofeed.ai takes finished research and turns it into a feed of short, cited scenes. Pay per editor. Viewers are free and need no account.",
+      "Oh Snap! takes finished research and turns it into a feed of short, cited scenes. Pay per editor. Viewers are free and need no account.",
     headline: "Looking for a Dovetail alternative? Try one your stakeholders will scroll.",
-    sub: "repofeed isn’t another tagging workspace. It takes the research you’ve already done and turns it into a feed of short, cited scenes. You pay per editor, and the people watching never need a seat or an account.",
+    sub: "Oh Snap! isn’t another tagging workspace. It takes the research you’ve already done and turns it into a feed of short, cited scenes. You pay per editor, and the people watching never need a seat or an account.",
   },
   {
     slug: "share-research-findings",
     audience: "Search and social: “share research findings”, “socialize UX research”",
-    metaTitle: "Share research findings people finish | repofeed.ai",
+    metaTitle: "Share research findings people finish | Oh Snap!",
     metaDescription:
       "Send one private link. Stakeholders watch short research scenes, react and ask questions. You see who watched and where they pushed back.",
     headline: "Share research findings your stakeholders will finish.",
@@ -57,7 +57,7 @@ export const LANDING_VARIANTS: LandingVariant[] = [
   {
     slug: "research-readouts",
     audience: "Social: researchers tired of readout decks",
-    metaTitle: "Skip the forty-slide readout | repofeed.ai",
+    metaTitle: "Skip the forty-slide readout | Oh Snap!",
     metaDescription:
       "Turn a finished study into a feed of short scenes and an editable slide deck, both built from your own files and checked against them.",
     headline: "Skip the forty-slide readout. Send a feed instead.",
@@ -66,11 +66,11 @@ export const LANDING_VARIANTS: LandingVariant[] = [
   {
     slug: "interview-synthesis",
     audience: "Search: “interview synthesis tool”, “user interview analysis”",
-    metaTitle: "From interview transcripts to findings people watch | repofeed.ai",
+    metaTitle: "From interview transcripts to findings people watch | Oh Snap!",
     metaDescription:
-      "Drop in interview transcripts. repofeed.ai pulls out the findings, checks every quote against your file, and turns them into short scenes.",
+      "Drop in interview transcripts. Oh Snap! pulls out the findings, checks every quote against your file, and turns them into short scenes.",
     headline: "From a folder of transcripts to findings people watch.",
-    sub: "Drop in your transcripts. repofeed pulls out the findings, checks every quote word for word against the file it came from, and drafts the scenes. You review and edit before anyone else sees them.",
+    sub: "Drop in your transcripts. Oh Snap! pulls out the findings, checks every quote word for word against the file it came from, and drafts the scenes. You review and edit before anyone else sees them.",
   },
 ];
 

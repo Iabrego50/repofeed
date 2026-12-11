@@ -53,7 +53,7 @@ export const PLANS: PlanCard[] = [
     unit: "per editor / month",
     yearlyTotal: 948,
     features: [
-      "Everything in Researcher",
+      "Everything in Pro",
       "Unlimited editors (billed per seat, min. 2)",
       "Unlimited members and viewers",
       "Shared workspace for studies",
@@ -106,7 +106,7 @@ export function comparison(interval: Interval) {
   const researcher = PLANS.find((p) => p.id === "pro");
   const price = researcher?.price ? formatPrice(researcher.price[interval]) : "";
   return [
-    { name: `repofeed.ai Researcher${interval === "year" ? " (yearly)" : ""}`, price },
+    { name: `Oh Snap! Pro${interval === "year" ? " (yearly)" : ""}`, price },
     { name: "Looppanel Pro", price: "~$79" },
     { name: "Condens Business", price: "~$100" },
     { name: "Dovetail / Marvin", price: "Quote only" },

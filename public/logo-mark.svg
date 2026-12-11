@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-hidden="true">
+  <!-- Oh Snap! favicon / PWA mark: side-view finger-snap on Snap Dark Blue badge -->
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#062D4E" />
+  <g transform="translate(4 4)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path
+      d="M11.5 11.75h5.75a2.25 2.25 0 0 1 2.25 2.25v4.25a2 2 0 0 1-2 2h-5.25a1.75 1.75 0 0 1-1.75-1.75v-5.5c0-.69.56-1.25 1.25-1.25z"
+      stroke="#FFFFFF"
+      stroke-width="1.75"
+    />
+    <path d="M16.35 11.75V3.5" stroke="#FFFFFF" stroke-width="1.75" />
+    <path d="M13.5 11.75V7.6L8.85 8.85" stroke="#FFFFFF" stroke-width="1.75" />
+    <path d="M11.35 14.6C9.1 14.35 7.35 12.2 8.85 8.85" stroke="#FFFFFF" stroke-width="1.75" />
+    <circle cx="8.85" cy="8.85" r="1.15" fill="#FFFFFF" stroke="none" />
+    <path d="M13.35 14.1v2.35" stroke="#FFFFFF" stroke-width="1.75" />
+    <path d="M11.25 21.1h7.25" stroke="#3D5CCF" stroke-width="1.75" />
+    <g stroke="#FFCA4D" stroke-width="1.75">
+      <path d="M7.35 2.2v2.3" />
+      <path d="M4.3 3.55l1.65 1.65" />
+      <path d="M2.95 6.85h2.3" />
+    </g>
+  </g>
+</svg>

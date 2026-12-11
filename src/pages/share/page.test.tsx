@@ -161,6 +161,10 @@ describe("Share page", () => {
     expect(screen.queryByTestId("app-sidebar")).not.toBeInTheDocument();
     expect(screen.queryByTestId("mobile-bottom-nav")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    // Channel / study filter controls stay off the guest feed.
+    expect(screen.queryByRole("navigation", { name: /channels/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(document.querySelector("select")).toBeNull();
   });
 
   it("lets a guest add insights and generate a PowerPoint deck", async () => {
@@ -185,8 +189,9 @@ describe("Share page", () => {
     const add = (await screen.findAllByRole("button", { name: /add to ppt/i }))[0];
     await user.click(add);
     expect(add).toHaveTextContent(/added to ppt/i);
-    expect(screen.getByRole("button", { name: /generate powerpoint \(1\)/i })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /generate powerpoint \(1\)/i }));
+    const generateButtons = screen.getAllByRole("button", { name: /generate powerpoint \(1\)/i });
+    expect(generateButtons.length).toBeGreaterThan(0);
+    await user.click(generateButtons[0]);
     expect(await screen.findByRole("button", { name: /\.pptx|powerpoint/i })).toBeInTheDocument();
     expect(screen.queryByLabelText(/create a new version/i)).not.toBeInTheDocument();
   });

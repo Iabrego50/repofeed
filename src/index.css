@@ -76,93 +76,93 @@
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  /* Design system (Isaac screens): paper / navy / blue / yellow */
-  --paper: #f4f5f7;
-  --studio: #0a0d16;
-  --studio-panel: #12162a;
-  --eyebrow: #3b82f6;
-  --background: #f4f5f7;
-  --foreground: #0b1020;
+  /* Snap Finance Brandguide palette */
+  --paper: #f4f2ea; /* Sand */
+  --studio: #062d4e; /* Snap Dark Blue */
+  --studio-panel: #0a3a63;
+  --eyebrow: #3d5ccf; /* Snap Blue */
+  --background: #f4f2ea;
+  --foreground: #353849; /* Dark Gray */
   --card: #ffffff;
-  --card-foreground: #0b1020;
+  --card-foreground: #353849;
   --popover: #ffffff;
-  --popover-foreground: #0b1020;
-  --primary: #2563eb;
+  --popover-foreground: #353849;
+  --primary: #1b844a; /* Snap Green */
   --primary-foreground: #ffffff;
-  --secondary: #e8ebf0;
-  --secondary-foreground: #0b1020;
-  --muted: #eceef2;
-  --muted-foreground: #64748b;
-  --accent: #e8ebf0;
-  --accent-foreground: #0b1020;
-  --destructive: #c8322b;
-  --border: #dde1e8;
-  --input: #c9d0db;
-  --ring: #2563eb;
-  --brand: #2563eb;
-  --mark: #facc15;
-  --mark-foreground: #1a1500;
-  --success: #12805c;
-  --warning: #a86400;
-  --pushback: #c8322b;
-  --chart-1: #2563eb;
-  --chart-2: #0f8f8a;
-  --chart-3: #6a4fd8;
-  --chart-4: #12805c;
-  --chart-5: #b7791f;
+  --secondary: #cacde2; /* Lavender */
+  --secondary-foreground: #062d4e;
+  --muted: #e8e6dc;
+  --muted-foreground: #353849;
+  --accent: #95d0e1; /* Light Blue */
+  --accent-foreground: #062d4e;
+  --destructive: #dc7f4a; /* Orange */
+  --border: #d9d6cb;
+  --input: #cfcbc0;
+  --ring: #3d5ccf;
+  --brand: #3d5ccf;
+  --mark: #ffca4d; /* Yellow */
+  --mark-foreground: #062d4e;
+  --success: #67b25e; /* Light Green */
+  --warning: #ffca4d;
+  --pushback: #dc7f4a;
+  --chart-1: #1b844a;
+  --chart-2: #3d5ccf;
+  --chart-3: #5fa4f9; /* Medium Blue */
+  --chart-4: #67b25e;
+  --chart-5: #ffca4d;
   --sidebar: #ffffff;
-  --sidebar-foreground: #0b1020;
-  --sidebar-primary: #2563eb;
+  --sidebar-foreground: #353849;
+  --sidebar-primary: #1b844a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eceef2;
-  --sidebar-accent-foreground: #0b1020;
-  --sidebar-border: #dde1e8;
-  --sidebar-ring: #2563eb;
+  --sidebar-accent: #f4f2ea;
+  --sidebar-accent-foreground: #353849;
+  --sidebar-border: #d9d6cb;
+  --sidebar-ring: #3d5ccf;
 }
 
 .dark {
   color-scheme: dark;
-  --paper: #f4f5f7;
-  --studio: #0a0d16;
-  --studio-panel: #12162a;
-  --eyebrow: #60a5fa;
-  --background: #0a0d16;
-  --foreground: #f1f3f7;
-  --card: #12162a;
-  --card-foreground: #f1f3f7;
-  --popover: #171c27;
-  --popover-foreground: #f1f3f7;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: #1b212d;
-  --secondary-foreground: #f1f3f7;
-  --muted: #1b212d;
-  --muted-foreground: #9aa4b5;
-  --accent: #222a38;
-  --accent-foreground: #f1f3f7;
-  --destructive: #ff6b66;
-  --border: #252d3b;
-  --input: #2c3545;
-  --ring: #3b82f6;
-  --brand: #3b82f6;
-  --mark: #facc15;
-  --mark-foreground: #1a1500;
-  --success: #3ecf9a;
-  --warning: #f5b945;
-  --pushback: #ff6b66;
-  --chart-1: #3b82f6;
-  --chart-2: #35c9c2;
-  --chart-3: #9b87ff;
-  --chart-4: #3ecf9a;
-  --chart-5: #f5b945;
-  --sidebar: #0a0d16;
-  --sidebar-foreground: #f1f3f7;
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #061022;
-  --sidebar-accent: #1b212d;
-  --sidebar-accent-foreground: #f1f3f7;
-  --sidebar-border: #252d3b;
-  --sidebar-ring: #5b9bff;
+  --paper: #f4f2ea;
+  --studio: #062d4e;
+  --studio-panel: #0a3a63;
+  --eyebrow: #95d0e1;
+  --background: #062d4e;
+  --foreground: #ffffff;
+  --card: #0a3a63;
+  --card-foreground: #ffffff;
+  --popover: #0d446f;
+  --popover-foreground: #ffffff;
+  --primary: #67b25e;
+  --primary-foreground: #062d4e;
+  --secondary: #0d446f;
+  --secondary-foreground: #ffffff;
+  --muted: #0d446f;
+  --muted-foreground: #cacde2;
+  --accent: #12486f;
+  --accent-foreground: #ffffff;
+  --destructive: #dc7f4a;
+  --border: #1a5278;
+  --input: #1f5d86;
+  --ring: #5fa4f9;
+  --brand: #5fa4f9;
+  --mark: #ffca4d;
+  --mark-foreground: #062d4e;
+  --success: #67b25e;
+  --warning: #ffca4d;
+  --pushback: #dc7f4a;
+  --chart-1: #67b25e;
+  --chart-2: #5fa4f9;
+  --chart-3: #95d0e1;
+  --chart-4: #1b844a;
+  --chart-5: #ffca4d;
+  --sidebar: #062d4e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #67b25e;
+  --sidebar-primary-foreground: #062d4e;
+  --sidebar-accent: #0a3a63;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1a5278;
+  --sidebar-ring: #5fa4f9;
   background-color: var(--background);
   color: var(--foreground);
 }

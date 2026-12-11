@@ -126,7 +126,7 @@ export default function StudiesPage() {
             <EmptyHeader>
               <EmptyMedia variant="icon"><Layers /></EmptyMedia>
               <EmptyTitle>No studies yet</EmptyTitle>
-              <EmptyDescription>Upload interviews, surveys or notes and repofeed.ai will turn them into scenes.</EmptyDescription>
+              <EmptyDescription>Upload interviews, surveys or notes and Oh Snap! will turn them into scenes.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button asChild className="h-11"><Link to="/studies/new">Create your first study</Link></Button>

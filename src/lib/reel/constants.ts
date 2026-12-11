@@ -6,17 +6,17 @@ export const SAFE = { left: 96, right: 950, top: 330, bottom: 1440 } as const;
 export const SAFE_W = SAFE.right - SAFE.left;
 
 export const TRACK_COLORS = [
-  "#2F9BFF", // brand blue
-  "#FFC23D", // amber
-  "#FF6A3D", // coral
-  "#3FE0A0", // mint
-  "#B98CFF", // violet
-  "#3FD6E0", // cyan
+  "#3D5CCF", // Snap Blue
+  "#1B844A", // Snap Green
+  "#5FA4F9", // Medium Blue
+  "#67B25E", // Light Green
+  "#FFCA4D", // Yellow
+  "#95D0E1", // Light Blue
 ] as const;
 
-export const INK = "#EEF3FB";
-export const INK_MUTED = "rgba(238, 243, 251, 0.68)";
-export const NEAR_BLACK = "#070B14";
+export const INK = "#FFFFFF";
+export const INK_MUTED = "rgba(255, 255, 255, 0.72)";
+export const NEAR_BLACK = "#062D4E";
 
 export const FONT_DISPLAY = '"Bricolage Grotesque Variable", "Instrument Sans Variable", sans-serif';
 export const FONT_UI = '"Instrument Sans Variable", system-ui, sans-serif';

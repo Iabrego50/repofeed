@@ -287,7 +287,7 @@ describe("App routes", () => {
     expect(() => renderAt("/")).not.toThrow();
     await waitFor(() => {
       expect(window.location.pathname).toBe("/welcome");
-      expect(document.body.textContent).toMatch(/Remember 8pm|Skip the story|You're on air|repofeed/i);
+      expect(document.body.textContent).toMatch(/Remember 8pm|Skip the story|You're on air|Oh Snap!|repofeed/i);
     });
   });
 
@@ -296,7 +296,7 @@ describe("App routes", () => {
     await waitFor(() => {
       expect(screen.getByText(/Nobody reads the report/i)).toBeInTheDocument();
     });
-    expect(document.body.textContent).toMatch(/repofeed/i);
+    expect(document.body.textContent).toMatch(/Oh Snap!|repofeed/i);
   });
 
   it("sends signed-in visitors from / to /feed, and keeps the feed at /feed", async () => {
@@ -336,14 +336,17 @@ describe("App routes", () => {
     }
   });
 
-  it("keeps a stakeholder who joined by code on the channels, away from the researcher app", async () => {
+  it("keeps a stakeholder who joined by code on the feed, away from the researcher app", async () => {
     signedInSession();
     workspaceRow.role = "member";
     localStorage.setItem("repofeed_channel_home", "1");
     try {
-      for (const path of ["/feed", "/studies", "/research-admin", "/settings"]) {
+      renderAt("/feed");
+      await waitFor(() => expect(window.location.pathname).toBe("/feed"));
+      cleanup();
+      for (const path of ["/studies", "/research-admin", "/settings"]) {
         renderAt(path);
-        await waitFor(() => expect(window.location.pathname).toBe("/home"));
+        await waitFor(() => expect(window.location.pathname).toBe("/feed"));
         cleanup();
       }
     } finally {
@@ -383,7 +386,7 @@ describe("App routes", () => {
     renderAt("/?reel=reel-1");
     await waitFor(() => {
       expect(window.location.pathname).toBe("/welcome");
-      expect(document.body.textContent).toMatch(/Remember 8pm|Skip the story|You're on air|repofeed/i);
+      expect(document.body.textContent).toMatch(/Remember 8pm|Skip the story|You're on air|Oh Snap!|repofeed/i);
     });
   });
 
@@ -420,7 +423,7 @@ describe("App routes", () => {
       renderAt(path);
       await waitFor(() => {
         expect(window.location.pathname).toBe("/signin");
-        expect(screen.getByRole("heading", { name: /sign in to (repofeed|keep your channel)/i })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: /sign in to (Oh Snap!|keep your channel)/i })).toBeInTheDocument();
       });
       expect(unmatched).toEqual([]);
       cleanup();
@@ -430,7 +433,7 @@ describe("App routes", () => {
   it("renders public routes signed-out with visible copy", async () => {
     const expected: Record<string, RegExp> = {
       // Root sends new visitors into the product story.
-      "/": /Remember 8pm|Skip the story|You're on air|repofeed/i,
+      "/": /Remember 8pm|Skip the story|You're on air|Oh Snap!|repofeed/i,
       "/landing": /Nobody reads the report/i,
       "/for/research-repository": /research repository people open/i,
       "/demo": /Demo feed|Supperly|Help that became homework|That's the whole study/i,
@@ -441,15 +444,15 @@ describe("App routes", () => {
       "/help": /How can we help/i,
       "/terms": /terms of service/i,
       "/privacy": /privacy policy/i,
-      "/signin": /Sign in to repofeed/i,
-      "/login": /Sign in to repofeed/i,
-      "/auth": /Sign in to repofeed/i,
+      "/signin": /Sign in to Oh Snap!/i,
+      "/login": /Sign in to Oh Snap!/i,
+      "/auth": /Sign in to Oh Snap!/i,
       "/auth/callback": /Signing you in|Something went wrong|No session found|new link/i,
       "/auth/confirm": /Signing you in|Something went wrong|No session found|new link/i,
       "/s/test-token": /isn't available|No scenes here yet/i,
       "/share/test-token": /isn't available|No scenes here yet/i,
-      "/invite/test-token": /Sign in to repofeed|invite no longer works|You're Invited/i,
-      "/welcome": /Remember 8pm|Skip the story|repofeed/i,
+      "/invite/test-token": /Sign in to Oh Snap!|invite no longer works|You're Invited/i,
+      "/welcome": /Remember 8pm|Skip the story|Oh Snap!|repofeed/i,
     };
 
     for (const path of PUBLIC_APP_PATHS) {

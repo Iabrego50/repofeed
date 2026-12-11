@@ -84,7 +84,7 @@ const STEPS: Step[] = [
     scene: 0,
     eyebrow: "For research teams",
     title: "Research your team will *actually* watch.",
-    body: "Upload interviews, surveys and notes. repofeed turns them into short insight reels, each one cited back to the source, that stakeholders swipe through like a feed. Need a readout? It builds the PowerPoint deck too.",
+    body: "Upload interviews, surveys and notes. Oh Snap! turns them into short insight reels, each one cited back to the source, that stakeholders swipe through like a feed. Need a readout? It builds the PowerPoint deck too.",
     cta: "See how it works",
     visual: "phone",
   },
