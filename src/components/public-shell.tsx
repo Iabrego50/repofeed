@@ -11,7 +11,7 @@ export default function PublicShell({ children, wide = false, actions }: { child
   return (
     <div className="h-dvh overflow-x-hidden overflow-y-auto bg-paper">
       <header className={cn("mx-auto flex items-center justify-between gap-3 border-b border-border/70 px-5 py-5", width)}>
-        <Link to="/" aria-label="repofeed.ai home" className="cursor-pointer">
+        <Link to="/" aria-label="Oh Snap! home" className="cursor-pointer">
           <Logo />
         </Link>
         <div className="flex items-center gap-2">

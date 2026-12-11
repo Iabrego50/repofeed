@@ -74,7 +74,7 @@ describe("StoryOnboarding", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens on what repofeed does for research teams", () => {
+  it("opens on what Oh Snap! does for research teams", () => {
     render(wrap(<StoryOnboarding preview />));
     expect(screen.getByRole("heading", { name: /Research your team will actually watch/i })).toBeInTheDocument();
     expect(screen.getByText(/Upload interviews, surveys and notes/i)).toBeInTheDocument();

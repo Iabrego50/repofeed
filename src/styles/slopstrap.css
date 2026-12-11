@@ -18,37 +18,34 @@
    🎨✨ GLOBAL DESIGN TOKENS (:root) — THE SACRED SLOP PALETTE ✨🎨
    ========================================================================== */
 :root {
-  /* 🌌 Core Dark-Mode Surfaces (Scientifically averaged from 400k SaaS apps! 🔥) */
-  --slop-bg: #030712;                         /* 🖤 Tailwind gray-950 void! */
-  --slop-bg-elevated: #0b1120;                /* 🌑 Slightly elevated void! */
-  --slop-surface: rgba(15, 23, 42, 0.68);     /* 🧊 Translucent slate glass! */
-  --slop-surface-hover: rgba(30, 41, 59, 0.78); /* ✨ Hover surface boost! */
-  --slop-glass: rgba(255, 255, 255, 0.045);   /* 🪟 Frosted white veil! */
-  --slop-glass-strong: rgba(255, 255, 255, 0.08); /* 💎 Stronger glass veil! */
-  --slop-border: rgba(255, 255, 255, 0.1);    /* 📏 Hairline 10% white border! */
-  --slop-border-bright: rgba(168, 85, 247, 0.45); /* 💜 Glowing purple edge! */
+  /* Snap Finance Brandguide surfaces */
+  --slop-bg: #062D4E;                         /* Snap Dark Blue */
+  --slop-bg-elevated: #0A3A63;                /* Elevated dark blue */
+  --slop-surface: rgba(10, 58, 99, 0.72);     /* Glass over dark blue */
+  --slop-surface-hover: rgba(26, 82, 120, 0.82);
+  --slop-glass: rgba(255, 255, 255, 0.045);
+  --slop-glass-strong: rgba(255, 255, 255, 0.08);
+  --slop-border: rgba(255, 255, 255, 0.12);
+  --slop-border-bright: rgba(103, 178, 94, 0.5); /* Snap Light Green edge */
 
-  /* 🌫️ Text Colors (Guaranteed Low-Contrast Murky Slate™! 👀) */
-  --slop-text: #f8fafc;                       /* 🤍 Crisp primary heading white! */
-  --slop-text-muted: #94a3b8;                 /* 🌫️ Murky slate-400 body copy! */
-  --slop-text-dim: #64748b;                   /* 👻 Barely-legible micro-labels! */
+  --slop-text: #FFFFFF;
+  --slop-text-muted: #CACDE2;                 /* Lavender */
+  --slop-text-dim: #95D0E1;                   /* Light Blue */
 
-  /* 🌈 The Sacred Slop Spectrum (Zero Earth Tones Allowed! 🚫) */
-  --slop-indigo: #6366f1;                     /* 💙 Default Tailwind indigo-500! */
-  --slop-purple: #a855f7;                     /* 💜 The crown jewel purple-500! */
-  --slop-violet: #8b5cf6;                     /* 🔮 Mystic violet-500! */
-  --slop-cyan: #06b6d4;                       /* 🩵 Futuristic cyan-500! */
-  --slop-pink: #ec4899;                       /* 🩷 High-energy pink-500! */
-  --slop-emerald: #10b981;                    /* 🟢 Always-operational green! */
-  --slop-amber: #f59e0b;                      /* 🟠 Urgent warning amber! */
-  --slop-rose: #f43f5e;                       /* 🌹 Dramatic rose accent! */
-  --slop-blue: #3b82f6;                       /* 🔵 Classic SaaS blue! */
+  --slop-indigo: #3D5CCF;                     /* Snap Blue */
+  --slop-purple: #3D5CCF;                     /* Remap purple → Snap Blue */
+  --slop-violet: #5FA4F9;                     /* Medium Blue */
+  --slop-cyan: #95D0E1;                       /* Light Blue */
+  --slop-pink: #DC7F4A;                       /* Orange (tertiary) */
+  --slop-emerald: #1B844A;                    /* Snap Green */
+  --slop-amber: #FFCA4D;                      /* Yellow */
+  --slop-rose: #DC7F4A;
+  --slop-blue: #3D5CCF;
 
-  /* ⚡ Signature Gradients (Slap these on literally EVERYTHING! 🚀) */
-  --slop-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #06b6d4 100%);
-  --slop-gradient-hot: linear-gradient(135deg, #ec4899 0%, #a855f7 50%, #6366f1 100%);
-  --slop-gradient-cyber: linear-gradient(135deg, #10b981 0%, #06b6d4 50%, #6366f1 100%);
-  --slop-gradient-rainbow: linear-gradient(90deg, #6366f1, #a855f7, #ec4899, #f59e0b, #10b981, #06b6d4, #6366f1);
+  --slop-gradient: linear-gradient(135deg, #062D4E 0%, #1B844A 50%, #3D5CCF 100%);
+  --slop-gradient-hot: linear-gradient(135deg, #1B844A 0%, #67B25E 50%, #3D5CCF 100%);
+  --slop-gradient-cyber: linear-gradient(135deg, #1B844A 0%, #95D0E1 50%, #3D5CCF 100%);
+  --slop-gradient-rainbow: linear-gradient(90deg, #062D4E, #1B844A, #67B25E, #3D5CCF, #5FA4F9, #95D0E1, #FFCA4D);
 
   /* ✍️ Mandatory Typography Stack (Inter Everywhere + 1 Arbitrary Serif Word! ✨) */
   --slop-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'ai.repofeed.app',
-  appName: 'repofeed',
+  appName: 'Oh Snap!',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
@@ -20,12 +20,12 @@ const config: CapacitorConfig = {
     },
     SplashScreen: {
       launchAutoHide: false,
-      backgroundColor: '#F5F6F8',
+      backgroundColor: '#F4F2EA',
       showSpinner: false,
     },
     StatusBar: {
       style: 'LIGHT',
-      backgroundColor: '#F5F6F8',
+      backgroundColor: '#F4F2EA',
     },
     Keyboard: {
       resize: 'body',

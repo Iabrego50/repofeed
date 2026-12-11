@@ -165,7 +165,7 @@ export default function JoinPage() {
     <SlopShell>
       <header className="slop-navbar relative z-20">
         <div className="slop-navbar-inner flex-wrap px-6 py-2">
-          <Link to="/" aria-label="repofeed.ai home">
+          <Link to="/" aria-label="Oh Snap! home">
             <SlopBrand />
           </Link>
           {hasTeam ? (

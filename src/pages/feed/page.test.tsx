@@ -136,6 +136,17 @@ describe("Researcher feed PowerPoint", () => {
     cleanup();
   });
 
+  it("does not render a study/channel filter control on the feed", async () => {
+    renderFeed();
+    expect(await screen.findByRole("button", { name: /add to ppt/i })).toBeInTheDocument();
+    expect(screen.queryByRole("toolbar", { name: /filter the feed/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^study$/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(document.querySelector("select")).toBeNull();
+    expect(screen.queryByRole("button", { name: /all studies/i })).not.toBeInTheDocument();
+    expect(bag.feedList).toHaveBeenCalledWith({ workspaceId: "ws1" });
+  });
+
   it("shows the four stream actions and hides Generate until something is added", async () => {
     renderFeed();
     expect(await screen.findByRole("button", { name: /add to ppt/i })).toBeInTheDocument();

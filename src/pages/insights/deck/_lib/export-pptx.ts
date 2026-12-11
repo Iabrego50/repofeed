@@ -16,7 +16,7 @@ export async function exportPptx(deck: Deck): Promise<void> {
   const pptx = new Pptx();
   pptx.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
   pptx.title = deck.slides[0]?.headline ?? "Research readout";
-  pptx.company = "repofeed.ai";
+  pptx.company = "Oh Snap!";
 
   deck.slides.forEach((s, i) => {
     const slide = pptx.addSlide();
@@ -29,12 +29,12 @@ export async function exportPptx(deck: Deck): Promise<void> {
 
 function cover(slide: PSlide, deck: Deck, s: DeckSlide) {
   slide.addShape("ellipse", { x: 8.6, y: 3.4, w: 6.5, h: 6.5, fill: { color: hex(COLORS.coral), transparency: 82 }, line: { type: "none" } });
-  slide.addText("repofeed.ai", { x: 0.9, y: 0.7, w: 5, h: 0.5, fontFace: DISPLAY, fontSize: 18, bold: true, color: hex(COLORS.fg) });
+  slide.addText("Oh Snap!", { x: 0.9, y: 0.7, w: 5, h: 0.5, fontFace: DISPLAY, fontSize: 18, bold: true, color: hex(COLORS.fg) });
   slide.addText(KICKERS[s.type].toUpperCase(), { x: 0.9, y: 2.5, w: 8, h: 0.4, fontFace: MONO, fontSize: 12, bold: true, color: hex(COLORS.coral), charSpacing: 4 });
   slide.addText(s.headline, { x: 0.9, y: 2.95, w: 8.2, h: 2.0, fontFace: DISPLAY, fontSize: 48, bold: true, color: hex(COLORS.fg), valign: "top" });
   if (s.body) slide.addText(s.body, { x: 0.9, y: 5.0, w: 8, h: 0.9, fontFace: SANS, fontSize: 18, color: hex(COLORS.muted), valign: "top" });
   const date = formatDeckDate(deck._creationTime);
-  slide.addText(s.type === "title" ? `${deck.scopeLabel} · ${date}` : "Made with repofeed.ai", { x: 0.9, y: 6.6, w: 8, h: 0.35, fontFace: MONO, fontSize: 11, color: "5B6782" });
+  slide.addText(s.type === "title" ? `${deck.scopeLabel} · ${date}` : "Made with Oh Snap!", { x: 0.9, y: 6.6, w: 8, h: 0.35, fontFace: MONO, fontSize: 11, color: "5B6782" });
 }
 
 function content(pptx: Pptx, slide: PSlide, deck: Deck, s: DeckSlide, index: number, total: number) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clapperboard } from "lucide-react";
@@ -52,13 +52,6 @@ export default function FeedPage() {
     },
   });
   const savedView = params.get("view") === "saved";
-  const studyFilter = savedView ? undefined : (params.get("study") ?? undefined);
-
-  const { data: studies } = useQuery({
-    queryKey: ["studies", "list", current?._id],
-    queryFn: () => api.studies.list({ workspaceId: current!._id }),
-    enabled: !!current,
-  });
 
   const { data: unreadIds } = useQuery({
     queryKey: ["studyViews", "unread", current?._id],
@@ -66,11 +59,10 @@ export default function FeedPage() {
     enabled: !!current,
     refetchInterval: 60_000,
   });
-  const unreadSet = useMemo(() => new Set(unreadIds ?? []), [unreadIds]);
 
   const { data: feedReels } = useQuery({
-    queryKey: ["feed", "list", current?._id, studyFilter],
-    queryFn: () => api.feed.list({ workspaceId: current!._id, studyId: studyFilter }),
+    queryKey: ["feed", "list", current?._id],
+    queryFn: () => api.feed.list({ workspaceId: current!._id }),
     enabled: !!current && !savedView,
   });
 
@@ -85,15 +77,9 @@ export default function FeedPage() {
   });
 
   useEffect(() => {
-    if (!studyFilter || !unreadSet.has(studyFilter)) return;
-    void api.studyViews.markSeen({ studyId: studyFilter }).then(() => {
-      void queryClient.invalidateQueries({ queryKey: ["studyViews", "unread", current?._id] });
-    });
-  }, [studyFilter, unreadSet, queryClient, current?._id]);
-
-  useEffect(() => {
     const reelId = params.get("reel");
-    if (!reelId || !feedReels) return;
+    if (!reelId || !feedReels || !unreadIds?.length) return;
+    const unreadSet = new Set(unreadIds);
     const hit = (feedReels as Array<{ _id?: string; id?: string; studyId?: string; study_id?: string }>).find(
       (r) => r._id === reelId || r.id === reelId,
     );
@@ -102,22 +88,15 @@ export default function FeedPage() {
     void api.studyViews.markSeen({ studyId }).then(() => {
       void queryClient.invalidateQueries({ queryKey: ["studyViews", "unread", current?._id] });
     });
-  }, [params, feedReels, unreadSet, queryClient, current?._id]);
+  }, [params, feedReels, unreadIds, queryClient, current?._id]);
 
   const reels = savedView ? savedReels : feedReels;
-  const published = useMemo(
-    () => (studies ?? []).filter((s) => s.status === "published"),
-    [studies],
-  );
   const showCreateCta = isEditor && !nativeViewerMode && !isNativePlatform();
   // Viewers keep Like / Comment / Heard (+ Deck on the card). No editor Generate PPT chrome.
   const showGenerateChrome = showCreateCta && (reels?.length ?? 0) > 0;
   if (!current) return null;
 
-  const studyTitle =
-    (studyFilter && published.find((s) => s._id === studyFilter)?.title) ||
-    current.name ||
-    "Research readout";
+  const studyTitle = current.name || "Research readout";
   const generateOverlay = showGenerateChrome ? (
     <GeneratePptButton
       studyTitle={studyTitle}
@@ -187,7 +166,7 @@ export default function FeedPage() {
         reels={reels}
         deepLink={params.get("reel")}
         jumpKey={params.get("reel") ? 1 : 0}
-        resetKey={savedView ? "saved" : (studyFilter ?? "all")}
+        resetKey={savedView ? "saved" : "all"}
         toolbar={toolbar}
         asideFooter={isDesktop ? generateAside : undefined}
         empty={empty}

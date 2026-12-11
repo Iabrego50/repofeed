@@ -11,7 +11,7 @@ export default function LegalPage({ title, intro, sections }: { title: string; i
   return (
     <div className="min-h-dvh overflow-y-auto bg-background">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
-        <Link to="/" aria-label="repofeed.ai home" className="cursor-pointer">
+        <Link to="/" aria-label="Oh Snap! home" className="cursor-pointer">
           <Logo />
         </Link>
         <Link to="/" className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">

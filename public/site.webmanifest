@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "repofeed.ai",
-  "short_name": "repofeed.ai",
+  "name": "Oh Snap!",
+  "short_name": "Oh Snap!",
   "description": "Research, as a feed of short AI-generated insight scenes.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#070B14",
-  "theme_color": "#070B14",
+  "background_color": "#F4F2EA",
+  "theme_color": "#062D4E",
   "orientation": "portrait-primary",
   "icons": []
 }

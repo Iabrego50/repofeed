@@ -12,9 +12,9 @@ export default function Slide({ deck, slide, index, total, animate }: Props) {
     return <CoverSlide deck={deck} slide={slide} />;
   }
   return (
-    <div className="relative flex h-[720px] w-[1280px] flex-col overflow-hidden bg-[#070B14] px-[88px] pb-[56px] pt-[72px] text-[#EEF3FB]">
-      <div className="absolute -right-40 -top-40 size-[520px] rounded-full bg-[#2F9BFF]/[0.07] blur-3xl" />
-      <p className="font-mono text-[15px] font-bold uppercase tracking-[0.2em] text-[#2F9BFF]">{kickerFor(deck, index)}</p>
+    <div className="relative flex h-[720px] w-[1280px] flex-col overflow-hidden bg-[#062D4E] px-[88px] pb-[56px] pt-[72px] text-[#EEF3FB]">
+      <div className="absolute -right-40 -top-40 size-[520px] rounded-full bg-[#3D5CCF]/[0.07] blur-3xl" />
+      <p className="font-mono text-[15px] font-bold uppercase tracking-[0.2em] text-[#3D5CCF]">{kickerFor(deck, index)}</p>
       <h2 className="mt-4 max-w-[1000px] text-balance font-display text-[50px] font-extrabold leading-[1.05] tracking-tight">{slide.headline}</h2>
       {slide.body && <p className="mt-5 max-w-[880px] text-[22px] leading-snug text-[#93A0B8]">{slide.body}</p>}
       <div className="relative mt-10 min-h-0 flex-1">
@@ -35,7 +35,7 @@ function SlideBody({ deck, slide, animate }: { deck: Deck; slide: DeckSlide; ani
         <ol className="flex h-full flex-col justify-start gap-4">
           {slide.items?.map((item: string, i: number) => (
             <li key={i} className="flex items-center gap-6 border-t border-[#1F2A40] pt-4">
-              <span className="w-14 shrink-0 font-display text-[40px] font-extrabold leading-none text-[#2F9BFF] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <span className="w-14 shrink-0 font-display text-[40px] font-extrabold leading-none text-[#3D5CCF] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
               <span className="text-[28px] leading-snug">{item}</span>
             </li>
           ))}
@@ -79,7 +79,7 @@ function SlideBody({ deck, slide, animate }: { deck: Deck; slide: DeckSlide; ani
         <div className={`grid h-full gap-6 ${(slide.quotes?.length ?? 0) > 1 ? "grid-cols-2" : "grid-cols-1"} ${(slide.quotes?.length ?? 0) > 2 ? "grid-cols-3" : ""}`}>
           {slide.quotes?.map((q: any, i: number) => (
             <figure key={i} className="flex flex-col rounded-3xl border border-[#1F2A40] bg-[#0E1422] p-8">
-              <Quote className="size-9 text-[#2F9BFF]" />
+              <Quote className="size-9 text-[#3D5CCF]" />
               <blockquote className="mt-4 line-clamp-6 flex-1 text-[24px] leading-snug">{q.text}</blockquote>
               <figcaption className="mt-4 font-mono text-[15px] text-[#93A0B8]">{q.by}</figcaption>
             </figure>
@@ -91,7 +91,7 @@ function SlideBody({ deck, slide, animate }: { deck: Deck; slide: DeckSlide; ani
         <ol className="grid h-full grid-cols-2 content-start gap-5">
           {slide.items?.map((item: string, i: number) => (
             <li key={i} className="flex items-start gap-5 rounded-3xl border border-[#1F2A40] bg-[#0E1422] p-7">
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#2F9BFF] font-display text-[22px] font-extrabold text-[#070B14]">{i + 1}</span>
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#3D5CCF] font-display text-[22px] font-extrabold text-[#062D4E]">{i + 1}</span>
               <span className="pt-1.5 text-[24px] leading-snug">{item}</span>
             </li>
           ))}
@@ -121,7 +121,7 @@ function Finding({ deck, slide }: { deck: Deck; slide: DeckSlide }) {
           </div>
         ))}
         {quote && (
-          <figure className="flex min-w-0 flex-1 flex-col justify-center rounded-3xl bg-gradient-to-br from-[#2F9BFF] to-[#1E5BFF] p-9 text-[#070B14]">
+          <figure className="flex min-w-0 flex-1 flex-col justify-center rounded-3xl bg-gradient-to-br from-[#3D5CCF] to-[#1B844A] p-9 text-[#062D4E]">
             <Quote className="size-9 opacity-70" />
             <blockquote className={`mt-3 font-display font-bold leading-[1.15] ${quoteSize}`}>{quote.text}</blockquote>
             <figcaption className="mt-4 font-mono text-[15px] font-bold uppercase tracking-wider opacity-75">{quote.by}</figcaption>
@@ -150,7 +150,7 @@ function Spotlight({ deck, title }: { deck: Deck; title: string }) {
   ];
   return (
     <div className="flex h-full gap-8">
-      <div className="flex w-[360px] shrink-0 flex-col justify-between rounded-3xl bg-gradient-to-br from-[#2F9BFF] to-[#1E5BFF] p-8 text-[#070B14]">
+      <div className="flex w-[360px] shrink-0 flex-col justify-between rounded-3xl bg-gradient-to-br from-[#3D5CCF] to-[#1B844A] p-8 text-[#062D4E]">
         <p className="font-mono text-[14px] font-bold uppercase tracking-wider opacity-80">{reel.track}</p>
         <p className="font-display text-[38px] font-extrabold leading-[1.05]">{reel.title}</p>
       </div>
@@ -170,17 +170,17 @@ function CoverSlide({ deck, slide }: { deck: Deck; slide: DeckSlide }) {
   const isTitle = slide.type === "title";
   const date = formatDeckDate(deck._creationTime);
   return (
-    <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden bg-[#070B14] p-[88px] text-[#EEF3FB]">
-      <div className="absolute -bottom-56 -right-32 size-[760px] rounded-full bg-[#2F9BFF]/20 blur-3xl" />
-      <div className="absolute right-[120px] top-[110px] h-[420px] w-[236px] rotate-6 rounded-[36px] border border-[#2F9BFF]/40 bg-gradient-to-b from-[#2F9BFF]/25 to-transparent" />
+    <div className="relative flex h-[720px] w-[1280px] flex-col justify-between overflow-hidden bg-[#062D4E] p-[88px] text-[#EEF3FB]">
+      <div className="absolute -bottom-56 -right-32 size-[760px] rounded-full bg-[#3D5CCF]/20 blur-3xl" />
+      <div className="absolute right-[120px] top-[110px] h-[420px] w-[236px] rotate-6 rounded-[36px] border border-[#3D5CCF]/40 bg-gradient-to-b from-[#3D5CCF]/25 to-transparent" />
       <div className="absolute right-[230px] top-[150px] h-[420px] w-[236px] -rotate-3 rounded-[36px] border border-[#1F2A40] bg-[#0E1422]/80" />
       <div className="relative"><Logo /></div>
       <div className="relative max-w-[760px]">
-        <p className="font-mono text-[15px] font-bold uppercase tracking-[0.2em] text-[#2F9BFF]">{KICKERS[slide.type]}</p>
+        <p className="font-mono text-[15px] font-bold uppercase tracking-[0.2em] text-[#3D5CCF]">{KICKERS[slide.type]}</p>
         <h1 className="mt-5 text-balance font-display text-[72px] font-extrabold leading-[1] tracking-tight">{slide.headline}</h1>
         {slide.body && <p className="mt-6 text-[26px] leading-snug text-[#93A0B8]">{slide.body}</p>}
       </div>
-      <p className="relative font-mono text-[15px] text-[#5B6782]">{isTitle ? `${deck.scopeLabel} · ${date}` : "Made with repofeed.ai"}</p>
+      <p className="relative font-mono text-[15px] text-[#5B6782]">{isTitle ? `${deck.scopeLabel} · ${date}` : "Made with Oh Snap!"}</p>
     </div>
   );
 }
