@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import {
   HEADLINE_UNTIL,
   cleanInsight,
+  highlightParts,
+  speakerChip,
   speakerFor,
   story,
   storyBeat,
@@ -88,12 +90,41 @@ test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory
   expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
 });
 
+test("highlightParts picks the last 2–3 words deterministically", () => {
+  expect(highlightParts("Customers want to see the total cost earlier")).toEqual(
+    {
+      before: "Customers want to see the ",
+      highlight: "total cost earlier",
+      after: "",
+    },
+  );
+  expect(highlightParts("Payday shapes the payment schedule")).toEqual({
+    before: "Payday shapes the ",
+    highlight: "payment schedule",
+    after: "",
+  });
+  expect(highlightParts("Safety first")).toEqual({
+    before: "",
+    highlight: "Safety first",
+    after: "",
+  });
+});
+
+test("speakerChip uppercases topic as a CUSTOMER pill", () => {
+  expect(speakerChip("Checkout")).toBe("CHECKOUT CUSTOMER");
+  expect(speakerChip("Participant")).toBe("PARTICIPANT");
+  expect(speakerChip("")).toBe("PARTICIPANT");
+});
+
 test("ReelStory uses centered insight/quote markup", () => {
   const src = readFileSync("src/ReelStory.tsx", "utf8");
   expect(src).toContain("rsHeadline");
   expect(src).toContain("rsQuote");
   expect(src).toContain("rsSpeaker");
   expect(src).toContain("rsLabel");
+  expect(src).toContain("rsHit");
+  expect(src).toContain("rsQuoteMark");
+  expect(src).toContain("rsDot");
   expect(src).not.toContain("kinInk");
   expect(src).not.toContain("kinStroke");
 });

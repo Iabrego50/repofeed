@@ -1,20 +1,25 @@
-/* Centered insight / quote overlay — bold sans, bottom actions stay put. */
+/* Premium centered insight / quote — frosted card, green accents, vignette. */
 
 article:has(.reelStory) .surface {
   background:
+    /* Soft edge vignette so the center pops without oversaturating */
     radial-gradient(
-      ellipse 78% 48% at 50% 47%,
-      rgba(5, 9, 15, 0.48) 0%,
-      rgba(5, 9, 15, 0.22) 42%,
-      transparent 70%
+      ellipse 88% 82% at 50% 48%,
+      transparent 38%,
+      rgba(0, 0, 0, 0.28) 100%
+    ),
+    radial-gradient(
+      ellipse 72% 48% at 50% 47%,
+      rgba(5, 9, 15, 0.22) 0%,
+      transparent 68%
     ),
     linear-gradient(
       180deg,
-      rgba(7, 10, 16, 0.5) 0%,
-      transparent 18%,
+      rgba(7, 10, 16, 0.48) 0%,
+      transparent 16%,
       transparent 58%,
-      rgba(5, 9, 15, 0.4) 78%,
-      rgba(4, 8, 14, 0.88) 100%
+      rgba(5, 9, 15, 0.42) 80%,
+      rgba(4, 8, 14, 0.9) 100%
     );
 }
 
@@ -51,7 +56,7 @@ article:has(.reelStory) .transport {
   z-index: 3;
 }
 
-/* Optical center of the full reel frame (~45–50% height), not above controls. */
+/* Optical center (~47% height) + frosted glass card for WCAG-friendly contrast. */
 .reelStory {
   position: absolute;
   left: 50%;
@@ -63,60 +68,58 @@ article:has(.reelStory) .transport {
   text-align: center;
   width: min(90%, 34rem);
   max-width: calc(100% - 6cqw);
-  max-height: 42%;
-  padding: 4.5cqw 4cqw;
+  max-height: 44%;
+  padding: 5cqw 4.8cqw 4.2cqw;
   box-sizing: border-box;
-  /* Soft center scrim for bright stills */
-  background: radial-gradient(
-    ellipse 58% 62% at 50% 50%,
-    rgba(4, 8, 14, 0.58) 0%,
-    rgba(4, 8, 14, 0.3) 46%,
-    transparent 74%
-  );
-  text-shadow:
-    0 1px 2px #000a,
-    0 2px 14px #0009,
-    0 0 28px #0006;
+  border-radius: 22px;
+  background: rgba(6, 12, 20, 0.62);
+  backdrop-filter: blur(18px) saturate(1.12);
+  -webkit-backdrop-filter: blur(18px) saturate(1.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
+/* Topic chip: glass + green dot + uppercase topic */
 .rsLabel {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1.8cqw;
-  font-size: clamp(11px, 3.2cqw, 14px);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  margin: 0 0 2.4cqw;
-  line-height: 1.2;
+  gap: 8px;
+  margin: 0 auto 3cqw;
+  padding: 7px 14px 7px 12px;
+  border-radius: 999px;
+  background: rgba(4, 10, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: clamp(11px, 3cqw, 13px);
+  font-weight: 730;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.rsDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cafca7;
+  box-shadow: 0 0 8px #cafca788;
+  flex-shrink: 0;
 }
 
 .rsTopic {
   color: #cafca7;
   text-transform: uppercase;
   font-weight: 730;
-  letter-spacing: 0.08em;
-}
-
-.rsPipe {
-  color: #ffffffaa;
-  font-weight: 400;
-}
-
-.rsStudy {
-  color: #f2f2f0;
-  font-weight: 560;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 18ch;
+  letter-spacing: 0.1em;
 }
 
 .rsStage {
   position: relative;
-  min-height: 14cqw;
+  min-height: 16cqw;
 }
 
 .rsBeat {
@@ -124,32 +127,72 @@ article:has(.reelStory) .transport {
   inset: 0;
   width: 100%;
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(12px) scale(0.96);
   pointer-events: none;
   transition:
-    opacity 0.38s ease,
-    transform 0.38s ease;
+    opacity 0.42s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rsBeat.rsOn {
   position: relative;
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .reelStory[data-reduced="true"] .rsBeat {
   transition: none;
 }
 
+.reelStory[data-reduced="true"] .rsHit {
+  animation: none;
+}
+
 .rsHeadline {
   margin: 0 auto;
   font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
-  font-weight: 730;
-  font-size: clamp(22px, 7.4cqw, 34px);
-  line-height: 1.08;
-  letter-spacing: -0.035em;
+  font-weight: 800;
+  font-size: clamp(34px, 9.6cqw, 40px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   text-wrap: balance;
-  max-width: 18ch;
+  max-width: 16ch;
+  color: #fffcf6;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.55),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.rsHit {
+  color: #cafca7;
+  font-weight: 800;
+  display: inline;
+  animation: rsHitSweep 0.55s ease 0.1s both;
+}
+
+@keyframes rsHitSweep {
+  from {
+    opacity: 0.25;
+    filter: brightness(1.55);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.rsQuoteMark {
+  display: block;
+  font-family: "Instrument Sans Variable", "Instrument Sans", Georgia, serif;
+  font-size: clamp(52px, 15cqw, 68px);
+  font-weight: 700;
+  line-height: 0.55;
+  color: #cafca7;
+  margin: 0 auto 2.4cqw;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.45),
+    0 0 24px #cafca733;
 }
 
 .rsQuoteBeat .rsQuote {
@@ -157,62 +200,74 @@ article:has(.reelStory) .transport {
   font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
   font-weight: 620;
   font-style: normal;
-  font-size: clamp(18px, 5.8cqw, 26px);
-  line-height: 1.22;
-  letter-spacing: -0.025em;
+  font-size: clamp(18px, 5.2cqw, 24px);
+  line-height: 1.28;
+  letter-spacing: -0.022em;
   text-wrap: balance;
   max-width: 22ch;
-}
-
-.rsMark {
-  color: #cafca7;
-  font-weight: 700;
+  color: #fffcf6;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
 .rsSpeaker {
-  display: block;
-  margin-top: 2cqw;
+  display: inline-flex;
+  margin: 3cqw auto 0;
+  padding: 6px 12px;
   font-style: normal;
-  font-size: clamp(12px, 3.3cqw, 14px);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #e8e8e4;
-  opacity: 0.92;
+  font-size: clamp(10px, 2.7cqw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cafca7;
+  border: 1px solid #cafca7aa;
+  border-radius: 999px;
+  background: rgba(4, 12, 10, 0.35);
   text-align: center;
+  text-shadow: none;
 }
 
 .rsSegments {
   display: flex;
-  gap: 6px;
-  margin: 3.2cqw auto 0;
-  width: min(42%, 160px);
+  gap: 7px;
+  margin: 3.6cqw auto 0;
+  width: min(48%, 180px);
   justify-content: center;
 }
 
 .rsSegments i {
   display: block;
   flex: 1;
-  height: 3px;
-  border-radius: 3px;
-  background: #ffffff42;
+  height: 4px;
+  border-radius: 4px;
+  background: #ffffff38;
 }
 
 .rsSegments i.on {
   background: #cafca7;
+  box-shadow: 0 0 10px #cafca766;
 }
 
-/* Dense copy scales */
-.rsBeat.snLong .rsHeadline,
+/* Dense copy scales — keep premium weight, dial size down */
+.rsBeat.snLong .rsHeadline {
+  font-size: clamp(28px, 8cqw, 36px);
+  max-width: 18ch;
+}
+.rsBeat.snDense .rsHeadline {
+  font-size: clamp(24px, 7cqw, 32px);
+  max-width: 20ch;
+}
+.rsBeat.snXDense .rsHeadline {
+  font-size: clamp(22px, 6.2cqw, 28px);
+  max-width: 22ch;
+}
 .rsBeat.snLong .rsQuote {
-  font-size: clamp(18px, 6.2cqw, 28px);
+  font-size: clamp(17px, 4.8cqw, 22px);
 }
-.rsBeat.snDense .rsHeadline,
-.rsBeat.snDense .rsQuote {
-  font-size: clamp(16px, 5.4cqw, 24px);
-}
-.rsBeat.snXDense .rsHeadline,
+.rsBeat.snDense .rsQuote,
 .rsBeat.snXDense .rsQuote {
-  font-size: clamp(15px, 4.8cqw, 20px);
+  font-size: clamp(16px, 4.4cqw, 20px);
 }
 
 /* Green View insight pill + aligned action row (bottom) */
@@ -250,18 +305,23 @@ article:has(.reelStory) .reelActions .discuss {
 
 @media (max-height: 560px) {
   .reelStory {
-    padding: 3cqw 3.5cqw;
-    max-height: calc(100% - 4cqw);
+    padding: 3.2cqw 3.5cqw;
+    max-height: 48%;
   }
   .rsLabel {
-    margin-bottom: 1.2cqw;
+    margin-bottom: 1.6cqw;
+    padding: 5px 11px 5px 10px;
   }
   .rsHeadline {
-    max-width: 20ch;
-    font-size: clamp(16px, 5.5cqw, 22px);
+    max-width: 18ch;
+    font-size: clamp(24px, 7cqw, 32px);
+  }
+  .rsQuoteMark {
+    font-size: clamp(40px, 12cqw, 52px);
+    margin-bottom: 1.2cqw;
   }
   .rsQuoteBeat .rsQuote {
-    font-size: clamp(15px, 4.8cqw, 20px);
+    font-size: clamp(15px, 4.4cqw, 20px);
   }
   .rsSegments {
     margin-top: 2cqw;
@@ -271,5 +331,12 @@ article:has(.reelStory) .reelActions .discuss {
 @media (prefers-reduced-motion: reduce) {
   .rsBeat {
     transition: none !important;
+    transform: none !important;
+  }
+  .rsBeat.rsOn {
+    transform: none !important;
+  }
+  .rsHit {
+    animation: none !important;
   }
 }

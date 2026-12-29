@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef } from "react";
 import "./reel-story.css";
-import { fitClass, story, storyBeat } from "./lib/reel-story";
+import {
+  fitClass,
+  highlightParts,
+  speakerChip,
+  story,
+  storyBeat,
+} from "./lib/reel-story";
 
 type Item = { title: string; topic: string; study: string; detail: string };
 
@@ -20,7 +26,8 @@ export function ReelStory({
   const hasQuote = Boolean(beats.quote);
   const phase = storyBeat(progress, beats.quote);
   const labelTopic = (beats.topic || "USERS").toUpperCase();
-  const labelStudy = beats.study || beats.topic;
+  const hit = highlightParts(beats.insight);
+  const chip = beats.speaker ? speakerChip(beats.speaker) : "";
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -38,15 +45,8 @@ export function ReelStory({
       data-beat={phase}
     >
       <div className="rsLabel">
+        <span className="rsDot" aria-hidden />
         <span className="rsTopic">{labelTopic}</span>
-        {labelStudy ? (
-          <>
-            <span className="rsPipe" aria-hidden>
-              |
-            </span>
-            <span className="rsStudy">{labelStudy}</span>
-          </>
-        ) : null}
       </div>
 
       <div className="rsStage">
@@ -58,7 +58,11 @@ export function ReelStory({
           }
           aria-hidden={phase !== "insight"}
         >
-          <h2 className="rsHeadline">{beats.insight}</h2>
+          <h2 className="rsHeadline">
+            {hit.before}
+            <span className="rsHit">{hit.highlight}</span>
+            {hit.after}
+          </h2>
         </div>
         {hasQuote ? (
           <div
@@ -69,18 +73,11 @@ export function ReelStory({
             }
             aria-hidden={phase !== "quote"}
           >
-            <blockquote className="rsQuote">
-              <span className="rsMark" aria-hidden>
-                “
-              </span>
-              {beats.quote}
-              <span className="rsMark" aria-hidden>
-                ”
-              </span>
-            </blockquote>
-            {beats.speaker ? (
-              <cite className="rsSpeaker">{beats.speaker}</cite>
-            ) : null}
+            <span className="rsQuoteMark" aria-hidden>
+              “
+            </span>
+            <blockquote className="rsQuote">{beats.quote}</blockquote>
+            {chip ? <cite className="rsSpeaker">{chip}</cite> : null}
           </div>
         ) : null}
       </div>

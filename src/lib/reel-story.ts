@@ -115,6 +115,32 @@ export function fitClass(line: string) {
   return n > 110 ? "snXDense" : n > 78 ? "snDense" : n > 46 ? "snLong" : "";
 }
 
+/**
+ * Split an insight into plain + highlighted parts. Deterministic: last 2 words
+ * when the line has ≤5 words, otherwise the last 3.
+ */
+export function highlightParts(insight: string): {
+  before: string;
+  highlight: string;
+  after: string;
+} {
+  const words = insight.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return { before: "", highlight: "", after: "" };
+  if (words.length <= 2)
+    return { before: "", highlight: words.join(" "), after: "" };
+  const take = words.length <= 5 ? 2 : 3;
+  const highlight = words.slice(-take).join(" ");
+  const before = words.slice(0, -take).join(" ");
+  return { before: before ? before + " " : "", highlight, after: "" };
+}
+
+/** Uppercase speaker chip, e.g. "CHECKOUT CUSTOMER" or "PARTICIPANT". */
+export function speakerChip(speaker: string) {
+  const base = speaker.trim().toUpperCase() || "PARTICIPANT";
+  if (base === "PARTICIPANT" || /\bCUSTOMER\b/.test(base)) return base;
+  return base + " CUSTOMER";
+}
+
 export const MIN_FIT_SCALE = 0.6;
 
 /** Next font scale while shrinking a beat into its box, or the floor. */
