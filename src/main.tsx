@@ -6,24 +6,42 @@ import "./style.css";
 import { db, native, incomplete, load, type Snack } from "./data";
 import Feed from "./Feed";
 import Admin from "./Admin";
+import InviteAccept, { ResetPassword } from "./Invite";
+import Onboarding from "./Onboarding";
+import { loadMember, type Member } from "./lib/member";
+import { Brand } from "./Brand";
 
 const admin =
   import.meta.env.MODE !== "mobile" &&
   !native &&
   /^\/(admin|studies)(\/|$)/.test(location.pathname);
-import { Brand } from "./Brand";
+const invitePath = /^\/invite\/?$/.test(location.pathname);
+
 export default function App() {
   const [session, set] = useState<string | null | undefined>(
     db ? undefined : "preview",
   );
+  const [recovery, setRecovery] = useState(
+    () =>
+      /type=recovery/.test(location.hash) ||
+      /^\/reset-password\/?$/.test(location.pathname),
+  );
+  const [member, setMember] = useState<Member>();
+  const [replay, setReplay] = useState(false);
   const [items, update] = useState<Snack[]>();
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!db) return;
-    const { data } = db.auth.onAuthStateChange((_, s) => {
+    const { data } = db.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
       set(s?.user.id ?? null);
-      if (!s) update(undefined);
+      if (!s) {
+        update(undefined);
+        setMember(undefined);
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -31,18 +49,16 @@ export default function App() {
     update(await load());
   }
   useEffect(() => {
-    if (!session) return;
+    if (!session || invitePath) return;
     let valid = true;
     async function start() {
       if (db) {
-        const { data, error } = await db
-          .from("snack_members")
-          .select("role")
-          .eq("id", session)
-          .maybeSingle();
-        if (error) throw error;
-        if (!data || (admin && data.role !== "researcher"))
+        const profile = await loadMember(session!);
+        if (admin && profile.role !== "researcher")
           throw Error("You don’t have access to this workspace.");
+        if (valid) setMember(profile);
+      } else if (valid) {
+        setMember(await loadMember("preview"));
       }
       const rows = await load();
       if (valid) update(rows);
@@ -65,38 +81,92 @@ export default function App() {
     };
   }, [session]);
   if (incomplete) return <p>Check both Supabase settings.</p>;
-  if (!items)
+  if (invitePath) return <InviteAccept />;
+  if (recovery && session)
+    return (
+      <ResetPassword
+        done={() => {
+          setRecovery(false);
+          history.replaceState({}, "", admin ? "/admin" : "/");
+        }}
+      />
+    );
+  if (!items || !member)
     return (
       <div className="gate">
         <Brand />
         {session === null ? (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              wait(true);
-              fail("");
-              const f = new FormData(e.currentTarget);
-              const { error } = await db!.auth.signInWithPassword({
-                email: String(f.get("email")),
-                password: String(f.get("password")),
-              });
-              if (error) fail(error.message);
-              wait(false);
-            }}
-          >
-            <h2>{admin ? "Research studio" : "Team sign in"}</h2>
-            <label>
-              Work email
-              <input required name="email" type="email" />
-            </label>
-            <label>
-              Password
-              <input required name="password" type="password" />
-            </label>
-            <button disabled={busy} className="primary">
-              Sign in
-            </button>
-          </form>
+          forgot ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                wait(true);
+                fail("");
+                setNotice("");
+                const email = String(new FormData(e.currentTarget).get("email"));
+                const { error } = await db!.auth.resetPasswordForEmail(email, {
+                  redirectTo: location.origin + "/reset-password",
+                });
+                if (error) fail(error.message);
+                else
+                  setNotice(
+                    "If that email is on the team, a reset link is on the way.",
+                  );
+                wait(false);
+              }}
+            >
+              <h2>Reset password</h2>
+              <label>
+                Work email
+                <input required name="email" type="email" />
+              </label>
+              <button disabled={busy} className="primary">
+                Send reset email
+              </button>
+              <button type="button" onClick={() => setForgot(false)}>
+                Back to sign in
+              </button>
+            </form>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                wait(true);
+                fail("");
+                const f = new FormData(e.currentTarget);
+                const { error } = await db!.auth.signInWithPassword({
+                  email: String(f.get("email")),
+                  password: String(f.get("password")),
+                });
+                if (error) fail(error.message);
+                wait(false);
+              }}
+            >
+              <h2>{admin ? "Research studio" : "Team sign in"}</h2>
+              <label>
+                Work email
+                <input required name="email" type="email" />
+              </label>
+              <label>
+                Password
+                <input required name="password" type="password" />
+              </label>
+              <button disabled={busy} className="primary">
+                Sign in
+              </button>
+              <button
+                type="button"
+                className="forgot"
+                onClick={() => {
+                  fail("");
+                  setNotice("");
+                  setForgot(true);
+                }}
+              >
+                Forgot password
+              </button>
+            </form>
+          )
         ) : !error ? (
           "Loading…"
         ) : (
@@ -114,13 +184,36 @@ export default function App() {
             )}
           </>
         )}
+        <p role="status">{notice}</p>
         <p role="alert">{error}</p>
       </div>
     );
-  return import.meta.env.MODE !== "mobile" && admin ? (
+  const studio = import.meta.env.MODE !== "mobile" && admin;
+  const showTour =
+    !studio &&
+    member.role === "viewer" &&
+    (!member.onboarded_at || replay);
+  if (showTour)
+    return (
+      <Onboarding
+        items={items.filter((r) => r.live)}
+        member={member}
+        onDone={(next) => {
+          setMember(next);
+          setReplay(false);
+        }}
+      />
+    );
+  return studio ? (
     <Admin items={items} refresh={refresh} user={session!} />
   ) : (
-    <Feed user={session!} items={items.filter((r) => r.live)} />
+    <Feed
+      user={session!}
+      items={items.filter((r) => r.live)}
+      member={member}
+      onReplay={() => setReplay(true)}
+      onMember={setMember}
+    />
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

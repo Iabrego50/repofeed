@@ -6,14 +6,14 @@ An internal research reel viewer and publishing studio. The app lives at the rep
 
 Use Node 22.13+ or Node 24, pnpm 11, install with `pnpm install --frozen-lockfile`, run `pnpm dev`, build with `pnpm build` and serve `dist`. Use HTTPS or localhost. Rewrite unknown application routes to index.html as in vercel.json. Host at the origin root.
 
-- Open / for the executive feed. Scroll over the reel, swipe vertically or use arrow keys. Tap to pause. Search, filter, save or open View insight. Bookmarks are device-local per account.
-- Open /admin directly for Research studio. The viewer has no admin navigation. Select New reels, add study and topic, then import files or paste notes. Review, select and edit before saving drafts or publishing. Click any library row to edit, unpublish or delete. Refresh the viewer or refocus its tab after publishing.
+- Open / for the executive feed. Scroll over the reel, swipe vertically or use arrow keys. Tap to pause. Search, filter, save or open View insight. Bookmarks are device-local per account. First-time viewers see a short skippable tour. Replay tour is in the profile menu.
+- Open /admin directly for Research studio. The viewer has no admin navigation. Select New reels, add study and topic, then import files or paste notes. Review, select and edit before saving drafts or publishing. Click any library row to edit, unpublish or delete. Use Invites to add viewers or researchers. Refresh the viewer or refocus its tab after publishing.
 - With both environment variables blank, the builder opens a sample preview. Both pages are available to anyone in preview. Storage is local to this browser and origin. Do not use confidential research here. The quotes and findings are fictional. The silent sample clips are illustrative assets from the original archive.
 
 ## Shared internal deployment
 
-1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Disable public signup and provision password users through your trusted administrator.
-2. Add each authorized Auth user by UUID in the SQL editor, using viewer or researcher as appropriate.
+1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Existing databases also need `supabase/migrations/20261229120000_snack_invites_onboarding.sql` for invites and viewer onboarding. Public signup can stay enabled; people without a `snack_members` row still cannot enter.
+2. Researchers invite viewers and other researchers from Research studio. Roles come only from the stored invite. You can still add an Auth user by UUID in the SQL editor if needed.
 
 ```sql
 insert into public.snack_members(id,role)
@@ -52,6 +52,14 @@ Each published reel has a discussion. Use the comments button on mobile. Choose 
 The preview uses fictional comments and browser storage. Shared discussions refresh every ten seconds when the page is visible. New installations run setup.sql only. For databases already using the previous Snap Snacks setup, run discussion.sql once instead. Populate snack_members.display_name for recognizable bylines. If left empty, the database supplies a short member label. Display names are captured when a comment is posted.
 
 Research studio has a Responses view of every note, question, action, reply, and reaction. Researchers can filter, search, reply, mark a thread handled, and export CSV. Existing databases need `responses.sql` once so researchers can read draft-reel discussion and mark threads handled.
+
+## Invites, passwords, and viewer onboarding
+
+Researchers create invites in Research studio. Viewer invites need an email and display name. Researcher invites can be emailed or copied as a special `/invite?token=…` link. The token is stored hashed, expires in 7 days, works once, and can be revoked. Accepting the link sets a password, creates or links the Auth user, and writes `snack_members` from the invite record. Viewers then see the onboarding tour; researchers go straight to `/admin`. Sign-in includes Forgot password.
+
+Invite email uses Resend so the message can carry Snap Snacks branding and the single-use link. Password reset uses Supabase Auth recovery mail. Sample preview mocks invites and shows the tour once per device, with Reset preview tour in the profile menu.
+
+Server env: `RESEND_API_KEY`. Optional: `RESEND_FROM`, `APP_URL`. In Supabase Auth, set the Site URL to the deployed origin and allow redirect URLs for `/`, `/admin`, `/invite`, `/reset-password`, localhost, and Vercel preview hosts.
 
 ## Segments and comments
 
