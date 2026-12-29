@@ -51,6 +51,8 @@ Each published reel has a discussion. Use the comments button on mobile. Choose 
 
 The preview uses fictional comments and browser storage. Shared discussions refresh every ten seconds when the page is visible. New installations run setup.sql only. For databases already using the previous Snap Snacks setup, run discussion.sql once instead. Populate snack_members.display_name for recognizable bylines. If left empty, the database supplies a short member label. Display names are captured when a comment is posted.
 
+Research studio has a Responses view of every note, question, action, reply, and reaction. Researchers can filter, search, reply, mark a thread handled, and export CSV. Existing databases need `responses.sql` once so researchers can read draft-reel discussion and mark threads handled.
+
 ## Segments and comments
 
 Segments come from the Topic field on each published reel. Select All to return to the complete list. Use the pills above the centered player to change segments. On small screens, scroll the pills horizontally. Open Search for the list of matching reels. The Comments button shows the current discussion count and opens a side drawer on desktop or a bottom sheet on phones. Closing it preserves the current segment and reel.

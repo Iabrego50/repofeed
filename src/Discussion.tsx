@@ -12,6 +12,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { db } from "./data";
+import { demoTalk, talkKey, type TalkEntry } from "./lib/talk";
 import "./discussion.css";
 
 const reactions = [
@@ -19,87 +20,7 @@ const reactions = [
   ["Surprised", Lightbulb],
   ["Push back", MessageCircleQuestion],
 ] as const;
-type Entry = {
-  id: string;
-  reel: string;
-  author: string;
-  name: string;
-  body: string;
-  kind: string;
-  parent: string | null;
-  created_at: string;
-};
-const examples = [
-  [
-    "Maya Chen",
-    "Question",
-    "Did shoppers look for the total before applying or only after approval?",
-  ],
-  [
-    "Theo Brooks",
-    "Note",
-    "Before applying. One shopper went back to the product page twice to compare prices.",
-  ],
-  [
-    "Avery Kim",
-    "Action",
-    "Let’s test the total next to the payment amount in the next checkout study.",
-  ],
-  [
-    "Lena Fox",
-    "Note",
-    "I’d like to see how often payday and due dates fall on different weeks.",
-  ],
-  [
-    "Maya Chen",
-    "Question",
-    "Could the approval screen show what to tell the cashier?",
-  ],
-  [
-    "Theo Brooks",
-    "Action",
-    "Compare reminder wording with the top reasons people call support.",
-  ],
-  [
-    "Avery Kim",
-    "Question",
-    "Which phrases do new associates struggle to explain?",
-  ],
-];
-function demo(reel: string) {
-  if (!reel.startsWith("sample")) return [];
-  const n = Number(reel.slice(6));
-  const rows: Entry[] = [];
-  function add(
-    name: string,
-    kind: string,
-    body = "",
-    parent: string | null = null,
-  ) {
-    const id = "demo" + rows.length;
-    rows.push({
-      reel,
-      id,
-      author: id,
-      name,
-      kind,
-      body,
-      parent,
-      created_at: new Date(
-        Date.now() -
-          (rows.length === 0 ? 48 : rows.length === 1 ? 31 : 12) * 60000,
-      ).toISOString(),
-    });
-  }
-  examples.forEach(([name, k, body], i) => {
-    if (n === 0 ? i < 3 : i === n + 2)
-      add(name, k, body, i === 1 ? "demo0" : null);
-  });
-  reactions.forEach(([k], i) => {
-    for (let j = 0; j < [8, 3, 1][i] - n; j++) add("", k);
-  });
-  return rows;
-}
+type Entry = TalkEntry;
 function age(date: string) {
   const m = Math.floor((Date.now() - Date.parse(date)) / 60000);
   return m < 1
@@ -125,10 +46,10 @@ export default function Discussion({
   open: boolean;
   title: string;
 }) {
-  const key = "talk:" + reel,
+  const key = talkKey(reel),
     draftKey = key + ":draft:" + user;
   const [entries, set] = useState<Entry[]>(() =>
-    db ? [] : (JSON.parse(localStorage.getItem(key) ?? "null") ?? demo(reel)),
+    db ? [] : (JSON.parse(localStorage.getItem(key) ?? "null") ?? demoTalk(reel)),
   );
   const [kind, pick] = useState("Note"),
     [body, type] = useState(() => sessionStorage.getItem(draftKey) || ""),

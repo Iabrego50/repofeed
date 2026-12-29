@@ -69,7 +69,9 @@ export default function Feed({
   const [tab, view] = useState(false),
     [query, search] = useState(""),
     [topic, filter] = useState(""),
-    [id, select] = useState("");
+    [id, select] = useState(
+      () => new URLSearchParams(location.search).get("reel") || "",
+    );
   const [modal, show] = useState(""),
     [paused, pause] = useState(
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
