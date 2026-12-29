@@ -23,6 +23,7 @@ import {
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
+import { Story } from "./Story";
 
 export function Modal({
   close,
@@ -188,9 +189,11 @@ export default function Feed({
     const timer = setInterval(() => {
       if (!document.hidden)
         tick((t) =>
-          v && v.readyState >= 2 && !v.paused
-            ? v.currentTime
-            : (t + 0.1) % r.duration,
+          r.storyboard
+            ? (t + 0.1) % (r.duration || 12)
+            : v && v.readyState >= 2 && !v.paused
+              ? v.currentTime
+              : (t + 0.1) % r.duration,
         );
     }, 100);
     return () => clearInterval(timer);
@@ -381,6 +384,7 @@ export default function Feed({
                   </span>
                 )}
               </button>
+              {r.storyboard && <Story item={r} time={time} />}
               <div className="overlay">
                 <div className="top">
                   <span className="count">
@@ -405,7 +409,7 @@ export default function Feed({
                 )}
                 <div className="copy">
                   <span className="topic">{r.topic}</span>
-                  {!r.media && !r.clip && time >= 5 && r.detail !== r.title ? (
+                  {!r.storyboard && !r.media && !r.clip && time >= 5 && r.detail !== r.title ? (
                     <p className="excerpt">{r.detail}</p>
                   ) : (
                     <h1 className={r.title.length > 60 ? "long" : ""}>

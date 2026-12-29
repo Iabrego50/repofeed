@@ -64,16 +64,20 @@ export function videoResolution(): "480p" | "720p" | "1080p" {
   return "720p";
 }
 
-export function buildVideoPrompt(row: Pick<SnackVideoRow, "title" | "topic" | "detail">): string {
+export function buildVideoPrompt(
+  row: Pick<SnackVideoRow, "title" | "topic" | "detail"> & { scene?: string },
+): string {
+  const scene =
+    row.scene?.trim() ||
+    `${row.topic}: show the specific moment behind "${row.title}". ${row.detail}`;
   return [
-    "Clean-plate vertical 9:16 documentary B-roll. The app overlays all captions later, so this footage must be a silent plate with nothing readable in the frame.",
-    `Visual theme, physical scene, objects, places, hands, light, never written words: ${row.title}. Topic: ${row.topic}.`,
-    `The finding is about: ${row.detail}`,
-    "Slow handheld observational footage of the everyday place, object or moment the finding is about.",
-    "Photorealistic, muted colors, practical light, subtle film grain.",
-    "People only from behind, as hands, silhouettes, or out of focus.",
-    "No generic stock tropes such as handshakes, lightbulbs, charts, or office teams.",
-    "No on-screen text, captions, logos, watermarks, UI, or readable documents.",
+    "Vertical 9:16 silent live-action shot. The app overlays all captions later, so nothing readable may appear in the frame.",
+    `Depict this exact scene, not generic b-roll: ${scene}`,
+    `The finding is: ${row.title}. ${row.detail}`,
+    "Show the people, place, objects, and action that make that finding visible.",
+    "Photorealistic, practical light, subtle handheld camera, muted colors.",
+    "People from behind, as hands, silhouettes, or out of focus.",
+    "No handshakes, lightbulbs, charts, office teams, on-screen text, captions, logos, watermarks, UI, or readable documents.",
   ].join(" ");
 }
 

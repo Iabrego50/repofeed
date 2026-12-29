@@ -16,7 +16,7 @@ import {
   MAX_FILE_BYTES,
   ACCEPTED_EXTENSIONS,
 } from "./lib/extract";
-import { enqueueVideos, prepareInsights, pumpVideos, retryVideo } from "./lib/studio";
+import { backfillVisuals, enqueueVideos, prepareInsights, pumpVideos, retryVideo } from "./lib/studio";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
@@ -24,8 +24,8 @@ import { Modal } from "./Feed";
 function videoLabel(status?: Snack["video_status"]) {
   if (status === "queued") return "Queued";
   if (status === "generating") return "Generating";
-  if (status === "ready") return "Video ready";
-  if (status === "failed") return "Video failed";
+  if (status === "ready") return "Visual ready";
+  if (status === "failed") return "Visual failed";
   return "";
 }
 
@@ -174,9 +174,23 @@ export default function Admin({
         )}
         <div className="heading">
           <h1>Reel library</h1>
-          <button className="primary" onClick={() => show(true)}>
-            <Plus /> New reels
-          </button>
+          <div className="pair">
+            {db && (
+              <button
+                onClick={() =>
+                  run(async () => {
+                    await backfillVisuals();
+                    await refresh();
+                  })
+                }
+              >
+                Backfill visuals
+              </button>
+            )}
+            <button className="primary" onClick={() => show(true)}>
+              <Plus /> New reels
+            </button>
+          </div>
         </div>
         <div className="heading tabs">
           {["All", "Drafts", "Published"].map((t) => (
@@ -220,18 +234,35 @@ export default function Admin({
                 )}
                 <span className="edit">Edit</span>
               </button>
-              {r.video_status === "failed" && db && (
-                <button
-                  className="retry"
-                  onClick={() =>
-                    run(async () => {
-                      await retryVideo(r.id);
-                      await refresh();
-                    })
-                  }
-                >
-                  <RotateCcw size={14} /> Retry video
-                </button>
+              {db && r.video_status !== "queued" && r.video_status !== "generating" && (
+                <div className="retryRow">
+                  <button
+                    className="retry"
+                    onClick={() =>
+                      run(async () => {
+                        await retryVideo(r.id, r.visual_mode);
+                        await refresh();
+                      })
+                    }
+                  >
+                    <RotateCcw size={14} /> {r.video_status === "failed" ? "Retry visual" : "Regenerate"}
+                  </button>
+                  {(["hybrid", "animation", "video"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      className="retry"
+                      aria-pressed={r.visual_mode === mode}
+                      onClick={() =>
+                        run(async () => {
+                          await retryVideo(r.id, mode);
+                          await refresh();
+                        })
+                      }
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           ))}

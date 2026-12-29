@@ -25,6 +25,18 @@ export type Snack = {
   media?: boolean;
   video_status?: "queued" | "generating" | "ready" | "failed" | null;
   video_error?: string | null;
+  visual_mode?: "video" | "animation" | "hybrid" | null;
+  storyboard?: {
+    mode: "video" | "animation" | "hybrid";
+    scene: string;
+    beats: {
+      at: number;
+      type: "kinetic" | "quote" | "steps" | "before_after" | "stat" | "diagram";
+      text: string;
+      sub?: string;
+      items?: string[];
+    }[];
+  } | null;
 };
 export const seed: Snack[] = [
   [
@@ -70,19 +82,85 @@ export const seed: Snack[] = [
   detail,
   art: i,
   clip: clip || undefined,
-  duration: clip ? 6 : 12,
+  duration: 12,
   live: true,
+  visual_mode: "hybrid" as const,
+  storyboard: {
+    mode: "hybrid" as const,
+    scene: `${topic}: ${title}`,
+    beats: [
+      {
+        at: 0,
+        type: "kinetic" as const,
+        text: detail.replace(/^["“]|["”]$/g, "").split(/(?<=[.!?])\s/)[0].slice(0, 90),
+      },
+      {
+        at: 4,
+        type: "quote" as const,
+        text: detail.replace(/^["“]|["”]$/g, ""),
+      },
+      { at: 8, type: "kinetic" as const, text: title, sub: study },
+    ],
+  },
 }));
 const localKey = "snacks-preview-1";
+
+function clip(value: string, max: number) {
+  return value.replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+export function fallbackStoryboard(
+  row: Pick<Snack, "title" | "topic" | "detail" | "media">,
+): NonNullable<Snack["storyboard"]> {
+  const quote = row.detail.match(/[“"]([^”"]{12,140})[”"]/)?.[1];
+  const abstract = /\b(strategy|framework|structure|process|principle|ethics|policy)\b/i.test(
+    `${row.title} ${row.topic} ${row.detail}`,
+  );
+  const mode = row.media ? "hybrid" : abstract ? "animation" : "hybrid";
+  return {
+    mode,
+    scene: clip(`${row.topic}: ${row.title}. ${row.detail}`, 400),
+    beats: [
+      {
+        at: 0,
+        type: "kinetic",
+        text: clip(row.detail.replace(/^["“]|["”]$/g, "").split(/(?<=[.!?])\s/)[0] || row.title, 90),
+      },
+      quote
+        ? { at: 4, type: "quote", text: clip(quote, 140) }
+        : { at: 4, type: "steps", text: "What this means", items: [clip(row.detail, 90)] },
+      { at: 8, type: "kinetic", text: clip(row.detail, 110), sub: clip(row.topic, 24) },
+    ],
+  };
+}
+
+export function withStoryboard(row: Snack): Snack {
+  if (row.storyboard?.beats?.length) return row;
+  const storyboard = fallbackStoryboard(row);
+  return {
+    ...row,
+    visual_mode: storyboard.mode,
+    storyboard,
+    duration: Math.max(row.duration || 12, 12),
+  };
+}
+
 export async function load(): Promise<Snack[]> {
-  if (!db)
-    return JSON.parse(localStorage.getItem(localKey) ?? JSON.stringify(seed));
+  if (!db) {
+    const rows = JSON.parse(
+      localStorage.getItem(localKey) ?? JSON.stringify(seed),
+    ) as Snack[];
+    return rows.map((row) => {
+      const sample = seed.find((item) => item.id === row.id);
+      return withStoryboard(row.storyboard || !sample ? row : { ...row, ...sample, live: row.live });
+    });
+  }
   const { data, error } = await db
     .from("snacks")
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data;
+  return (data as Snack[]).map(withStoryboard);
 }
 export async function write(items: Snack[], remove?: string) {
   if (!db) {
