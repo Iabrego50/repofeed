@@ -12,7 +12,7 @@ Use Node 22.13+ or Node 24, pnpm 11, install with `pnpm install --frozen-lockfil
 
 ## Shared internal deployment
 
-1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Disable public signup and provision password users through your trusted administrator.
+1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Disable public signup and provision password users through your trusted administrator.
 2. Add each authorized Auth user by UUID in the SQL editor, using viewer or researcher as appropriate.
 
 ```sql
@@ -22,11 +22,13 @@ on conflict(id) do update set role=excluded.role;
 ```
 
 3. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the project URL and public client key in the builder before building. Never use a service key. Rebuild web and mobile clients. Both keys must be present. The shared feed starts empty. Preview data stays local.
-4. Verify sign-in with separate accounts. A viewer should see published items only and be denied /admin. Upload a draft as a researcher, publish it, open the viewer, then unpublish and refresh. Use private company hosting and approved research data handling practices. Review artwork and clip permissions before distributing. No email notifications or external AI calls are required.
+4. Verify sign-in with separate accounts. A viewer should see published items only and be denied /admin. Upload a draft as a researcher, publish it, open the viewer, then unpublish and refresh. Use private company hosting and approved research data handling practices. Review artwork and clip permissions before distributing. Insight extraction and video generation run only on the server.
 
 ## Content
 
-Documents are read in the browser. Text is split at sentence and line boundaries into editable illustrated reels, up to 330 characters each. Only selected excerpts and their edited metadata are saved. Supports selectable PDF, DOCX, PPTX, XLSX, text, CSV, VTT and SRT among others. No OCR or automated interpretation. Use smaller files for large studies. Maximum 25 MB per file and 200 excerpts per import.
+Documents are read in the browser. In a signed-in studio, the extracted text is sent to a server-side model that returns distinct research insights with a title, topic, study, detail and supporting quote when the source has one. Large documents are chunked, merged and deduped. Researchers still review, edit and select insights before saving or publishing. Sample preview keeps AI off and uses a local mock. Supports selectable PDF, DOCX, PPTX, XLSX, text, CSV, VTT and SRT among others. No OCR. Maximum 25 MB per file.
+
+After insights are saved, the studio queues a short vertical AI video for each one. Status appears in the library as queued, generating, ready or failed, with retry. Clips are stored in the private `snap-clips` bucket. Existing databases need `video.sql` once. Server env vars: `OPENAI_API_KEY`, `XAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Optional: `OPENAI_TEXT_MODEL`, `VIDEO_MODEL`, `VIDEO_SECONDS`, `VIDEO_RESOLUTION`, `CRON_SECRET`.
 
 For footage, add one finished MP4 up to 60 seconds and 25 MB, preferably vertical H.264 with AAC audio and burned-in captions. The complete file is shared with authorized viewers on publication. Trim and redact before import. No automatic video editing or transcription. Confirm consent and accuracy before publishing.
 

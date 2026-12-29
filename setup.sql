@@ -14,8 +14,14 @@ create table public.snacks(
   live boolean not null default false,
   art integer not null check(art between 0 and 3),
   media boolean not null default false,
-  duration integer not null default 12 check(duration between 1 and 60)
+  duration integer not null default 12 check(duration between 1 and 60),
+  video_status text check(video_status is null or video_status in ('queued','generating','ready','failed')),
+  video_error text,
+  video_job_id text,
+  video_attempts integer not null default 0,
+  video_updated_at timestamptz
 );
+create index snacks_video_status_idx on public.snacks (video_status) where video_status in ('queued','generating','failed');
 alter table public.snack_members enable row level security;
 alter table public.snacks enable row level security;
 revoke all on public.snacks, public.snack_members from anon, authenticated, public;

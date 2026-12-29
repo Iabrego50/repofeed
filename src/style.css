@@ -665,6 +665,34 @@ p {
   margin: 0 12px 0 24px;
   color: var(--blue);
 }
+.entryRow {
+  display: grid;
+  gap: 6px;
+}
+.retry {
+  justify-self: start;
+  margin: 0 20px 10px;
+  color: var(--blue);
+  font-size: 13px;
+}
+.badge.video.queued,
+.badge.video.generating {
+  background: #eef3ff;
+  color: #34528d;
+}
+.badge.video.ready {
+  background: #e2f6e7;
+  color: #196640;
+}
+.badge.video.failed {
+  background: #fde8e6;
+  color: #9b2c2c;
+}
+.videoNote {
+  margin: 0 0 12px;
+  color: #526177;
+  font-size: 14px;
+}
 dialog label,
 .gate label {
   font-weight: 620;
