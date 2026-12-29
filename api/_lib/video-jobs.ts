@@ -86,7 +86,7 @@ export async function processPendingVideos(budgetMs = 90_000) {
         const upload = await supabase.storage.from(CLIP_BUCKET).upload(row.id + ".mp4", bytes, {
           contentType: "video/mp4",
           upsert: true,
-          cacheControl: "0",
+          cacheControl: "86400",
         });
         if (upload.error) throw new Error(upload.error.message);
         await mark(supabase, row.id, {
