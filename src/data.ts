@@ -1,0 +1,134 @@
+import { createClient } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import { createAuthStorage } from "./lib/auth-storage";
+
+export const native = Capacitor.isNativePlatform();
+const url = import.meta.env.VITE_SUPABASE_URL,
+  key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+export const db =
+  url && key
+    ? createClient(url, key, {
+        auth: { storage: createAuthStorage(), storageKey: "snap-snacks-auth" },
+      })
+    : null;
+export const incomplete = !!url !== !!key;
+export type Snack = {
+  id: string;
+  title: string;
+  topic: string;
+  study: string;
+  detail: string;
+  live: boolean;
+  art: number;
+  clip?: string;
+  duration: number;
+  media?: boolean;
+};
+export const seed: Snack[] = [
+  [
+    "Customers want to see the total cost earlier",
+    "Checkout",
+    "Checkout interviews",
+    "“I knew what I’d pay every two weeks. I still had to ask what the couch would cost me in the end.”",
+    "1",
+  ],
+  [
+    "Payday shapes the payment schedule",
+    "Payments",
+    "Payment preferences",
+    "“If it comes out on Friday, I know the money is there. Thursday makes me nervous.”",
+    "",
+  ],
+  [
+    "An approval still leaves one big question",
+    "Application",
+    "First-time applicants",
+    "“It said approved. Do I show the cashier my phone, or did they get something too?”",
+    "2",
+  ],
+  [
+    "A reminder can prevent a support call",
+    "Support",
+    "Support diary study",
+    "“When the text says the date and amount, I don’t need to call to check.”",
+    "",
+  ],
+  [
+    "Store associates need simpler language",
+    "Checkout",
+    "Merchant interviews",
+    "“I need a way to explain the difference in one sentence while someone is waiting in line.”",
+    "3",
+  ],
+].map(([title, topic, study, detail, clip], i) => ({
+  id: "sample" + i,
+  title,
+  topic,
+  study,
+  detail,
+  art: i,
+  clip: clip || undefined,
+  duration: clip ? 6 : 12,
+  live: true,
+}));
+const localKey = "snacks-preview-1";
+export async function load(): Promise<Snack[]> {
+  if (!db)
+    return JSON.parse(localStorage.getItem(localKey) ?? JSON.stringify(seed));
+  const { data, error } = await db
+    .from("snacks")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+export async function write(items: Snack[], remove?: string) {
+  if (!db) {
+    const rows = await load();
+    localStorage.setItem(
+      localKey,
+      JSON.stringify([
+        ...items,
+        ...rows.filter(
+          (r) => r.id !== remove && !items.some((i) => i.id === r.id),
+        ),
+      ]),
+    );
+    return;
+  }
+  const { error } = remove
+    ? await db.from("snacks").delete().eq("id", remove)
+    : await db.from("snacks").upsert(items);
+  if (error) throw error;
+}
+export function split(text: string, study: string, topic: string): Snack[] {
+  const chunks: string[] = [];
+  for (const line of text.trim().split(/\n+/)) {
+    let part = line.trim();
+    while (part) {
+      let end = part.length;
+      if (end > 330) {
+        const breaks = [...part.slice(0, 330).matchAll(/[.!?](?=\s)/g)];
+        end = (breaks.at(-1)?.index ?? -1) + 1 || part.lastIndexOf(" ", 330);
+        if (end <= 0) end = 330;
+      }
+      const s = part.slice(0, end);
+      if (chunks.length && chunks.at(-1)!.length + s.length < 280)
+        chunks[chunks.length - 1] += " " + s;
+      else chunks.push(s);
+      part = part.slice(end).trim();
+    }
+  }
+  return chunks.map((detail, i) => ({
+    id: crypto.randomUUID(),
+    title: detail
+      .split(/(?<=[.!?])\s/)[0]
+      .replace(/^.{81,}$/u, (s) => s.slice(0, 76).replace(/\s+\S*$/, "") + "…"),
+    study,
+    topic,
+    detail,
+    art: i % 4,
+    live: false,
+    duration: 12,
+  }));
+}

@@ -1,120 +1,54 @@
-# repofeed.ai
+# Snap Snacks
 
-Vite + React app on Vercel, with a Supabase backend (`odvpqotwaokflegpmmej`) and OpenAI for generation. Billing runs in Vercel functions against Stripe.
+An internal research reel viewer and publishing studio. The app lives at the repository root with Vite, React, TypeScript, pnpm and Capacitor. Point the builder at the folder containing package.json. This is a focused replacement UI with its own data model. It does not migrate RepoFeed accounts or studies. Public shares, marketing, billing and previous generation endpoints are excluded.
 
-## Environment variables
+## Builder
 
-Names only — never commit secret values.
+Use Node 22.13+ or Node 24, pnpm 11, install with `pnpm install --frozen-lockfile`, run `pnpm dev`, build with `pnpm build` and serve `dist`. Use HTTPS or localhost. Rewrite unknown application routes to index.html as in vercel.json. Host at the origin root.
 
-### Browser (`VITE_*`)
+- Open / for the executive feed. Scroll over the reel, swipe vertically or use arrow keys. Tap to pause. Search, filter, save or open View insight. Bookmarks are device-local per account.
+- Open /admin directly for Research studio. The viewer has no admin navigation. Select New reels, add study and topic, then import files or paste notes. Review, select and edit before saving drafts or publishing. Click any library row to edit, unpublish or delete. Refresh the viewer or refocus its tab after publishing.
+- With both environment variables blank, the builder opens a sample preview. Both pages are available to anyone in preview. Storage is local to this browser and origin. Do not use confidential research here. The quotes and findings are fictional. The silent sample clips are illustrative assets from the original archive.
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_SITE_URL` (optional public origin)
-- `VITE_ENABLE_GOOGLE_AUTH` (set to `true` to show Google sign-in)
+## Shared internal deployment
 
-### Server
+1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Disable public signup and provision password users through your trusted administrator.
+2. Add each authorized Auth user by UUID in the SQL editor, using viewer or researcher as appropriate.
 
-- `SUPABASE_URL` (falls back to `VITE_SUPABASE_URL`)
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `SITE_URL`
-- `GENERATION_INTERNAL_SECRET`
-- `VERCEL_AUTOMATION_BYPASS_SECRET` (optional, preview protection bypass)
-- `OPENAI_API_KEY` (text + image generation)
-- `OPENAI_TEXT_MODEL` (optional)
-- `OPENAI_IMAGE_MODEL` (optional)
-- `OPENAI_IMAGE_QUALITY` (optional)
-- `XAI_API_KEY` (AI reel videos; Grok Imagine Video)
-- `VIDEO_PROVIDER` (optional; default `xai`. `openai` is a disabled adapter — OpenAI Videos/Sora shut down on 2026-09-24)
-- `VIDEO_ENABLED` / `OPENAI_VIDEO_ENABLED` (optional; default on. Set `false` / `0` / `off` to kill AI video generation)
-- `VIDEO_MODEL` / `OPENAI_VIDEO_MODEL` (optional; default `grok-imagine-video-1.5-lite`)
-- `VIDEO_SECONDS` / `OPENAI_VIDEO_SECONDS` (optional; 1–15, default `5`)
-- `VIDEO_RESOLUTION` (optional; `480p`, `720p`, or `1080p`; default `720p`)
-- `VIDEO_ASPECT_RATIO` (optional; default `9:16`)
-- `VIDEO_CONCURRENCY` / `OPENAI_VIDEO_CONCURRENCY` (optional; default `2`, max `4`)
-- `VIDEO_STUDY_CAP` / `OPENAI_VIDEO_STUDY_CAP` (optional; overrides the per-study cap. Defaults: free 6, pro 12, team 24)
-- `XAI_VIDEO_BASE_URL` / `XAI_BASE_URL` (optional; default `https://api.x.ai/v1`)
-- `RESEND_API_KEY`
-- `STRIPE_SECRET_KEY`
-- `STRIPE_WEBHOOK_SECRET`
-- `STRIPE_PRICE_PRO_MONTHLY`
-- `STRIPE_PRICE_PRO_YEARLY`
-- `STRIPE_PRICE_TEAM_MONTHLY`
-- `STRIPE_PRICE_TEAM_YEARLY`
-- `STRIPE_PRICE_PRO` (legacy fallback if monthly/yearly ids are unset)
-- `STRIPE_PRICE_TEAM` (legacy fallback if monthly/yearly ids are unset)
-- `STRIPE_PORTAL_CONFIGURATION` (optional; Customer Portal configuration id when the Stripe account is shared)
-
-If Stripe env vars are missing, checkout, portal and plan endpoints return HTTP 503 and the billing UI shows **Billing is coming soon**.
-
-### AI reel videos
-
-After a study is generated, each reel gets a short vertical AI background via **xAI Grok Imagine Video 1.5 Lite** (`POST https://api.x.ai/v1/videos/generations`, then poll `GET /v1/videos/{request_id}`). Set `XAI_API_KEY`. Rendering takes longer than a Vercel function, so `/api/videos/process` (and the daily `/api/generation/recover` cron) poll the job, download the MP4, and store it in the public `videos` Supabase bucket. Painted stills are passed as `image.url` so the clip can animate the backdrop.
-
-**Why this provider:** live first-party REST in Nov 2026, native 9:16, 1–15s clips, async create/poll, and image-to-video. Cheapest quality-appropriate option among the candidates checked. Veo 3.1 preview on the Gemini API shut down 2026-10-22. Runway Gen-4 Turbo is $0.05/sec. Luma Ray 3.2 720p is about $0.06/sec. Kling v2.5 Turbo on fal.ai is $0.07/sec. fal.ai is a reseller, not a first-party API.
-
-**Cost per reel:** **$0.15** for a 5s 720p clip ($0.03/sec × 5). Image-to-video adds **$0.01** for the painted still, so **$0.16** when animating a backdrop. Sources: [xAI pricing](https://docs.x.ai/developers/pricing) (updated 2026-10-10) and [grok-imagine-video-1.5-lite](https://docs.x.ai/developers/models/grok-imagine-video-1.5-lite).
-
-The provider is behind a small adapter (`create` / `retrieve` / `download`) selected by `VIDEO_PROVIDER` (default `xai`). `openai` stays in the registry but is disabled and never calls `/v1/videos`.
-
-While a job is queued/in progress, or if it fails, the reel plays a rotating stock clip so it is never blank. Existing AI videos are never regenerated. Apply `supabase/migrations/20261103043000_reel_ai_videos.sql` before enabling this in production.
-
-**Backfill existing reels** (also runs when an editor opens Review, and from the daily recover cron):
-
-```bash
-# One study (editor bearer token)
-curl -X POST "$SITE_URL/api/videos/backfill" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"studyId":"<study-id>"}'
-
-# Internal: all eligible reels, or the broken "Why people really leave" reel
-curl -X POST "$SITE_URL/api/videos/backfill" \
-  -H "x-generation-internal-secret: $GENERATION_INTERNAL_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{"titleContains":"Why people really leave","limit":20}'
+```sql
+insert into public.snack_members(id,role)
+values ('REPLACE_WITH_AUTH_USER_UUID','viewer')
+on conflict(id) do update set role=excluded.role;
 ```
 
-Use `OPENAI_VIDEO_ENABLED=false` or `VIDEO_ENABLED=false` to skip create calls. Leftover OpenAI jobs fail on poll and retry on xAI.
+3. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the project URL and public client key in the builder before building. Never use a service key. Rebuild web and mobile clients. Both keys must be present. The shared feed starts empty. Preview data stays local.
+4. Verify sign-in with separate accounts. A viewer should see published items only and be denied /admin. Upload a draft as a researcher, publish it, open the viewer, then unpublish and refresh. Use private company hosting and approved research data handling practices. Review artwork and clip permissions before distributing. No email notifications or external AI calls are required.
 
-## Stripe setup
+## Content
 
-1. Create two products: **Pro** and **Team**.
-2. On each product, create a monthly price and a yearly price. Team is per-seat with a 2-seat minimum (the app sends `quantity`).
-3. Copy the four price ids into `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_TEAM_MONTHLY`, and `STRIPE_PRICE_TEAM_YEARLY`.
-4. Add a webhook endpoint at `https://repofeed.ai/api/stripe/webhook` for:
-   - `checkout.session.completed`
-   - `customer.subscription.created`
-   - `customer.subscription.updated`
-   - `customer.subscription.deleted`
-   - `invoice.payment_failed`
-5. Put the webhook signing secret in `STRIPE_WEBHOOK_SECRET`.
-6. Create a Customer Portal configuration for this app (the Stripe account may be shared). Put its id in `STRIPE_PORTAL_CONFIGURATION`. If unset, Stripe uses the account default.
+Documents are read in the browser. Text is split at sentence and line boundaries into editable illustrated reels, up to 330 characters each. Only selected excerpts and their edited metadata are saved. Supports selectable PDF, DOCX, PPTX, XLSX, text, CSV, VTT and SRT among others. No OCR or automated interpretation. Use smaller files for large studies. Maximum 25 MB per file and 200 excerpts per import.
 
-## Supabase email templates (magic links across devices)
+For footage, add one finished MP4 up to 60 seconds and 25 MB, preferably vertical H.264 with AAC audio and burned-in captions. The complete file is shared with authorized viewers on publication. Trim and redact before import. No automatic video editing or transcription. Confirm consent and accuracy before publishing.
 
-The default Supabase confirmation URL uses PKCE and only works in the same browser that requested the email. Paste these templates so links use `token_hash` and work on any device.
+## Mobile viewer
 
-1. Open [Authentication → Email Templates](https://supabase.com/dashboard/project/odvpqotwaokflegpmmej/auth/templates).
-2. For each template, replace the HTML with the matching file in `supabase/templates/`:
-   - Confirm signup → `confirm-signup.html` (`type=signup`)
-   - Magic link → `magic-link.html` (`type=magiclink`)
-   - Invite → `invite.html` (`type=invite`)
-   - Reset password / recovery → `recovery.html` (`type=recovery`)
-   - Change email address → `email-change.html` (`type=email_change`)
-3. Set **Site URL** to `https://repofeed.ai`.
-4. Add redirect allow-list URLs: `https://repofeed.ai/auth/callback` and `https://repofeed.ai/auth/confirm`.
-5. Same-browser PKCE (`?code=`) still works on `/auth/callback`. Cross-device links use `/auth/confirm?token_hash=…&type=…`. The templates also include `{{ .Token }}` so people can type the sign-in code on `/signin` without opening the link.
-6. In Authentication → Providers → Email, set the mailer OTP length to match production (6–8; /signin accepts 6–8). Custom SMTP is optional and unchanged by this repo.
+This archive includes the iOS Xcode and Android Studio projects, branded launch assets and the web builder project. The native projects have been generated already. The test build uses sample content and local storage per installation. It does not sync with the private browser preview. Use the same approved Supabase project in each build to share published reels and discussions. No private keys are included.
 
-## Security / performance migration
+1. From the repository root install with `pnpm install --frozen-lockfile`. Use Node 22.13 or later and pnpm 11. For preview leave the Supabase settings empty.
+2. Run `pnpm mobile:sync` to build the viewer and synchronize both projects, or use `pnpm ios:sync` or `pnpm android:sync` for one platform. These commands refresh local dependency paths. The mobile build excludes the researcher interface. Use `pnpm build` for the web version with Research studio.
+3. For iPhone, on macOS with Xcode, use `pnpm exec cap open ios`. Select the App target, choose your signing team and a bundle identifier registered to your team. Resolve Swift packages and run on the selected device. An Apple distribution account and signing are needed for TestFlight. The Xcode project has not been compiled here.
+4. For Android use JDK 21 and Android SDK 36 with build tools 35.0.0. Run `pnpm exec cap open android` or run `./gradlew assembleDebug` in android. The separate test APK uses a development signature. Replace the example ID com.snapfinance.snacks with an approved identifier and configure company signing before distributing. A new debug signing key may require uninstalling a previous test copy, which removes its local data.
 
-Apply `supabase/migrations/20261103030000_security_perf.sql` on project `odvpqotwaokflegpmmej` (SQL editor or `supabase db push`) after review. It does not drop tables or data. See the pull request description for the exact SQL.
+## Verification
 
-## Scripts
+Run `pnpm lint`, `pnpm test` and `pnpm build`. The local PostgreSQL test uses mock Auth and Storage schemas to exercise row policies. Verify against your actual Supabase project before rollout.
 
-```bash
-pnpm test
-pnpm build
-pnpm lint
-```
+## Reel discussions
+
+Each published reel has a discussion. Use the comments button on mobile. Choose Note, Question or Action, or reply in a thread. Enter sends and Shift+Enter inserts a line break. Select a reaction again to remove it. Deleting a parent keeps other people's replies. Search still lists reels and filters by topic.
+
+The preview uses fictional comments and browser storage. Shared discussions refresh every ten seconds when the page is visible. New installations run setup.sql only. For databases already using the previous Snap Snacks setup, run discussion.sql once instead. Populate snack_members.display_name for recognizable bylines. If left empty, the database supplies a short member label. Display names are captured when a comment is posted.
+
+## Segments and comments
+
+Segments come from the Topic field on each published reel. Select All to return to the complete list. Use the pills above the centered player to change segments. On small screens, scroll the pills horizontally. Open Search for the list of matching reels. The Comments button shows the current discussion count and opens a side drawer on desktop or a bottom sheet on phones. Closing it preserves the current segment and reel.

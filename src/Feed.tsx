@@ -1,0 +1,573 @@
+import { App as NativeApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+import Discussion from "./Discussion";
+import { fetchClip } from "./media";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Volume2,
+  VolumeX,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Play,
+  Pause,
+  X,
+  Clapperboard,
+  ArrowRight,
+  LogOut,
+  Check,
+  BookOpen,
+  RotateCcw,
+} from "lucide-react";
+import { db, type Snack } from "./data";
+import { Brand } from "./Brand";
+import { Art } from "./Art";
+
+export function Modal({
+  close,
+  children,
+}: {
+  close: () => void;
+  children: ReactNode;
+}) {
+  const el = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    el.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={el}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === el.current) close();
+      }}
+    >
+      <section>
+        <button className="close icon" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+        {children}
+      </section>
+    </dialog>
+  );
+}
+const clock = (n: number) =>
+  Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+export default function Feed({
+  items,
+  user,
+}: {
+  items: Snack[];
+  user: string;
+}) {
+  const key = "saved-" + user;
+  const [saved, save] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem(key) || "[]"),
+  );
+  const [tab, view] = useState(false),
+    [query, search] = useState(""),
+    [topic, filter] = useState(""),
+    [id, select] = useState("");
+  const [modal, show] = useState(""),
+    [paused, pause] = useState(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+  const [time, tick] = useState(0);
+  const video = useRef<HTMLVideoElement>(null),
+    touch = useRef(0),
+    wheel = useRef(0),
+    row = useRef<HTMLButtonElement>(null);
+  const list = items.filter(
+    (r) =>
+      (!tab || saved.includes(r.id)) &&
+      (!topic || topic === r.topic) &&
+      [r.title, r.topic, r.study, r.detail]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const i = Math.max(
+      0,
+      list.findIndex((r) => r.id === id),
+    ),
+    r = list[i];
+  const pinned = r && saved.includes(r.id);
+  function jump(n: number) {
+    if (list[n]) {
+      select(list[n].id);
+      tick(0);
+      pause(false);
+      show("");
+    }
+  }
+  function reset() {
+    filter("");
+    search("");
+    select("");
+    tick(0);
+  }
+  function toggle() {
+    if (!r) return;
+    const ids = pinned ? saved.filter((x) => x !== r.id) : [...saved, r.id];
+    save(ids);
+    localStorage.setItem(key, JSON.stringify(ids));
+  }
+  const [muted, mute] = useState(true);
+  const [file, provide] = useState({ id: "", url: "" });
+  const movie = r?.media ? r.id : "";
+  const src = movie
+    ? file.id === movie
+      ? file.url
+      : ""
+    : r?.clip
+      ? "/story/reel-" + r.clip + ".mp4"
+      : "";
+  useEffect(() => {
+    if (!movie) return;
+    let active = true,
+      url = "";
+    fetchClip(movie)
+      .then((blob) => {
+        if (!active) return;
+        if (blob) url = URL.createObjectURL(blob);
+        provide({ id: movie, url });
+      })
+      .catch(() => {
+        if (active) provide({ id: movie, url: "" });
+      });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [movie]);
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "android") return;
+    const listener = NativeApp.addListener("backButton", () => {
+      if (modal) {
+        show("");
+        return;
+      }
+      if (query || topic) {
+        reset();
+        return;
+      }
+      if (tab) {
+        view(false);
+        reset();
+        return;
+      }
+      void NativeApp.minimizeApp();
+    });
+    return () => {
+      void listener.then((handle) => handle.remove());
+    };
+  }, [modal, query, topic, tab]);
+  const [foreground, setForeground] = useState(!document.hidden);
+  useEffect(() => {
+    const update = () => setForeground(!document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  const playing = !paused && !modal && foreground;
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => tick(0));
+    row.current?.scrollIntoView({ block: "nearest" });
+    return () => cancelAnimationFrame(frame);
+  }, [r?.id]);
+  useEffect(() => {
+    const v = video.current;
+    if (!playing || !r) {
+      v?.pause();
+      return;
+    }
+    if (v)
+      v.play().catch(() => {
+        if (video.current === v && v.paused && !v.error) pause(true);
+      });
+    const timer = setInterval(() => {
+      if (!document.hidden)
+        tick((t) =>
+          v && v.readyState >= 2 && !v.paused
+            ? v.currentTime
+            : (t + 0.1) % r.duration,
+        );
+    }, 100);
+    return () => clearInterval(timer);
+  }, [playing, r, src]);
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (
+        modal ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement
+      )
+        return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        jump(i + (e.key === "ArrowUp" ? -1 : 1));
+      }
+      if (e.key === " " && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        pause(!paused);
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        show("search");
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+  const topics = [...new Set(items.map((x) => x.topic))];
+  const activePill = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!modal)
+      activePill.current?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+  }, [topic, modal]);
+  const segments = (
+    <div className="segments" role="group" aria-label="Browse segments">
+      {query && (
+        <button
+          className="queryChip"
+          onClick={() => search("")}
+          aria-label="Clear search"
+        >
+          <span>{query}</span>
+          <X size={14} />
+        </button>
+      )}
+      {["", ...topics].map((t) => (
+        <button
+          key={t}
+          aria-pressed={t === topic}
+          ref={t === topic ? activePill : null}
+          onClick={() => {
+            filter(t);
+            select("");
+            search("");
+            tick(0);
+          }}
+        >
+          {t || "All"}
+        </button>
+      ))}
+    </div>
+  );
+  const options = (
+    <>
+      <option value="">All segments</option>
+      {topics.map((t) => (
+        <option key={t}>{t}</option>
+      ))}
+    </>
+  );
+  const queue = (
+    <div className="queue">
+      {list.map((a, n) => (
+        <button
+          className={"row " + (n === i ? "selected" : "")}
+          key={a.id}
+          ref={n === i && !modal ? row : null}
+          aria-current={n === i ? "true" : undefined}
+          onClick={() => jump(n)}
+        >
+          <span className="thumb">
+            <Art item={a} />
+            {n === i && (
+              <span className={"eq " + (playing ? "" : "still")}>
+                <b />
+                <b />
+                <b />
+                <b />
+              </span>
+            )}
+          </span>
+          <span className="meta">
+            <small>{a.topic}</small>
+            <strong>{a.title}</strong>
+          </span>
+          <span className="length">{clock(a.duration)}</span>
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      <header>
+        <Brand />
+        <nav>
+          {[false, true].map((x) => (
+            <button
+              key={String(x)}
+              aria-pressed={tab === x}
+              onClick={() => {
+                view(x);
+                reset();
+              }}
+            >
+              {x ? <Bookmark /> : <Clapperboard />}
+              {x ? "Saved" : "Feed"}
+            </button>
+          ))}
+        </nav>
+        <div className="tools">
+          <button
+            className="search"
+            aria-label="Search"
+            onClick={() => show("search")}
+          >
+            <Search />
+            <span>Search reels</span>
+            <kbd>/</kbd>
+          </button>
+          {db ? (
+            <button
+              className="icon"
+              aria-label="Sign out"
+              onClick={() => db?.auth.signOut()}
+            >
+              <LogOut />
+            </button>
+          ) : (
+            <span className="avatar">IA</span>
+          )}
+        </div>
+      </header>
+      <div className="segmentBar">{segments}</div>
+      <main className="feed">
+        {r ? (
+          <div
+            className="stage"
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) < 10) return;
+              const now = Date.now();
+              if (now - wheel.current > 380) jump(i + Math.sign(e.deltaY));
+              wheel.current = now;
+            }}
+            onTouchStart={(e) => (touch.current = e.touches[0].clientY)}
+            onTouchEnd={(e) => {
+              const d = touch.current - e.changedTouches[0].clientY;
+              if (Math.abs(d) > 40) jump(i + Math.sign(d));
+            }}
+          >
+            <article key={r.id}>
+              <Art item={r} />
+              {src && (
+                <video
+                  loop
+                  muted={muted}
+                  playsInline
+                  ref={video}
+                  onError={() => {
+                    if (movie) provide({ id: movie, url: "" });
+                  }}
+                  src={src}
+                  poster={r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined}
+                />
+              )}
+              <button
+                className="surface"
+                aria-label={paused ? "Play" : "Pause"}
+                onClick={() => pause(!paused)}
+              >
+                {paused && (
+                  <span>
+                    <Play fill="white" />
+                  </span>
+                )}
+              </button>
+              <div className="overlay">
+                <div className="top">
+                  <span className="count">
+                    {i + 1} / {list.length}
+                  </span>
+                  {!db && r.id.startsWith("sample") && (
+                    <span className="sample">Sample</span>
+                  )}
+                  <button
+                    className="icon"
+                    aria-label={pinned ? "Unsave" : "Save reel"}
+                    onClick={toggle}
+                  >
+                    <Bookmark fill={pinned ? "white" : "none"} />
+                  </button>
+                </div>
+                {i === 0 && list.length > 1 && (
+                  <span className="swipe">
+                    <ChevronUp size={15} />
+                    Swipe up for more
+                  </span>
+                )}
+                <div className="copy">
+                  <span className="topic">{r.topic}</span>
+                  {!r.media && !r.clip && time >= 5 && r.detail !== r.title ? (
+                    <p className="excerpt">{r.detail}</p>
+                  ) : (
+                    <h1 className={r.title.length > 60 ? "long" : ""}>
+                      {r.title}
+                    </h1>
+                  )}
+                  <div className="reelActions">
+                    {" "}
+                    <button className="detail" onClick={() => show("detail")}>
+                      View insight <ArrowRight size={17} />
+                    </button>
+                    <Discussion
+                      title={r.title}
+                      key={r.id}
+                      reel={r.id}
+                      user={user}
+                      open={modal === "comments"}
+                      onOpen={() => show("comments")}
+                      onClose={() => show("")}
+                    />
+                  </div>
+                </div>
+                <div className="transport">
+                  {movie &&
+                    (src ? (
+                      <button
+                        aria-label={muted ? "Unmute" : "Mute"}
+                        onClick={() => mute(!muted)}
+                      >
+                        {muted ? <VolumeX /> : <Volume2 />}
+                      </button>
+                    ) : (
+                      <small style={{ color: "white" }}>
+                        {file.id === movie ? "Unavailable" : "Loading…"}
+                      </small>
+                    ))}
+                  <button
+                    aria-label={paused ? "Resume playback" : "Pause playback"}
+                    onClick={() => pause(!paused)}
+                  >
+                    {paused ? <Play fill="white" /> : <Pause fill="white" />}
+                  </button>
+                  <input
+                    type="range"
+                    aria-label="Seek"
+                    max={r.duration}
+                    value={time}
+                    step=".01"
+                    style={{
+                      background:
+                        "linear-gradient(to right,white " +
+                        (time / r.duration) * 100 +
+                        "%,#ffffff50 0)",
+                    }}
+                    onChange={(e) => {
+                      const n = +e.target.value;
+                      tick(n);
+                      if (video.current) video.current.currentTime = n;
+                    }}
+                  />
+                  <span>
+                    {clock(time)} / {clock(r.duration)}
+                  </span>
+                </div>
+              </div>
+            </article>
+            <div className="arrows">
+              <button
+                disabled={!i}
+                aria-label="Previous reel"
+                onClick={() => jump(i - 1)}
+              >
+                <ChevronUp />
+              </button>
+              <button
+                disabled={i === list.length - 1}
+                aria-label="Next reel"
+                onClick={() => jump(i + 1)}
+              >
+                <ChevronDown />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="empty">
+            <Bookmark />
+            <h2>
+              {query || topic
+                ? "No matching reels"
+                : tab
+                  ? "No saved reels yet"
+                  : "No reels yet"}
+            </h2>
+            <p>
+              {query || topic
+                ? "Try a different topic or search."
+                : tab
+                  ? "Use the bookmark on any reel to save it here."
+                  : "Published research will appear here."}
+            </p>
+            <button
+              className="primary"
+              onClick={() => {
+                reset();
+                view(false);
+              }}
+            >
+              Back to feed
+            </button>
+          </div>
+        )}
+      </main>
+      {modal && modal !== "comments" && (
+        <Modal close={() => show("")}>
+          {modal === "detail" && r ? (
+            <>
+              <small>{r.topic}</small>
+              <h2>{r.title}</h2>
+              <p className="evidence">{r.detail}</p>
+              <div className="source">
+                <BookOpen />
+                {r.study}
+              </div>
+              <button className="primary" onClick={toggle}>
+                {pinned ? <Check /> : <Bookmark />}
+                {pinned ? "Saved · Remove" : "Save reel"}
+              </button>
+            </>
+          ) : (
+            <>
+              <h2>Search reels</h2>
+              <input
+                autoFocus={modal === "search"}
+                type="search"
+                placeholder="Search by title, study or keyword"
+                value={query}
+                onChange={(e) => {
+                  search(e.target.value);
+                  select("");
+                }}
+              />
+              <select
+                aria-label="Filter segments"
+                value={topic}
+                onChange={(e) => {
+                  filter(e.target.value);
+                  select("");
+                }}
+              >
+                {options}
+              </select>
+              {(query || topic) && (
+                <button className="clear" onClick={reset}>
+                  <RotateCcw size={14} />
+                  Clear filters
+                </button>
+              )}
+              {list.length ? queue : <p>No matching reels</p>}
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}

@@ -1,12 +1,12 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'ai.repofeed.app',
-  appName: 'repofeed',
+  appId: 'com.snapfinance.snacks',
+  appName: 'Snap Snacks',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    iosScheme: 'https',
+    iosScheme: 'capacitor',
   },
   ios: {
     contentInset: 'automatic',
@@ -16,15 +16,15 @@ const config: CapacitorConfig = {
   },
   plugins: {
     CapacitorHttp: {
-      enabled: true,
+      enabled: false,
     },
     SplashScreen: {
-      launchAutoHide: false,
+      launchAutoHide: true,
       backgroundColor: '#F5F6F8',
       showSpinner: false,
     },
     StatusBar: {
-      style: 'LIGHT',
+      style: "DARK",
       backgroundColor: '#F5F6F8',
     },
     Keyboard: {

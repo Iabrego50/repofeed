@@ -1,2 +1,0 @@
-app_identifier("ai.repofeed.app")
-team_id(ENV["APPLE_TEAM_ID"])

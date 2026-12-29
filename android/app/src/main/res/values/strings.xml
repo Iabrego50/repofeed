@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Snap Snacks</string>
+    <string name="title_activity_main">Snap Snacks</string>
+    <string name="package_name">com.snapfinance.snacks</string>
+    <string name="custom_url_scheme">com.snapfinance.snacks</string>
+</resources>
