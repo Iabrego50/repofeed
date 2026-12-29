@@ -23,6 +23,9 @@ import {
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
+import { orderTopics, type Member } from "./lib/member";
+import { resetPreviewOnboarding } from "./lib/invites";
+import { saveMember } from "./lib/member";
 
 export function Modal({
   close,
@@ -57,17 +60,25 @@ const clock = (n: number) =>
 export default function Feed({
   items,
   user,
+  member,
+  onMember,
 }: {
   items: Snack[];
   user: string;
+  member: Member;
+  onMember: (member: Member) => void;
 }) {
   const key = "saved-" + user;
   const [saved, save] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem(key) || "[]"),
   );
+  const preferred = member.topics.filter((item) =>
+    items.some((reel) => reel.topic === item),
+  );
   const [tab, view] = useState(false),
     [query, search] = useState(""),
-    [topic, filter] = useState(""),
+    [topic, filter] = useState(preferred[0] || ""),
+    [menu, setMenu] = useState(false),
     [id, select] = useState(
       () => new URLSearchParams(location.search).get("reel") || "",
     );
@@ -222,7 +233,10 @@ export default function Feed({
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   });
-  const topics = [...new Set(items.map((x) => x.topic))];
+  const topics = orderTopics(
+    [...new Set(items.map((x) => x.topic))],
+    preferred,
+  );
   const activePill = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!modal)
@@ -327,17 +341,58 @@ export default function Feed({
             <span>Search reels</span>
             <kbd>/</kbd>
           </button>
-          {db ? (
+          <div className="profileMenu">
             <button
-              className="icon"
-              aria-label="Sign out"
-              onClick={() => db?.auth.signOut()}
+              className="avatar"
+              aria-label="Profile menu"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
             >
-              <LogOut />
+              {(member.display_name || "IA")
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")
+                .toUpperCase() || "IA"}
             </button>
-          ) : (
-            <span className="avatar">IA</span>
-          )}
+            {menu && (
+              <div className="profileCard">
+                <strong>{member.display_name || "Team member"}</strong>
+                {member.role === "viewer" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenu(false);
+                      if (!db) resetPreviewOnboarding();
+                      void saveMember(member.id, { onboarded_at: null }).then(
+                        () => onMember({ ...member, onboarded_at: null }),
+                      );
+                    }}
+                  >
+                    Replay tour
+                  </button>
+                )}
+                {!db && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetPreviewOnboarding();
+                      onMember({ ...member, onboarded_at: null });
+                      setMenu(false);
+                    }}
+                  >
+                    Reset preview tour
+                  </button>
+                )}
+                {db && (
+                  <button type="button" onClick={() => db?.auth.signOut()}>
+                    <LogOut size={16} /> Sign out
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <div className="segmentBar">{segments}</div>
