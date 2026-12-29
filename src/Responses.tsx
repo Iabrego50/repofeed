@@ -124,18 +124,18 @@ export default function Responses({
         </button>
       </div>
       <div className="summaryCards">
-        <article>
+        <div>
           <small>Open questions</small>
           <strong>{summary.openQuestions}</strong>
-        </article>
-        <article>
+        </div>
+        <div>
           <small>Open actions</small>
           <strong>{summary.openActions}</strong>
-        </article>
-        <article>
+        </div>
+        <div>
           <small>All responses</small>
           <strong>{summary.total}</strong>
-        </article>
+        </div>
       </div>
       {summary.discussed.length > 0 && (
         <div className="discussed">
@@ -223,7 +223,7 @@ export default function Responses({
         {threads.map((group) => {
           const reactions = reactionsOf(group.entries);
           return (
-            <article key={group.reel.id} className="responseReel">
+            <div key={group.reel.id} className="responseReel">
               <header>
                 <div>
                   <small>{group.reel.topic}</small>
@@ -288,7 +288,7 @@ export default function Responses({
                   </form>
                 </div>
               ))}
-            </article>
+            </div>
           );
         })}
         {!threads.length && (

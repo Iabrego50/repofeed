@@ -1093,10 +1093,11 @@ textarea {
   gap: 12px;
   margin-bottom: 18px;
 }
-.summaryCards article,
+.summaryCards > div,
 .responseReel,
 .discussed {
   background: white;
+  color: #102d48;
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 16px 18px;
@@ -1110,6 +1111,7 @@ textarea {
 .summaryCards strong {
   display: block;
   margin-top: 6px;
+  color: #102d48;
   font: 700 32px/1 "Bricolage Grotesque Variable", sans-serif;
   letter-spacing: -0.04em;
 }
@@ -1129,6 +1131,8 @@ textarea {
 .chip,
 .responseFilters select,
 .responseFilters input {
+  display: inline-flex;
+  width: auto;
   border: 1px solid var(--line);
   background: white;
   border-radius: 14px;
@@ -1140,6 +1144,10 @@ textarea {
 }
 .responseFilters {
   margin-bottom: 18px;
+}
+.responseFilters input[type="date"] {
+  width: auto;
+  min-width: 150px;
 }
 .responseFilters input[type="search"] {
   margin-left: auto;
