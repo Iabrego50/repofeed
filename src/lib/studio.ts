@@ -75,8 +75,19 @@ export async function prepareInsights(
 
 export async function enqueueVideos(ids: string[]) {
   if (!db || !ids.length) return;
-  await api("/api/videos/enqueue", { ids });
-  void api("/api/videos/process");
+  // Routes by VISUAL_MODE: image (default) generates stills; video queues jobs.
+  const result = await api<{ mode?: string }>("/api/visuals/enqueue", { ids });
+  if (result.mode === "video") void api("/api/videos/process");
+}
+
+/** Generate stills for specific reel ids (max 25). Does not backfill all reels. */
+export async function generateImages(ids: string[]) {
+  if (!db || !ids.length) return;
+  return api<{
+    generated: string[];
+    skipped: string[];
+    errors: { id: string; error: string }[];
+  }>("/api/images/generate", { ids });
 }
 
 export async function retryVideo(id: string) {

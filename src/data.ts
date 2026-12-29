@@ -25,6 +25,8 @@ export type Snack = {
   media?: boolean;
   video_status?: "queued" | "generating" | "ready" | "failed" | null;
   video_error?: string | null;
+  visual_mode?: "video" | "animation" | "hybrid" | "image" | null;
+  image_path?: string | null;
 };
 export const seed: Snack[] = [
   [

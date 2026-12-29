@@ -8,6 +8,8 @@
   ],
   "functions": {
     "api/insights/extract.ts": { "maxDuration": 120 },
+    "api/images/generate.ts": { "maxDuration": 120 },
+    "api/visuals/enqueue.ts": { "maxDuration": 120 },
     "api/videos/process.ts": { "maxDuration": 120 },
     "api/videos/recover.ts": { "maxDuration": 60 },
     "api/videos/backfill.ts": { "maxDuration": 30 }
