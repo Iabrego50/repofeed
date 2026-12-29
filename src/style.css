@@ -991,6 +991,145 @@ textarea {
     sans-serif;
   letter-spacing: 0.012em;
 }
+.studioNav {
+  margin: 0 0 28px;
+}
+.responses h1 {
+  font-size: 40px;
+}
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.summaryCards > div,
+.responseReel,
+.discussed {
+  background: white;
+  color: #102d48;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 16px 18px;
+}
+.summaryCards small,
+.discussed small,
+.responseReel header small {
+  color: #52667d;
+  font-weight: 700;
+}
+.summaryCards strong {
+  display: block;
+  margin-top: 6px;
+  color: #102d48;
+  font: 700 32px/1 "Bricolage Grotesque Variable", sans-serif;
+  letter-spacing: -0.04em;
+}
+.discussed {
+  margin-bottom: 18px;
+}
+.discussed div,
+.responseFilters,
+.responseActions,
+.responseReplyBox,
+.responseReel header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chip,
+.responseFilters select,
+.responseFilters input {
+  display: inline-flex;
+  width: auto;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.chip[aria-pressed="true"] {
+  background: #ebeffe;
+  color: var(--blue);
+}
+.responseFilters {
+  margin-bottom: 18px;
+}
+.responseFilters input[type="date"] {
+  width: auto;
+  min-width: 150px;
+}
+.responseFilters input[type="search"] {
+  margin-left: auto;
+  min-width: 200px;
+}
+.responseList {
+  display: grid;
+  gap: 14px;
+}
+.responseReel header {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.responseReel a {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.responseThread {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 4px;
+}
+.responseThread.handled {
+  opacity: 0.72;
+}
+.responseThread p,
+.responseReply p {
+  margin: 8px 0;
+}
+.responseReply {
+  margin: 10px 0 0 18px;
+  padding-left: 12px;
+  border-left: 2px solid #ebeffe;
+}
+.responseReplyBox {
+  margin-top: 10px;
+}
+.responseReplyBox input {
+  flex: 1;
+  min-width: 180px;
+}
+.emptyResponses {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #52667d;
+}
+.tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f4f6f8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tag.Question {
+  background: #e8eeff;
+  color: #34528d;
+}
+.tag.Action {
+  background: #e7f6ea;
+  color: #196640;
+}
+@media (max-width: 720px) {
+  .summaryCards {
+    grid-template-columns: 1fr;
+  }
+  .responseFilters input[type="search"] {
+    margin-left: 0;
+    width: 100%;
+  }
+}
 @media (max-width: 390px) {
   .adminbar {
     gap: 6px;

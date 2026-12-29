@@ -61,6 +61,7 @@ create table public.snack_discussion(
  parent uuid references public.snack_discussion(id) on delete set null,
  created_at timestamptz not null default now(),
  kind text not null,body text not null default '',
+ handled_at timestamptz,
  check((kind in ('Agree','Surprised','Push back') and body='' and parent is null)
  or (kind in ('Note','Question','Action') and length(trim(body))>0 and length(body)<=1200))
 );
@@ -78,7 +79,11 @@ alter table public.snack_discussion enable row level security;
 revoke all on public.snack_discussion from anon,authenticated,public;
 grant select,delete on public.snack_discussion to authenticated;
 grant insert(id,reel,parent,kind,body) on public.snack_discussion to authenticated;
+grant update(handled_at) on public.snack_discussion to authenticated;
 create policy discussion_read on public.snack_discussion for select to authenticated using(exists(select 1 from public.snacks s where s.id=reel and s.live));
 create policy discussion_post on public.snack_discussion for insert to authenticated with check(author=auth.uid() and exists(select 1 from public.snacks s where s.id=reel and s.live));
 create policy discussion_remove on public.snack_discussion for delete to authenticated using(author=auth.uid() and exists(select 1 from public.snacks s where s.id=reel and s.live));
+create policy discussion_researcher_read on public.snack_discussion for select to authenticated using(exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher'));
+create policy discussion_researcher_post on public.snack_discussion for insert to authenticated with check(author=auth.uid() and exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher') and exists(select 1 from public.snacks s where s.id=reel));
+create policy discussion_researcher_handle on public.snack_discussion for update to authenticated using(exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher')) with check(exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher'));
 commit;

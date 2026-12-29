@@ -118,7 +118,7 @@ export default function App() {
       </div>
     );
   return import.meta.env.MODE !== "mobile" && admin ? (
-    <Admin items={items} refresh={refresh} />
+    <Admin items={items} refresh={refresh} user={session!} />
   ) : (
     <Feed user={session!} items={items.filter((r) => r.live)} />
   );

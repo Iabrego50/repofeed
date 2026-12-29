@@ -20,6 +20,7 @@ import { backfillVisuals, enqueueVideos, prepareInsights, pumpVideos, retryVideo
 import { Brand } from "./Brand";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
+import Responses from "./Responses";
 
 function videoLabel(status?: Snack["video_status"]) {
   if (status === "queued") return "Queued";
@@ -32,13 +33,16 @@ function videoLabel(status?: Snack["video_status"]) {
 export default function Admin({
   items,
   refresh,
+  user,
 }: {
   items: Snack[];
   refresh: () => Promise<void>;
+  user: string;
 }) {
   const [tab, view] = useState("All"),
     [query, search] = useState(""),
-    [open, show] = useState(false);
+    [open, show] = useState(false),
+    [section, setSection] = useState<"library" | "responses">("library");
   const [drafts, edit] = useState<Snack[]>([]),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -172,6 +176,24 @@ export default function Admin({
             video generation stay off here. Use sample research only.
           </div>
         )}
+        <div className="heading tabs studioNav">
+          <button
+            aria-pressed={section === "library"}
+            onClick={() => setSection("library")}
+          >
+            Reel library
+          </button>
+          <button
+            aria-pressed={section === "responses"}
+            onClick={() => setSection("responses")}
+          >
+            Responses
+          </button>
+        </div>
+        {section === "responses" ? (
+          <Responses items={items} user={user} />
+        ) : (
+          <>
         <div className="heading">
           <h1>Reel library</h1>
           <div className="pair">
@@ -253,6 +275,8 @@ export default function Admin({
           ))}
           {!rows.length && <p>No reels here yet.</p>}
         </div>
+          </>
+        )}
       </main>
       {open && (
         <Modal
