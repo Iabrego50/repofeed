@@ -40,8 +40,8 @@ export function isTextStoryboard(raw: unknown): boolean {
 function iconsFor(text: string): string[] {
   const value = text.toLowerCase();
   if (/\b(price|cost|pay|payday|receipt|money)\b/.test(value)) return ["receipt", "clock", "check"];
-  if (/\b(safe|safety|trust|ethics|consent)\b/.test(value)) return ["shield", "people", "check"];
-  if (/\b(story|decision|evidence|claim)\b/.test(value)) return ["path", "spark", "check"];
+  if (/\b(safe|safety|trust|ethics|consent|approval)\b/.test(value)) return ["shield", "people", "check"];
+  if (/\b(story|decision|evidence|claim|support|reminder)\b/.test(value)) return ["path", "clock", "check"];
   return ["spark", "path", "check"];
 }
 

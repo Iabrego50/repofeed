@@ -691,14 +691,21 @@ p {
 }
 .storyVisual {
   position: absolute;
-  left: 8%;
+  left: 30%;
   right: 8%;
-  top: 14%;
-  height: 38%;
+  top: auto;
+  bottom: 42%;
+  height: 14%;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.74;
+  opacity: 1;
   animation: storyIn 0.55s ease-out;
+}
+.storyVisual.overClip {
+  left: 34%;
+  opacity: 0.92;
+  height: 12%;
+  bottom: 38%;
 }
 @keyframes storyIn {
   from {
@@ -707,11 +714,22 @@ p {
   }
 }
 .storyFrame {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 28px;
+  z-index: 1;
+  opacity: 0.5;
+  pointer-events: none;
   animation: storyDrift 8s ease-in-out infinite alternate;
+}
+.storyFrameShade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(transparent 42%, #061c34a8 68%, #031527f5);
 }
 @keyframes storyDrift {
   from {
@@ -725,6 +743,10 @@ p {
   width: 100%;
   height: 100%;
   overflow: visible;
+  background: #06162a66;
+  border: 1px solid #ffffff33;
+  border-radius: 22px;
+  padding: 4px 8px;
 }
 .storyOrb {
   fill: #daffb733;
@@ -742,10 +764,11 @@ p {
   fill: #daffb733;
 }
 .storyLink,
-.storyGlyph {
+.storyGlyph,
+.storyScene {
   fill: none;
   stroke: #f4f7fb;
-  stroke-width: 2.4;
+  stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

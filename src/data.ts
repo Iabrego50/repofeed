@@ -100,12 +100,22 @@ export const seed: Snack[] = [
           scene: `${topic}: ${title}`,
           beats: [
             { at: 0, type: "scene" as const, motif: `${topic} ${title}` },
-            { at: 4, type: "icons" as const, motif: `${topic} ${detail}`, icons: ["receipt", "clock", "check"] },
+            {
+              at: 4,
+              type: "icons" as const,
+              motif: `${topic} ${detail}`,
+              icons:
+                topic === "Payments" || topic === "Checkout"
+                  ? ["receipt", "clock", "check"]
+                  : topic === "Application"
+                    ? ["shield", "people", "alert"]
+                    : ["path", "clock", "check"],
+            },
             { at: 8, type: "contrast" as const, motif: `${topic} ${title}` },
           ],
         },
 }));
-const localKey = "snacks-preview-visual";
+const localKey = "snacks-preview-visual-2";
 
 function clip(value: string, max: number) {
   return value.replace(/\s+/g, " ").trim().slice(0, max);
@@ -114,8 +124,8 @@ function clip(value: string, max: number) {
 function visualIcons(text: string) {
   const value = text.toLowerCase();
   if (/\b(price|cost|pay|payday|receipt|money)\b/.test(value)) return ["receipt", "clock", "check"];
-  if (/\b(safe|safety|trust|ethics|consent)\b/.test(value)) return ["shield", "people", "check"];
-  if (/\b(story|decision|evidence|claim)\b/.test(value)) return ["path", "spark", "check"];
+  if (/\b(safe|safety|trust|ethics|consent|approval)\b/.test(value)) return ["shield", "people", "check"];
+  if (/\b(story|decision|evidence|claim|support|reminder)\b/.test(value)) return ["path", "clock", "check"];
   return ["spark", "path", "check"];
 }
 
@@ -165,7 +175,15 @@ export async function load(): Promise<Snack[]> {
     ) as Snack[];
     return rows.map((row) => {
       const sample = seed.find((item) => item.id === row.id);
-      return withStoryboard(row.storyboard || !sample ? row : { ...row, ...sample, live: row.live });
+      return withStoryboard(
+        sample
+          ? {
+              ...row,
+              ...sample,
+              live: row.live,
+            }
+          : row,
+      );
     });
   }
   const { data, error } = await db
