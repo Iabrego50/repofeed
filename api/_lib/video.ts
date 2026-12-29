@@ -356,6 +356,17 @@ export function isVisualRetry(error: string | null | undefined): boolean {
     .startsWith(VISUAL_RETRY_MARKER);
 }
 
+/**
+ * Frame-check may start at most one extra paid generation, and only when
+ * another attempt slot remains under MAX_VIDEO_ATTEMPTS.
+ */
+export function canStartVisualRetry(
+  row: Pick<SnackVideoRow, "video_attempts" | "video_error">,
+): boolean {
+  if (isVisualRetry(row.video_error)) return false;
+  return (row.video_attempts ?? 0) < MAX_VIDEO_ATTEMPTS;
+}
+
 /** Encode first-pass check score so a single retry can keep the better clip. */
 export function visualRetryMarker(score: number, reasons: string[]): string {
   const safeScore = Number.isFinite(score) ? Math.max(0, Math.round(score)) : 0;
