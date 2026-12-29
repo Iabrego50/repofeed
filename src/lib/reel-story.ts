@@ -46,6 +46,49 @@ const edits = [
   ],
 ];
 
+const FILLER = new Set(
+  "a an the is are was be to of and or in on for it its that this what".split(
+    " ",
+  ),
+);
+
+function keyWords(text: string) {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[’']s\b/g, "")
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w && !FILLER.has(w))
+      .map((w) => w.replace(/(?<=\p{L}{3})s$/u, "")),
+  );
+}
+
+/** True when two beats say essentially the same thing. */
+export function repeats(headline: string, support: string) {
+  const a = keyWords(headline),
+    b = keyWords(support);
+  if (!a.size || !b.size)
+    return headline.trim().toLowerCase() === support.trim().toLowerCase();
+  const shared = [...b].filter((w) => a.has(w)).length;
+  return shared / Math.max(a.size, b.size) >= 0.75;
+}
+
+/** Complete, short quotations, keeping any nested quotation inside them. */
+function quotes(detail: string) {
+  const found: string[] = [];
+  let depth = 0,
+    start = 0;
+  for (let i = 0; i < detail.length; i++) {
+    if (detail[i] === "“") {
+      if (!depth++) start = i + 1;
+    } else if (detail[i] === "”" && depth && !--depth) {
+      const text = detail.slice(start, i).trim();
+      if (text && text.length <= 108) found.push(text);
+    }
+  }
+  return found;
+}
+
 export function story(r: Item) {
   const edit =
     r.study === "Psychological Safety" &&
@@ -56,14 +99,11 @@ export function story(r: Item) {
       support: edit[2],
       quote: r.detail.includes("“" + edit[2] + "”"),
     };
-  const quote = r.detail.match(/“([^”]{1,108})”/u)?.[1];
+  const fresh = (text: string) => !repeats(r.title, text);
+  const quote = quotes(r.detail).find(fresh);
   const sentence = r.detail.trim().match(/^.{1,106}?[.!?](?=\s|$)/u)?.[0];
-  const support = quote || sentence || "";
-  return {
-    headline: r.title,
-    support: support === r.title ? "" : support,
-    quote: !!quote,
-  };
+  const support = quote || (sentence && fresh(sentence) ? sentence : "");
+  return { headline: r.title, support, quote: !!quote };
 }
 
 /** Which overlay beat is showing for a given progress (0–1 through the clip). */
@@ -72,4 +112,17 @@ export function storyBeat(
   support: string,
 ): "headline" | "support" {
   return support && progress >= HEADLINE_UNTIL ? "support" : "headline";
+}
+
+/** Size class for a beat; longer copy starts smaller. */
+export function fitClass(line: string) {
+  const n = line.length;
+  return n > 110 ? "snXDense" : n > 78 ? "snDense" : n > 46 ? "snLong" : "";
+}
+
+export const MIN_FIT_SCALE = 0.6;
+
+/** Next font scale while shrinking a beat into its box, or the floor. */
+export function nextFitScale(scale: number) {
+  return Math.max(MIN_FIT_SCALE, Math.round((scale - 0.05) * 100) / 100);
 }
