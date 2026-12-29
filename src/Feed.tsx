@@ -294,7 +294,10 @@ export default function Feed({
         return result.time;
       });
     }, 100);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      if (v && !v.isConnected) v.pause();
+    };
   }, [playing, r, src, duration]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
@@ -523,9 +526,9 @@ export default function Feed({
               if (Math.abs(d) > 40) jump(i + Math.sign(d));
             }}
           >
-            <div className="clipWarm" aria-hidden>
+            <div className="clipWarm" aria-hidden hidden>
               {warm
-                .slice(1)
+                .filter((id) => id !== movie)
                 .map((id) =>
                   clips[id] ? (
                     <video
@@ -534,6 +537,10 @@ export default function Feed({
                       preload="auto"
                       muted
                       playsInline
+                      tabIndex={-1}
+                      disablePictureInPicture
+                      disableRemotePlayback
+                      onPlay={(e) => e.currentTarget.pause()}
                     />
                   ) : null,
                 )}
@@ -542,6 +549,12 @@ export default function Feed({
               <Art item={r} />
               {src && (
                 <video
+                  key={src}
+                  className="reelVideo"
+                  disablePictureInPicture
+                  onPlaying={(e) => {
+                    e.currentTarget.dataset.shown = "true";
+                  }}
                   loop={list.length === 1}
                   onLoadedMetadata={(e) => {
                     const el = e.currentTarget;
@@ -577,11 +590,6 @@ export default function Feed({
                 aria-label={paused ? "Play" : "Pause"}
                 onClick={() => pause(!paused)}
               >
-                {paused && (
-                  <span>
-                    <Play fill="white" />
-                  </span>
-                )}
               </button>
               <div className="overlay">
                 <div className="top">
@@ -590,6 +598,11 @@ export default function Feed({
                   </span>
                   {!db && r.id.startsWith("sample") && (
                     <span className="sample">Sample</span>
+                  )}
+                  {paused && (
+                    <span className="snPaused" aria-hidden>
+                      <Play fill="white" />
+                    </span>
                   )}
                   <button
                     className="icon"
