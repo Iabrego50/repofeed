@@ -208,7 +208,7 @@ function InviteTable({
       <h2>{title}</h2>
       {!rows.length && <p>None yet.</p>}
       {rows.map((row) => (
-        <article key={row.id}>
+        <div className="inviteRow" key={row.id}>
           <div>
             <strong>{row.displayName || row.email}</strong>
             <small>
@@ -236,7 +236,7 @@ function InviteTable({
               Revoke
             </button>
           )}
-        </article>
+        </div>
       ))}
     </div>
   );
