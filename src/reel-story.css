@@ -184,15 +184,17 @@ article:has(.reelStory) .transport {
 
 .rsQuoteMark {
   display: block;
-  font-family: "Instrument Sans Variable", "Instrument Sans", Georgia, serif;
-  font-size: clamp(52px, 15cqw, 68px);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 64px;
   font-weight: 700;
-  line-height: 0.55;
+  line-height: 0.7;
+  height: 0.55em;
   color: #cafca7;
-  margin: 0 auto 2.4cqw;
+  margin: 0 auto 10px;
+  overflow: visible;
   text-shadow:
     0 2px 10px rgba(0, 0, 0, 0.45),
-    0 0 24px #cafca733;
+    0 0 28px #cafca755;
 }
 
 .rsQuoteBeat .rsQuote {
