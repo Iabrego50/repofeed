@@ -89,13 +89,17 @@ export const seed: Snack[] = [
     mode: "hybrid" as const,
     scene: `${topic}: ${title}`,
     beats: [
-      { at: 0, type: "kinetic" as const, text: title },
+      {
+        at: 0,
+        type: "kinetic" as const,
+        text: detail.replace(/^["“]|["”]$/g, "").split(/(?<=[.!?])\s/)[0].slice(0, 90),
+      },
       {
         at: 4,
         type: "quote" as const,
         text: detail.replace(/^["“]|["”]$/g, ""),
       },
-      { at: 8, type: "kinetic" as const, text: study, sub: topic },
+      { at: 8, type: "kinetic" as const, text: title, sub: study },
     ],
   },
 }));
