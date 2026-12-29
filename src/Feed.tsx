@@ -25,12 +25,15 @@ import {
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
+import { ReelCopy } from "./ReelCopy";
 import { ViewerTour, type TourResult } from "./ViewerTour";
 import {
   prioritizeSnacks,
   resetPreviewOnboarding,
   type Member,
 } from "./lib/member";
+import { applyHalfSpeed, REEL_PLAYBACK_RATE } from "./lib/playback";
+import { dwellMsForText, shouldAutoAdvance } from "./lib/reel-advance";
 
 export function Modal({
   close,
@@ -96,6 +99,8 @@ export default function Feed({
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   const [time, tick] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [expandedReel, setExpandedReel] = useState("");
   const video = useRef<HTMLVideoElement>(null),
     touch = useRef(0),
     wheel = useRef(0),
@@ -117,11 +122,16 @@ export default function Feed({
     ),
     r = list[i];
   const pinned = r && saved.includes(r.id);
+  if (r && r.id !== expandedReel) {
+    setExpandedReel(r.id);
+    setExpanded(false);
+  }
   function jump(n: number) {
     if (list[n]) {
       select(list[n].id);
       tick(0);
       pause(false);
+      setExpanded(false);
       show("");
     }
   }
@@ -222,9 +232,18 @@ export default function Feed({
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
   const playing = !paused && !modal && foreground;
+  const hasNext = i < list.length - 1;
+  const canAdvance = shouldAutoAdvance({
+    expanded,
+    modal,
+    foreground,
+    hasNext,
+  });
+  const advanceTo = i + 1;
+  const advanceId = list[advanceTo]?.id;
   useEffect(() => {
     const frame = requestAnimationFrame(() => tick(0));
-    row.current?.scrollIntoView({ block: "nearest" });
+    row.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return () => cancelAnimationFrame(frame);
   }, [r?.id]);
   useEffect(() => {
@@ -233,20 +252,38 @@ export default function Feed({
       v?.pause();
       return;
     }
-    if (v)
+    if (v) {
+      applyHalfSpeed(v);
       v.play().catch(() => {
         if (video.current === v && v.paused && !v.error) pause(true);
       });
+    }
     const timer = setInterval(() => {
       if (!document.hidden)
         tick((t) =>
           v && v.readyState >= 2 && !v.paused
             ? v.currentTime
-            : (t + 0.1) % r.duration,
+            : Math.min(t + 0.1, r.duration),
         );
     }, 100);
     return () => clearInterval(timer);
   }, [playing, r, src]);
+  // Reels with no playable video (artwork-only, failed, or still missing after load):
+  // dwell based on text length, then auto-advance. Stay put while a clip is still fetching.
+  useEffect(() => {
+    if (!r || !playing || !canAdvance || !advanceId) return;
+    const waiting = Boolean(movie && !(movie in clips));
+    if (src || waiting) return;
+    const ms = dwellMsForText([r.title, r.topic, r.detail, r.study].join(" "));
+    const timer = window.setTimeout(() => {
+      select(advanceId);
+      tick(0);
+      pause(false);
+      setExpanded(false);
+      show("");
+    }, ms);
+    return () => clearTimeout(timer);
+  }, [r?.id, src, playing, canAdvance, advanceId, movie, clips, r]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
@@ -486,6 +523,7 @@ export default function Feed({
                     preload="auto"
                     muted
                     playsInline
+                    onLoadedMetadata={(e) => applyHalfSpeed(e.currentTarget)}
                   />
                 ) : null,
               )}
@@ -494,11 +532,34 @@ export default function Feed({
               <Art item={r} />
               {src && (
                 <video
-                  loop
                   muted={muted}
                   playsInline
                   preload="auto"
                   ref={video}
+                  onLoadedMetadata={(e) => applyHalfSpeed(e.currentTarget)}
+                  onPlay={(e) => applyHalfSpeed(e.currentTarget)}
+                  onRateChange={(e) => {
+                    if (
+                      Math.abs(
+                        e.currentTarget.playbackRate - REEL_PLAYBACK_RATE,
+                      ) > 0.01
+                    )
+                      applyHalfSpeed(e.currentTarget);
+                  }}
+                  onEnded={() => {
+                    if (
+                      shouldAutoAdvance({
+                        expanded,
+                        modal,
+                        foreground,
+                        hasNext,
+                      })
+                    ) {
+                      jump(i + 1);
+                      return;
+                    }
+                    pause(true);
+                  }}
                   onError={() => {
                     if (movie)
                       setClips((prev) => ({ ...prev, [movie]: "" }));
@@ -542,26 +603,24 @@ export default function Feed({
                     Swipe up for more
                   </span>
                 )}
-                <div className="copy">
-                  <span className="topic">{r.topic}</span>
-                  <h1 className={r.title.length > 60 ? "long" : ""}>
-                    {r.title}
-                  </h1>
-                  <div className="reelActions">
-                    {" "}
-                    <button className="detail" onClick={() => show("detail")}>
-                      View insight <ArrowRight size={17} />
-                    </button>
-                    <Discussion
-                      title={r.title}
-                      key={r.id}
-                      reel={r.id}
-                      user={user}
-                      open={modal === "comments"}
-                      onOpen={() => show("comments")}
-                      onClose={() => show("")}
-                    />
-                  </div>
+                <ReelCopy
+                  item={r}
+                  expanded={expanded}
+                  onExpanded={setExpanded}
+                />
+                <div className="reelActions">
+                  <button className="detail" onClick={() => show("detail")}>
+                    View insight <ArrowRight size={17} />
+                  </button>
+                  <Discussion
+                    title={r.title}
+                    key={r.id}
+                    reel={r.id}
+                    user={user}
+                    open={modal === "comments"}
+                    onOpen={() => show("comments")}
+                    onClose={() => show("")}
+                  />
                 </div>
                 <div className="transport">
                   {movie &&
