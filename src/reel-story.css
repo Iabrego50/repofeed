@@ -112,14 +112,13 @@ article:has(.reelStory) .transport {
 
 .rsStage {
   position: absolute;
-  left: 18px;
-  top: 50%;
+  left: 16px;
+  right: 86px; /* clear the right action rail */
+  top: 48%;
   transform: translateY(-50%);
-  /* Fixed column left of the ~80px rail — never run under Like/Comment */
-  width: min(220px, calc(100% - 96px));
-  max-width: 220px;
+  width: auto;
+  max-width: none;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
 .rsBeat {
@@ -148,12 +147,13 @@ article:has(.reelStory) .transport {
   margin: 0;
   font-family: "Bricolage Grotesque Variable", "Bricolage Grotesque", sans-serif;
   font-weight: 800;
-  font-size: clamp(48px, 14cqw, 60px);
-  line-height: 0.95;
+  font-size: clamp(44px, 12.5cqw, 58px);
+  line-height: 0.96;
   letter-spacing: -0.045em;
   text-wrap: balance;
-  overflow-wrap: break-word;
-  word-break: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   color: #fff;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
 }
@@ -168,12 +168,13 @@ article:has(.reelStory) .transport {
   font-family: "Bricolage Grotesque Variable", "Bricolage Grotesque", sans-serif;
   font-weight: 750;
   font-style: normal;
-  font-size: clamp(26px, 7.5cqw, 36px);
-  line-height: 1.05;
+  font-size: clamp(24px, 7cqw, 34px);
+  line-height: 1.06;
   letter-spacing: -0.03em;
   text-wrap: balance;
-  overflow-wrap: break-word;
-  word-break: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   color: #fff;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
 }
@@ -244,13 +245,14 @@ article:has(.reelStory) .detail.rfCta:hover {
 /* Right vertical action rail */
 .rfRail {
   position: absolute;
-  right: 3.5cqw;
-  bottom: calc(18cqw + env(safe-area-inset-bottom));
-  z-index: 4;
+  right: 10px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  width: 72px;
   pointer-events: auto;
 }
 
@@ -330,11 +332,14 @@ article:has(.reelStory) .detail.rfCta:hover {
 
 @media (min-width: 831px) {
   .rsStage {
-    width: min(280px, calc(100% - 110px));
-    max-width: 280px;
+    left: 22px;
+    right: 100px;
   }
   .rfRail {
-    right: 18px;
+    right: 14px;
+  }
+  .rsHeadline {
+    font-size: clamp(48px, 5.5cqh, 64px);
   }
 }
 
