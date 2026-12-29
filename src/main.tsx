@@ -6,24 +6,34 @@ import "./style.css";
 import { db, native, incomplete, load, type Snack } from "./data";
 import Feed from "./Feed";
 import Admin from "./Admin";
+import { AuthGate } from "./Auth";
+import Onboarding from "./Onboarding";
+import { loadMember, type Member } from "./lib/member";
+import { Brand } from "./Brand";
 
 const admin =
   import.meta.env.MODE !== "mobile" &&
   !native &&
   /^\/(admin|studies)(\/|$)/.test(location.pathname);
-import { Brand } from "./Brand";
+
 export default function App() {
-  const [session, set] = useState<string | null | undefined>(
-    db ? undefined : "preview",
+  const inviteToken = new URLSearchParams(location.search).get("invite") || "";
+  const [session, set] = useState<string | null | undefined>(db ? undefined : "preview");
+  const [recovery, setRecovery] = useState(
+    () => new URLSearchParams(location.hash.slice(1)).get("type") === "recovery",
   );
+  const [member, setMember] = useState<Member>();
   const [items, update] = useState<Snack[]>();
   const [error, fail] = useState("");
-  const [busy, wait] = useState(false);
   useEffect(() => {
     if (!db) return;
-    const { data } = db.auth.onAuthStateChange((_, s) => {
+    const { data } = db.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
       set(s?.user.id ?? null);
-      if (!s) update(undefined);
+      if (!s) {
+        update(undefined);
+        setMember(undefined);
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -31,28 +41,23 @@ export default function App() {
     update(await load());
   }
   useEffect(() => {
-    if (!session) return;
+    if (!session || inviteToken || recovery) return;
     let valid = true;
     async function start() {
-      if (db) {
-        const { data, error } = await db
-          .from("snack_members")
-          .select("role")
-          .eq("id", session)
-          .maybeSingle();
-        if (error) throw error;
-        if (!data || (admin && data.role !== "researcher"))
-          throw Error("You don’t have access to this workspace.");
-      }
+      const profile = await loadMember(session!);
+      if (db && admin && profile.role !== "researcher")
+        throw Error("You don’t have access to this workspace.");
       const rows = await load();
-      if (valid) update(rows);
+      if (valid) {
+        setMember(profile);
+        update(rows);
+      }
     }
     start().catch((e) => {
       if (valid) fail(e.message);
     });
     function sync() {
-      if (!admin && document.visibilityState === "visible")
-        start().catch(() => {});
+      if (!admin && document.visibilityState === "visible") start().catch(() => {});
     }
     window.addEventListener("focus", sync);
     window.addEventListener("storage", sync);
@@ -63,64 +68,64 @@ export default function App() {
       window.removeEventListener("storage", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [session]);
+  }, [session, inviteToken, recovery]);
   if (incomplete) return <p>Check both Supabase settings.</p>;
-  if (!items)
-    return (
+  if (inviteToken || recovery || !items || !member)
+    return session === null || inviteToken || recovery || !items ? (
+      session === null || inviteToken || recovery ? (
+        <AuthGate
+          admin={admin}
+          inviteToken={inviteToken}
+          recovery={recovery}
+          error={error}
+          onError={fail}
+        />
+      ) : (
+        <div className="gate">
+          <Brand />
+          {!error ? (
+            "Loading…"
+          ) : (
+            <>
+              <a href="/">Return to feed</a>
+              {db && (
+                <button
+                  onClick={() => {
+                    fail("");
+                    db?.auth.signOut();
+                  }}
+                >
+                  Sign out
+                </button>
+              )}
+            </>
+          )}
+          <p role="alert">{error}</p>
+        </div>
+      )
+    ) : (
       <div className="gate">
         <Brand />
-        {session === null ? (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              wait(true);
-              fail("");
-              const f = new FormData(e.currentTarget);
-              const { error } = await db!.auth.signInWithPassword({
-                email: String(f.get("email")),
-                password: String(f.get("password")),
-              });
-              if (error) fail(error.message);
-              wait(false);
-            }}
-          >
-            <h2>{admin ? "Research studio" : "Team sign in"}</h2>
-            <label>
-              Work email
-              <input required name="email" type="email" />
-            </label>
-            <label>
-              Password
-              <input required name="password" type="password" />
-            </label>
-            <button disabled={busy} className="primary">
-              Sign in
-            </button>
-          </form>
-        ) : !error ? (
-          "Loading…"
-        ) : (
-          <>
-            <a href="/">Return to feed</a>
-            {db && (
-              <button
-                onClick={() => {
-                  fail("");
-                  db?.auth.signOut();
-                }}
-              >
-                Sign out
-              </button>
-            )}
-          </>
-        )}
-        <p role="alert">{error}</p>
+        Loading…
       </div>
+    );
+  if (!admin && member.role === "viewer" && !member.onboarded_at)
+    return (
+      <Onboarding
+        member={member}
+        topics={[...new Set(items.filter((item) => item.live).map((item) => item.topic))]}
+        onDone={setMember}
+      />
     );
   return import.meta.env.MODE !== "mobile" && admin ? (
     <Admin items={items} refresh={refresh} user={session!} />
   ) : (
-    <Feed user={session!} items={items.filter((r) => r.live)} />
+    <Feed
+      user={session!}
+      items={items.filter((r) => r.live)}
+      member={member}
+      onMember={setMember}
+    />
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

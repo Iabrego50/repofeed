@@ -994,6 +994,121 @@ textarea {
 .studioNav {
   margin: 0 0 28px;
 }
+.gateCopy,
+.textLink {
+  color: #52667d;
+}
+.textLink {
+  margin-top: 12px;
+  font-weight: 650;
+}
+.inviteForm,
+.inviteLink,
+.inviteRow,
+.profileCard,
+.howto,
+.topicPick,
+.onboardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inviteForm,
+.invites .library,
+.onboardCard {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+}
+.inviteForm label,
+.onboardCard label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 220px;
+}
+.inviteForm input,
+.onboardCard input,
+.inviteLink input {
+  border: 1px solid #cbd4e0;
+  border-radius: 11px;
+  padding: 12px;
+  width: 100%;
+}
+.inviteForm fieldset {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.inviteRow {
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.inviteRow small {
+  display: block;
+  color: #52667d;
+}
+.profileMenu {
+  position: relative;
+}
+.profileCard {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  z-index: 5;
+  width: 220px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 12px 30px #062d4e1a;
+  flex-direction: column;
+  align-items: stretch;
+}
+.profileCard button {
+  justify-content: flex-start;
+  padding: 8px 4px;
+}
+.onboard {
+  min-height: 100dvh;
+  background: #f6f8fb;
+}
+.onboard header {
+  padding: 0 5%;
+}
+.onboardCard {
+  width: min(560px, 92%);
+  margin: 8vh auto;
+  display: grid;
+  gap: 14px;
+}
+.onboardCard h1 {
+  font-size: clamp(32px, 7vw, 44px);
+}
+.onboardStep {
+  color: #52667d;
+  font-weight: 700;
+  margin: 0;
+}
+.topicPick button,
+.howto button {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 999px;
+  padding: 10px 14px;
+}
+.topicPick button[aria-pressed="true"] {
+  background: #ebeffe;
+  color: var(--blue);
+}
+.onboardActions {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
 .responses h1 {
   font-size: 40px;
 }

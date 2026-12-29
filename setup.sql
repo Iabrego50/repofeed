@@ -87,3 +87,29 @@ create policy discussion_researcher_read on public.snack_discussion for select t
 create policy discussion_researcher_post on public.snack_discussion for insert to authenticated with check(author=auth.uid() and exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher') and exists(select 1 from public.snacks s where s.id=reel));
 create policy discussion_researcher_handle on public.snack_discussion for update to authenticated using(exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher')) with check(exists(select 1 from public.snack_members where id=(select auth.uid()) and role='researcher'));
 commit;
+begin;
+alter table public.snack_members
+  add column if not exists onboarded_at timestamptz,
+  add column if not exists topics text[] not null default '{}';
+grant update (display_name, onboarded_at, topics) on public.snack_members to authenticated;
+create policy self_update on public.snack_members
+  for update to authenticated
+  using (id = (select auth.uid()))
+  with check (id = (select auth.uid()));
+create table public.snack_invites (
+  id uuid primary key default gen_random_uuid(),
+  email text not null check (length(trim(email)) between 3 and 120),
+  display_name text not null check (length(trim(display_name)) between 1 and 60),
+  role text not null check (role in ('viewer', 'researcher')),
+  token_hash text not null unique,
+  invited_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  accepted_at timestamptz,
+  revoked_at timestamptz,
+  accepted_user uuid references auth.users(id) on delete set null
+);
+create index snack_invites_email_idx on public.snack_invites (lower(email));
+alter table public.snack_invites enable row level security;
+revoke all on public.snack_invites from anon, authenticated, public;
+commit;

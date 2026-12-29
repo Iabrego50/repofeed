@@ -63,6 +63,23 @@ insert into snacks(id,title,topic,study,detail,live,art) values(gen_random_uuid(
   await expect(
     pg.query("update snack_members set role='researcher'"),
   ).rejects.toThrow();
+  expect(
+    (
+      await pg.query(
+        "update snack_members set display_name='Maya Chen', topics=array['Checkout'], onboarded_at=now() where id='" +
+          uid(2) +
+          "' returning display_name, topics",
+      )
+    ).rows,
+  ).toMatchObject([{ display_name: "Maya Chen", topics: ["Checkout"] }]);
+  expect(
+    (
+      await pg.query(
+        "update snack_members set display_name='Nope' where id='" + uid(1) + "' returning id",
+      )
+    ).rows,
+  ).toHaveLength(0);
+  await expect(pg.query("select * from snack_invites")).rejects.toThrow();
   await expect(
     pg.query(
       "insert into snacks(id,title,topic,study,detail,art) values(gen_random_uuid(),'a','b','c','d',1)",

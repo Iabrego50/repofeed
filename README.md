@@ -12,7 +12,7 @@ Use Node 22.13+ or Node 24, pnpm 11, install with `pnpm install --frozen-lockfil
 
 ## Shared internal deployment
 
-1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Disable public signup and provision password users through your trusted administrator.
+1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Public signup can stay enabled; people without a `snack_members` row still cannot enter. Researchers invite viewers and other researchers from `/admin`.
 2. Add each authorized Auth user by UUID in the SQL editor, using viewer or researcher as appropriate.
 
 ```sql
