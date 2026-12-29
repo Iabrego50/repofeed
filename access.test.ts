@@ -75,7 +75,9 @@ insert into snacks(id,title,topic,study,detail,live,art) values(gen_random_uuid(
   expect(
     (
       await pg.query(
-        "update snack_members set display_name='Nope' where id='" + uid(1) + "' returning id",
+        "update snack_members set display_name='Nope' where id='" +
+          uid(1) +
+          "' returning id",
       )
     ).rows,
   ).toHaveLength(0);
@@ -100,26 +102,17 @@ insert into snacks(id,title,topic,study,detail,live,art) values(gen_random_uuid(
     `insert into snack_discussion(reel,kind,body) values('${uid(8)}','Question','Draft question')`,
   );
   expect(
-    (
-      await pg.query(
-        `select * from snack_discussion where reel='${uid(8)}'`,
-      )
-    ).rows,
+    (await pg.query(`select * from snack_discussion where reel='${uid(8)}'`))
+      .rows,
   ).toHaveLength(1);
   await pg.exec(`set app.user_id='${uid(2)}'`);
   expect(
-    (
-      await pg.query(
-        `select * from snack_discussion where reel='${uid(8)}'`,
-      )
-    ).rows,
+    (await pg.query(`select * from snack_discussion where reel='${uid(8)}'`))
+      .rows,
   ).toHaveLength(0);
   expect(
-    (
-      await pg.query(
-        "update snack_discussion set handled_at=null returning id",
-      )
-    ).rows,
+    (await pg.query("update snack_discussion set handled_at=null returning id"))
+      .rows,
   ).toHaveLength(0);
   await pg.exec(`set app.user_id='${uid(3)}'`);
   expect((await pg.query("select * from snack_discussion")).rows).toHaveLength(

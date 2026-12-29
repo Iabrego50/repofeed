@@ -12,7 +12,7 @@ Use Node 22.13+ or Node 24, pnpm 11, install with `pnpm install --frozen-lockfil
 
 ## Shared internal deployment
 
-1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Public signup can stay enabled; people without a `snack_members` row still cannot enter. Researchers invite viewers and other researchers from `/admin`.
+1. Create a dedicated Supabase project. Run setup.sql once in the SQL editor. It creates membership and reel tables with row policies and a private video bucket. Existing Snap Snacks databases should run video.sql once instead of setup.sql. Public signup can stay enabled; people without a `snack_members` row still cannot enter. Researchers invite viewers and other researchers from `/admin`. Existing databases need `onboarding.sql` once for invite tokens and the viewer tour.
 2. Add each authorized Auth user by UUID in the SQL editor, using viewer or researcher as appropriate.
 
 ```sql
@@ -23,6 +23,7 @@ on conflict(id) do update set role=excluded.role;
 
 3. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the project URL and public client key in the builder before building. Never use a service key. Rebuild web and mobile clients. Both keys must be present. The shared feed starts empty. Preview data stays local.
 4. Verify sign-in with separate accounts. A viewer should see published items only and be denied /admin. Upload a draft as a researcher, publish it, open the viewer, then unpublish and refresh. Use private company hosting and approved research data handling practices. Review artwork and clip permissions before distributing. Insight extraction and video generation run only on the server.
+5. In Supabase Auth, set Site URL to `https://repofeed.ai` and add `https://repofeed.ai` plus the preview origin to Redirect URLs. Password recovery uses that redirect. Invite emails are sent with Resend from `Snap Snacks <invites@repofeed.ai>` when `RESEND_API_KEY` is set. Optional: `RESEND_FROM`, `SITE_URL`. Invite links are single-use, expire in 7 days, and assign viewer or researcher from the stored invite, never from the URL. Viewers see a skippable first-login tour. Researchers land in `/admin` and never see that tour. The sample preview keeps invites and the tour in this browser; use Reset preview tour in the profile menu to see it again.
 
 ## Content
 

@@ -23,7 +23,17 @@ export default function Invites() {
   }
 
   useEffect(() => {
-    void refresh().catch((err: Error) => fail(err.message));
+    let active = true;
+    listInvites()
+      .then((next) => {
+        if (active) setRows(next);
+      })
+      .catch((err: Error) => {
+        if (active) fail(err.message);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -55,11 +65,21 @@ export default function Invites() {
       >
         <label>
           Work email
-          <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
         <label>
           Display name
-          <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <input
+            required
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </label>
         <fieldset>
           <legend>Invite type</legend>
@@ -119,7 +139,9 @@ export default function Invites() {
                     void resendInvite(row.id)
                       .then(async (result) => {
                         setLink(result.link);
-                        setNotice("New invite link ready. The previous link no longer works.");
+                        setNotice(
+                          "New invite link ready. The previous link no longer works.",
+                        );
                         await refresh();
                       })
                       .catch((err: Error) => fail(err.message))

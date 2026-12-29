@@ -18,7 +18,9 @@ export default function Onboarding({
   const [picked, setPicked] = useState<string[]>(member.topics);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
-  const [demo, setDemo] = useState("Swipe or use the arrows to move between reels.");
+  const [demo, setDemo] = useState(
+    "Swipe or use the arrows to move between reels.",
+  );
 
   async function finish(skipped = false) {
     wait(true);
@@ -37,7 +39,9 @@ export default function Onboarding({
       });
       onDone(next);
     } catch (err) {
-      fail(err instanceof Error ? err.message : "Could not save your preferences.");
+      fail(
+        err instanceof Error ? err.message : "Could not save your preferences.",
+      );
     }
     wait(false);
   }
@@ -46,7 +50,11 @@ export default function Onboarding({
     <div className="onboard">
       <header>
         <Brand />
-        <button className="textLink" onClick={() => void finish(true)} disabled={busy}>
+        <button
+          className="textLink"
+          onClick={() => void finish(true)}
+          disabled={busy}
+        >
           Skip
         </button>
       </header>
@@ -58,8 +66,8 @@ export default function Onboarding({
           <>
             <h1>Bite-size research for executives</h1>
             <p>
-              Snap Snacks turns study findings into short reels. Open a reel, read the insight, and
-              leave a note when something should change.
+              Snap Snacks turns study findings into short reels. Open a reel,
+              read the insight, and leave a note when something should change.
             </p>
           </>
         )}
@@ -69,14 +77,21 @@ export default function Onboarding({
             <p>This is the name colleagues see on your comments.</p>
             <label>
               Display name
-              <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+              <input
+                value={name}
+                maxLength={60}
+                onChange={(e) => setName(e.target.value)}
+              />
             </label>
           </>
         )}
         {step === 2 && (
           <>
             <h1>What do you care about?</h1>
-            <p>Pick the segments you want to see first. You can change this later.</p>
+            <p>
+              Pick the segments you want to see first. You can change this
+              later.
+            </p>
             <div className="topicPick">
               {topics.map((topic) => (
                 <button
@@ -94,7 +109,9 @@ export default function Onboarding({
                   {topic}
                 </button>
               ))}
-              {!topics.length && <p>No published segments yet. You can continue.</p>}
+              {!topics.length && (
+                <p>No published segments yet. You can continue.</p>
+              )}
             </div>
           </>
         )}
@@ -103,19 +120,42 @@ export default function Onboarding({
             <h1>How to use the feed</h1>
             <p>{demo}</p>
             <div className="howto">
-              <button type="button" onClick={() => setDemo("Swipe up or use the arrows to open the next reel.")}>
+              <button
+                type="button"
+                onClick={() =>
+                  setDemo("Swipe up or use the arrows to open the next reel.")
+                }
+              >
                 Next reel
               </button>
-              <button type="button" onClick={() => setDemo("Tap the reel to pause or play.")}>
+              <button
+                type="button"
+                onClick={() => setDemo("Tap the reel to pause or play.")}
+              >
                 Tap to pause
               </button>
-              <button type="button" onClick={() => setDemo("Save a reel to find it later in Saved.")}>
+              <button
+                type="button"
+                onClick={() =>
+                  setDemo("Save a reel to find it later in Saved.")
+                }
+              >
                 Save
               </button>
-              <button type="button" onClick={() => setDemo("View insight opens the finding and the study.")}>
+              <button
+                type="button"
+                onClick={() =>
+                  setDemo("View insight opens the finding and the study.")
+                }
+              >
                 View insight
               </button>
-              <button type="button" onClick={() => setDemo("Comments can be a Note, a Question, or an Action.")}>
+              <button
+                type="button"
+                onClick={() =>
+                  setDemo("Comments can be a Note, a Question, or an Action.")
+                }
+              >
                 Note, Question, Action
               </button>
             </div>
@@ -124,7 +164,10 @@ export default function Onboarding({
         {step === 4 && (
           <>
             <h1>You're ready</h1>
-            <p>Your feed will start with the segments you picked. You can replay this tour from your profile.</p>
+            <p>
+              Your feed will start with the segments you picked. You can replay
+              this tour from your profile.
+            </p>
           </>
         )}
         {error && <p role="alert">{error}</p>}
@@ -143,7 +186,11 @@ export default function Onboarding({
               Continue
             </button>
           ) : (
-            <button className="primary" disabled={busy} onClick={() => void finish()}>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void finish()}
+            >
               Open the feed
             </button>
           )}

@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
-import { db } from "./data";
+import { db, native } from "./data";
 import { Brand } from "./Brand";
 import { acceptInvite, lookupInvite, type Invite } from "./lib/invites";
+
+function recoveryRedirect() {
+  const origin = native
+    ? String(import.meta.env.VITE_SITE_URL || "https://repofeed.ai").replace(
+        /\/$/,
+        "",
+      )
+    : location.origin;
+  return origin + "/";
+}
 
 export function AuthGate({
   admin,
@@ -22,13 +32,16 @@ export function AuthGate({
   const [busy, wait] = useState(false);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [inviteError, setInviteError] = useState("");
+  const [displayName, setDisplayName] = useState("");
 
   useEffect(() => {
-    if (!inviteToken || db) return;
+    if (!inviteToken) return;
     let active = true;
     lookupInvite(inviteToken)
       .then((row) => {
-        if (active) setInvite(row);
+        if (!active) return;
+        setInvite(row);
+        setDisplayName(row.display_name);
       })
       .catch((err: Error) => {
         if (active) setInviteError(err.message);
@@ -52,7 +65,7 @@ export function AuthGate({
               const result = await acceptInvite(
                 inviteToken,
                 String(form.get("password")),
-                String(form.get("displayName") || invite?.display_name || ""),
+                displayName || invite?.display_name || "",
               );
               if (db) {
                 const signed = await db.auth.signInWithPassword({
@@ -63,7 +76,11 @@ export function AuthGate({
               }
               location.assign(result.redirect);
             } catch (err) {
-              onError(err instanceof Error ? err.message : "Could not accept this invite.");
+              onError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not accept this invite.",
+              );
             }
             wait(false);
           }}
@@ -80,7 +97,8 @@ export function AuthGate({
               required
               name="displayName"
               maxLength={60}
-              defaultValue={invite?.display_name || ""}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
             />
           </label>
           <label>
@@ -99,7 +117,12 @@ export function AuthGate({
             wait(true);
             onError("");
             const form = new FormData(e.currentTarget);
-            const { error: updateError } = await db!.auth.updateUser({
+            if (!db) {
+              location.assign(admin ? "/admin" : "/");
+              wait(false);
+              return;
+            }
+            const { error: updateError } = await db.auth.updateUser({
               password: String(form.get("password")),
             });
             if (updateError) onError(updateError.message);
@@ -108,7 +131,9 @@ export function AuthGate({
           }}
         >
           <h2>Set your password</h2>
-          <p className="gateCopy">Choose a new password for your Snap Snacks account.</p>
+          <p className="gateCopy">
+            Choose a new password for your Snap Snacks account.
+          </p>
           <label>
             New password
             <input required name="password" type="password" minLength={8} />
@@ -129,9 +154,12 @@ export function AuthGate({
               wait(false);
               return;
             }
-            const { error: resetError } = await db.auth.resetPasswordForEmail(email, {
-              redirectTo: location.origin + "/",
-            });
+            const { error: resetError } = await db.auth.resetPasswordForEmail(
+              email,
+              {
+                redirectTo: recoveryRedirect(),
+              },
+            );
             if (resetError) onError(resetError.message);
             else setMode("sent");
             wait(false);
@@ -139,7 +167,9 @@ export function AuthGate({
         >
           <h2>Forgot password</h2>
           {mode === "sent" ? (
-            <p className="gateCopy">If that email has an account, a reset link is on its way.</p>
+            <p className="gateCopy">
+              If that email has an account, a reset link is on its way.
+            </p>
           ) : (
             <>
               <label>
@@ -151,7 +181,11 @@ export function AuthGate({
               </button>
             </>
           )}
-          <button type="button" className="textLink" onClick={() => setMode("signin")}>
+          <button
+            type="button"
+            className="textLink"
+            onClick={() => setMode("signin")}
+          >
             Back to sign in
           </button>
         </form>
@@ -182,7 +216,11 @@ export function AuthGate({
           <button disabled={busy} className="primary">
             Sign in
           </button>
-          <button type="button" className="textLink" onClick={() => setMode("forgot")}>
+          <button
+            type="button"
+            className="textLink"
+            onClick={() => setMode("forgot")}
+          >
             Forgot password
           </button>
         </form>

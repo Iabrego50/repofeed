@@ -29,7 +29,10 @@ export type PreviewProfile = {
 
 function apiOrigin() {
   if (!native) return "";
-  return String(import.meta.env.VITE_SITE_URL || "https://repofeed.ai").replace(/\/$/, "");
+  return String(import.meta.env.VITE_SITE_URL || "https://repofeed.ai").replace(
+    /\/$/,
+    "",
+  );
 }
 
 async function token() {
@@ -40,14 +43,18 @@ async function token() {
 }
 
 async function api<T>(path: string, body?: unknown, auth = true): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
   if (auth) headers.Authorization = "Bearer " + (await token());
   const response = await fetch(apiOrigin() + path, {
     method: "POST",
     headers,
     body: JSON.stringify(body ?? {}),
   });
-  const payload = (await response.json().catch(() => ({}))) as T & { error?: string };
+  const payload = (await response.json().catch(() => ({}))) as T & {
+    error?: string;
+  };
   if (!response.ok) throw Error(payload.error || "Request failed");
   return payload;
 }
@@ -70,7 +77,11 @@ function statusOf(row: Invite): InviteStatus {
 export function previewProfile(): PreviewProfile {
   return JSON.parse(
     localStorage.getItem(previewProfileKey) ||
-      JSON.stringify({ displayName: "Alex Rivera", topics: [], onboarded: false }),
+      JSON.stringify({
+        displayName: "Alex Rivera",
+        topics: [],
+        onboarded: false,
+      }),
   ) as PreviewProfile;
 }
 
@@ -80,7 +91,10 @@ export function savePreviewProfile(profile: PreviewProfile) {
 }
 
 export function previewOnboarded() {
-  return localStorage.getItem(previewOnboardKey) === "1" || previewProfile().onboarded;
+  return (
+    localStorage.getItem(previewOnboardKey) === "1" ||
+    previewProfile().onboarded
+  );
 }
 
 export function resetPreviewOnboarding() {
@@ -98,12 +112,20 @@ export function setPreviewRole(role: InviteRole | "") {
 }
 
 export async function listInvites(): Promise<Invite[]> {
-  if (!db) return readPreviewInvites().map((row) => ({ ...row, status: statusOf(row) }));
+  if (!db)
+    return readPreviewInvites().map((row) => ({
+      ...row,
+      status: statusOf(row),
+    }));
   const result = await api<{ invites: Invite[] }>("/api/invites/list");
   return result.invites;
 }
 
-export async function createInvite(email: string, displayName: string, role: InviteRole) {
+export async function createInvite(
+  email: string,
+  displayName: string,
+  role: InviteRole,
+) {
   if (!db) {
     const tokenValue = "preview-" + role + "-" + crypto.randomUUID();
     const row: Invite = {
@@ -120,16 +142,26 @@ export async function createInvite(email: string, displayName: string, role: Inv
     };
     const rows = readPreviewInvites().map((item) =>
       item.email === row.email && statusOf(item) === "pending"
-        ? { ...item, revoked_at: new Date().toISOString(), status: "revoked" as const }
+        ? {
+            ...item,
+            revoked_at: new Date().toISOString(),
+            status: "revoked" as const,
+          }
         : item,
     );
     writePreviewInvites([row, ...rows]);
-    return { invite: row, link: location.origin + "/?invite=" + tokenValue, emailSent: false };
+    return {
+      invite: row,
+      link: location.origin + "/?invite=" + tokenValue,
+      emailSent: false,
+    };
   }
-  return api<{ invite: Invite; link: string; emailSent: boolean; emailError?: string | null }>(
-    "/api/invites/create",
-    { email, displayName, role },
-  );
+  return api<{
+    invite: Invite;
+    link: string;
+    emailSent: boolean;
+    emailError?: string | null;
+  }>("/api/invites/create", { email, displayName, role });
 }
 
 export async function resendInvite(id: string) {
@@ -147,16 +179,23 @@ export async function resendInvite(id: string) {
         : row,
     );
     writePreviewInvites(rows);
-    return { link: location.origin + "/?invite=" + tokenValue, emailSent: false };
+    return {
+      link: location.origin + "/?invite=" + tokenValue,
+      emailSent: false,
+    };
   }
-  return api<{ link: string; emailSent: boolean }>("/api/invites/resend", { id });
+  return api<{ link: string; emailSent: boolean }>("/api/invites/resend", {
+    id,
+  });
 }
 
 export async function revokeInvite(id: string) {
   if (!db) {
     writePreviewInvites(
       readPreviewInvites().map((row) =>
-        row.id === id ? { ...row, revoked_at: new Date().toISOString(), status: "revoked" } : row,
+        row.id === id
+          ? { ...row, revoked_at: new Date().toISOString(), status: "revoked" }
+          : row,
       ),
     );
     return;
@@ -167,21 +206,47 @@ export async function revokeInvite(id: string) {
 export async function lookupInvite(inviteToken: string) {
   if (!db) {
     const row = readPreviewInvites().find((item) => item.token === inviteToken);
-    if (!row || statusOf(row) !== "pending") throw Error("This invite link is no longer valid.");
+    if (!row || statusOf(row) !== "pending")
+      throw Error("This invite link is no longer valid.");
     return row;
   }
-  return null;
+  const peeked = await api<{ display_name: string; role: InviteRole }>(
+    "/api/invites/peek",
+    { token: inviteToken },
+    false,
+  );
+  return {
+    id: "",
+    email: "",
+    display_name: peeked.display_name,
+    role: peeked.role,
+    created_at: "",
+    expires_at: "",
+    accepted_at: null,
+    revoked_at: null,
+    status: "pending" as const,
+  };
 }
 
-export async function acceptInvite(inviteToken: string, password: string, displayName: string) {
+export async function acceptInvite(
+  inviteToken: string,
+  password: string,
+  displayName: string,
+) {
   if (!db) {
     const rows = readPreviewInvites();
     const row = rows.find((item) => item.token === inviteToken);
-    if (!row || statusOf(row) !== "pending") throw Error("This invite link is no longer valid.");
+    if (!row || statusOf(row) !== "pending")
+      throw Error("This invite link is no longer valid.");
     writePreviewInvites(
       rows.map((item) =>
         item.id === row.id
-          ? { ...item, accepted_at: new Date().toISOString(), status: "accepted", display_name: displayName }
+          ? {
+              ...item,
+              accepted_at: new Date().toISOString(),
+              status: "accepted",
+              display_name: displayName,
+            }
           : item,
       ),
     );
@@ -191,7 +256,11 @@ export async function acceptInvite(inviteToken: string, password: string, displa
       topics: previewProfile().topics,
       onboarded: row.role === "researcher" ? true : false,
     });
-    return { email: row.email, role: row.role, redirect: row.role === "researcher" ? "/admin" : "/" };
+    return {
+      email: row.email,
+      role: row.role,
+      redirect: row.role === "researcher" ? "/admin" : "/",
+    };
   }
   return api<{ email: string; role: InviteRole; redirect: string }>(
     "/api/invites/accept",

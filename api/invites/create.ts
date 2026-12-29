@@ -14,10 +14,15 @@ import {
 import { createServerSupabase } from "../_lib/supabase.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Method not allowed" });
   try {
     const researcher = await requireResearcher(req);
-    const body = readBody<{ email?: unknown; displayName?: unknown; role?: unknown }>(req);
+    const body = readBody<{
+      email?: unknown;
+      displayName?: unknown;
+      role?: unknown;
+    }>(req);
     const email = normalizeEmail(body.email);
     const displayName = normalizeName(body.displayName);
     const role = normalizeRole(body.role);
@@ -40,12 +45,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         invited_by: researcher.id,
         expires_at: new Date(Date.now() + INVITE_TTL_MS).toISOString(),
       })
-      .select("id, email, display_name, role, created_at, expires_at, accepted_at, revoked_at")
+      .select(
+        "id, email, display_name, role, created_at, expires_at, accepted_at, revoked_at",
+      )
       .single();
     if (insert.error) throw new HttpError(500, insert.error.message);
     const link = inviteLink(token);
-    const emailResult = await sendInviteEmail({ email, displayName, role, link });
-    return res.status(200).json({ invite: insert.data, link, emailSent: emailResult.sent, emailError: emailResult.sent ? null : emailResult.reason });
+    const emailResult = await sendInviteEmail({
+      email,
+      displayName,
+      role,
+      link,
+    });
+    return res.status(200).json({
+      invite: insert.data,
+      link,
+      emailSent: emailResult.sent,
+      emailError: emailResult.sent ? null : emailResult.reason,
+    });
   } catch (error) {
     return sendError(res, error);
   }

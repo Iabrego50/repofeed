@@ -13,13 +13,19 @@ import { createServerSupabase } from "../_lib/supabase.js";
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   allowInviteCors(res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Method not allowed" });
   try {
-    const body = readBody<{ token?: unknown; password?: unknown; displayName?: unknown }>(req);
+    const body = readBody<{
+      token?: unknown;
+      password?: unknown;
+      displayName?: unknown;
+    }>(req);
     const token = String(body.token ?? "").trim();
     const password = String(body.password ?? "");
     if (!token) throw new HttpError(400, "Invite token is required.");
-    if (password.length < 8) throw new HttpError(400, "Use a password with at least 8 characters.");
+    if (password.length < 8)
+      throw new HttpError(400, "Use a password with at least 8 characters.");
     const supabase = createServerSupabase();
     const found = await supabase
       .from("snack_invites")
@@ -41,10 +47,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .select("id")
       .maybeSingle();
     if (claimed.error) throw new HttpError(500, claimed.error.message);
-    if (!claimed.data) throw new HttpError(400, "This invite link is no longer valid.");
+    if (!claimed.data)
+      throw new HttpError(400, "This invite link is no longer valid.");
 
     try {
-      const displayName = body.displayName ? normalizeName(body.displayName) : invite.display_name;
+      const displayName = body.displayName
+        ? normalizeName(body.displayName)
+        : invite.display_name;
       let userId = await findUserIdByEmail(invite.email);
       if (!userId) {
         const created = await supabase.auth.admin.createUser({
@@ -53,16 +62,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           email_confirm: true,
           user_metadata: { display_name: displayName },
         });
-        if (created.error || !created.data.user) throw new HttpError(500, created.error?.message || "Could not create the account.");
+        if (created.error || !created.data.user)
+          throw new HttpError(
+            500,
+            created.error?.message || "Could not create the account.",
+          );
         userId = created.data.user.id;
       } else {
-        const updated = await supabase.auth.admin.updateUserById(userId, { password });
+        const updated = await supabase.auth.admin.updateUserById(userId, {
+          password,
+        });
         if (updated.error) throw new HttpError(500, updated.error.message);
       }
 
-      const existing = await supabase.from("snack_members").select("role").eq("id", userId).maybeSingle();
+      const existing = await supabase
+        .from("snack_members")
+        .select("role")
+        .eq("id", userId)
+        .maybeSingle();
       if (existing.error) throw new HttpError(500, existing.error.message);
-      const role = existing.data?.role === "researcher" ? "researcher" : invite.role;
+      const role =
+        existing.data?.role === "researcher" ? "researcher" : invite.role;
       const member = await supabase.from("snack_members").upsert({
         id: userId,
         role,
@@ -80,7 +100,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         redirect: role === "researcher" ? "/admin" : "/",
       });
     } catch (error) {
-      await supabase.from("snack_invites").update({ accepted_at: null, accepted_user: null }).eq("id", invite.id);
+      await supabase
+        .from("snack_invites")
+        .update({ accepted_at: null, accepted_user: null })
+        .eq("id", invite.id);
       throw error;
     }
   } catch (error) {

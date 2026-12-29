@@ -18,9 +18,12 @@ const admin =
 
 export default function App() {
   const inviteToken = new URLSearchParams(location.search).get("invite") || "";
-  const [session, set] = useState<string | null | undefined>(db ? undefined : "preview");
+  const [session, set] = useState<string | null | undefined>(
+    db ? undefined : "preview",
+  );
   const [recovery, setRecovery] = useState(
-    () => new URLSearchParams(location.hash.slice(1)).get("type") === "recovery",
+    () =>
+      new URLSearchParams(location.hash.slice(1)).get("type") === "recovery",
   );
   const [member, setMember] = useState<Member>();
   const [items, update] = useState<Snack[]>();
@@ -57,7 +60,8 @@ export default function App() {
       if (valid) fail(e.message);
     });
     function sync() {
-      if (!admin && document.visibilityState === "visible") start().catch(() => {});
+      if (!admin && document.visibilityState === "visible")
+        start().catch(() => {});
     }
     window.addEventListener("focus", sync);
     window.addEventListener("storage", sync);
@@ -113,7 +117,11 @@ export default function App() {
     return (
       <Onboarding
         member={member}
-        topics={[...new Set(items.filter((item) => item.live).map((item) => item.topic))]}
+        topics={[
+          ...new Set(
+            items.filter((item) => item.live).map((item) => item.topic),
+          ),
+        ]}
         onDone={setMember}
       />
     );

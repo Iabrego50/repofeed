@@ -16,7 +16,13 @@ import {
   MAX_FILE_BYTES,
   ACCEPTED_EXTENSIONS,
 } from "./lib/extract";
-import { backfillVisuals, enqueueVideos, prepareInsights, pumpVideos, retryVideo } from "./lib/studio";
+import {
+  backfillVisuals,
+  enqueueVideos,
+  prepareInsights,
+  pumpVideos,
+  retryVideo,
+} from "./lib/studio";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
@@ -43,7 +49,9 @@ export default function Admin({
   const [tab, view] = useState("All"),
     [query, search] = useState(""),
     [open, show] = useState(false),
-    [section, setSection] = useState<"library" | "responses" | "invites">("library");
+    [section, setSection] = useState<"library" | "responses" | "invites">(
+      "library",
+    );
   const [drafts, edit] = useState<Snack[]>([]),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -61,7 +69,8 @@ export default function Admin({
         .includes(query.toLowerCase()),
   );
   const pending = items.some(
-    (item) => item.video_status === "queued" || item.video_status === "generating",
+    (item) =>
+      item.video_status === "queued" || item.video_status === "generating",
   );
   useEffect(() => {
     if (!db || !pending) return;
@@ -203,87 +212,96 @@ export default function Admin({
           <Invites />
         ) : (
           <>
-        <div className="heading">
-          <h1>Reel library</h1>
-          <div className="pair">
-            {db && (
-              <button
-                onClick={() =>
-                  run(async () => {
-                    await backfillVisuals();
-                    await refresh();
-                  })
-                }
-              >
-                Generate missing videos
-              </button>
-            )}
-            <button className="primary" onClick={() => show(true)}>
-              <Plus /> New reels
-            </button>
-          </div>
-        </div>
-        <div className="heading tabs">
-          {["All", "Drafts", "Published"].map((t) => (
-            <button key={t} aria-pressed={tab === t} onClick={() => view(t)}>
-              {t}
-            </button>
-          ))}
-          <input
-            placeholder="Search library"
-            type="search"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-        </div>
-        <div className="library">
-          {rows.map((r) => (
-            <div key={r.id} className="entryRow">
-              <button
-                className="entry"
-                onClick={() => {
-                  show(true);
-                  edit([r]);
-                  choose([r.id]);
-                }}
-              >
-                <span className="thumb">
-                  <Art item={r} />
-                </span>
-                <span className="meta">
-                  <small>{r.topic}</small>
-                  <strong>{r.title}</strong>
-                  <span>{r.study}</span>
-                </span>
-                <span className={r.live ? "badge live" : "badge"}>
-                  {r.live ? "Published" : "Draft"}
-                </span>
-                {r.video_status && (
-                  <span className={"badge video " + r.video_status}>
-                    {videoLabel(r.video_status)}
-                  </span>
-                )}
-                <span className="edit">Edit</span>
-              </button>
-              {db && r.video_status !== "queued" && r.video_status !== "generating" && (
-                <div className="retryRow">
+            <div className="heading">
+              <h1>Reel library</h1>
+              <div className="pair">
+                {db && (
                   <button
-                    className="retry"
                     onClick={() =>
                       run(async () => {
-                        await retryVideo(r.id);
+                        await backfillVisuals();
                         await refresh();
                       })
                     }
                   >
-                    <RotateCcw size={14} /> {r.video_status === "failed" ? "Retry video" : "Regenerate video"}
+                    Generate missing videos
                   </button>
-                </div>
-              )}
+                )}
+                <button className="primary" onClick={() => show(true)}>
+                  <Plus /> New reels
+                </button>
+              </div>
             </div>
-          ))}
-          {!rows.length && <p>No reels here yet.</p>}
-        </div>
+            <div className="heading tabs">
+              {["All", "Drafts", "Published"].map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={tab === t}
+                  onClick={() => view(t)}
+                >
+                  {t}
+                </button>
+              ))}
+              <input
+                placeholder="Search library"
+                type="search"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </div>
+            <div className="library">
+              {rows.map((r) => (
+                <div key={r.id} className="entryRow">
+                  <button
+                    className="entry"
+                    onClick={() => {
+                      show(true);
+                      edit([r]);
+                      choose([r.id]);
+                    }}
+                  >
+                    <span className="thumb">
+                      <Art item={r} />
+                    </span>
+                    <span className="meta">
+                      <small>{r.topic}</small>
+                      <strong>{r.title}</strong>
+                      <span>{r.study}</span>
+                    </span>
+                    <span className={r.live ? "badge live" : "badge"}>
+                      {r.live ? "Published" : "Draft"}
+                    </span>
+                    {r.video_status && (
+                      <span className={"badge video " + r.video_status}>
+                        {videoLabel(r.video_status)}
+                      </span>
+                    )}
+                    <span className="edit">Edit</span>
+                  </button>
+                  {db &&
+                    r.video_status !== "queued" &&
+                    r.video_status !== "generating" && (
+                      <div className="retryRow">
+                        <button
+                          className="retry"
+                          onClick={() =>
+                            run(async () => {
+                              await retryVideo(r.id);
+                              await refresh();
+                            })
+                          }
+                        >
+                          <RotateCcw size={14} />{" "}
+                          {r.video_status === "failed"
+                            ? "Retry video"
+                            : "Regenerate video"}
+                        </button>
+                      </div>
+                    )}
+                </div>
+              ))}
+              {!rows.length && <p>No reels here yet.</p>}
+            </div>
           </>
         )}
       </main>
@@ -323,9 +341,7 @@ export default function Admin({
                       value: d[k],
                       maxLength: max,
                       onChange: (
-                        e: ChangeEvent<
-                          HTMLInputElement | HTMLTextAreaElement
-                        >,
+                        e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
                       ) =>
                         edit(
                           drafts.map((x) =>
@@ -482,7 +498,11 @@ export default function Admin({
                   (!text.trim() && !files.length)
                 }
               >
-                {busy ? (db ? "Extracting insights…" : "Reading…") : "Extract insights"}
+                {busy
+                  ? db
+                    ? "Extracting insights…"
+                    : "Reading…"
+                  : "Extract insights"}
               </button>
             </>
           )}

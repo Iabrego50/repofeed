@@ -1079,6 +1079,8 @@ textarea {
 }
 .onboard header {
   padding: 0 5%;
+  display: flex;
+  align-items: center;
 }
 .onboardCard {
   width: min(560px, 92%);
@@ -1137,7 +1139,9 @@ textarea {
   display: block;
   margin-top: 6px;
   color: #102d48;
-  font: 700 32px/1 "Bricolage Grotesque Variable", sans-serif;
+  font:
+    700 32px/1 "Bricolage Grotesque Variable",
+    sans-serif;
   letter-spacing: -0.04em;
 }
 .discussed {

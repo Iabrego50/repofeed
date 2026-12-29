@@ -72,7 +72,9 @@ export default function Feed({
   const [saved, save] = useState<string[]>(() =>
     JSON.parse(localStorage.getItem(key) || "[]"),
   );
-  const preferred = member.topics.filter((item) => items.some((reel) => reel.topic === item));
+  const preferred = member.topics.filter((item) =>
+    items.some((reel) => reel.topic === item),
+  );
   const [tab, view] = useState(false),
     [query, search] = useState(""),
     [topic, filter] = useState(preferred[0] || ""),
@@ -231,7 +233,10 @@ export default function Feed({
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   });
-  const topics = orderTopics([...new Set(items.map((x) => x.topic))], preferred);
+  const topics = orderTopics(
+    [...new Set(items.map((x) => x.topic))],
+    preferred,
+  );
   const activePill = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!modal)
@@ -354,8 +359,8 @@ export default function Feed({
                     onClick={() => {
                       setMenu(false);
                       if (!db) resetPreviewOnboarding();
-                      void saveMember(member.id, { onboarded_at: null }).then(() =>
-                        onMember({ ...member, onboarded_at: null }),
+                      void saveMember(member.id, { onboarded_at: null }).then(
+                        () => onMember({ ...member, onboarded_at: null }),
                       );
                     }}
                   >

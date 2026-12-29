@@ -43,9 +43,7 @@ describe("invite helpers", () => {
 });
 
 test("preferred topics lead the feed order", () => {
-  expect(orderTopics(["Checkout", "Payments", "Support"], ["Support", "Checkout"])).toEqual([
-    "Support",
-    "Checkout",
-    "Payments",
-  ]);
+  expect(
+    orderTopics(["Checkout", "Payments", "Support"], ["Support", "Checkout"]),
+  ).toEqual(["Support", "Checkout", "Payments"]);
 });

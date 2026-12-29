@@ -13,7 +13,8 @@ import {
 import { createServerSupabase } from "../_lib/supabase.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Method not allowed" });
   try {
     await requireResearcher(req);
     const id = String(readBody<{ id?: unknown }>(req).id ?? "").trim();
@@ -21,13 +22,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const supabase = createServerSupabase();
     const current = await supabase
       .from("snack_invites")
-      .select("id, email, display_name, role, created_at, expires_at, accepted_at, revoked_at")
+      .select(
+        "id, email, display_name, role, created_at, expires_at, accepted_at, revoked_at",
+      )
       .eq("id", id)
       .maybeSingle();
     if (current.error) throw new HttpError(500, current.error.message);
     if (!current.data) throw new HttpError(404, "Invite not found");
     const row = current.data as InviteRow;
-    if (inviteStatus(row) === "accepted") throw new HttpError(400, "This invite was already accepted.");
+    if (inviteStatus(row) === "accepted")
+      throw new HttpError(400, "This invite was already accepted.");
     const token = createInviteToken();
     const update = await supabase
       .from("snack_invites")
@@ -38,7 +42,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
       .eq("id", id)
       .is("accepted_at", null)
-      .select("id, email, display_name, role, created_at, expires_at, accepted_at, revoked_at")
+      .select(
+        "id, email, display_name, role, created_at, expires_at, accepted_at, revoked_at",
+      )
       .single();
     if (update.error) throw new HttpError(500, update.error.message);
     const link = inviteLink(token);
