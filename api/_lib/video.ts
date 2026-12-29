@@ -3,7 +3,7 @@ export const DEFAULT_VIDEO_MODEL = "grok-imagine-video-1.5-lite";
 export const DEFAULT_VIDEO_SECONDS = 5;
 export const DEFAULT_VIDEO_RESOLUTION = "720p";
 export const DEFAULT_VIDEO_ASPECT_RATIO = "9:16";
-export const DEFAULT_SCENE_MODEL = "grok-3-mini";
+export const DEFAULT_SCENE_MODEL = "grok-4.20-0309-non-reasoning";
 export const MAX_VIDEO_ATTEMPTS = 4;
 export const CLIP_BUCKET = "snap-clips";
 
@@ -182,6 +182,27 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
+/** True when an xAI error indicates the requested model id is unavailable. */
+export function isModelNotFoundError(message: string): boolean {
+  const lower = String(message || "").toLowerCase();
+  return (
+    /\bmodel\b[\s\S]{0,80}\bnot[_\s-]?found\b/.test(lower) ||
+    /\bnot[_\s-]?found\b[\s\S]{0,40}\bmodel\b/.test(lower) ||
+    /\bdoes not exist\b/.test(lower) ||
+    /\binvalid model\b/.test(lower) ||
+    /\bunknown model\b/.test(lower) ||
+    /\bno such model\b/.test(lower) ||
+    (/\b404\b/.test(lower) && /\bmodel\b/.test(lower))
+  );
+}
+
+export function warnModelNotFound(kind: "scene" | "vision", model: string, message: string) {
+  console.warn(
+    `[video-${kind}] model not found: "${model}". ${message.slice(0, 200)}. ` +
+      `Set XAI_${kind === "scene" ? "SCENE" : "VISION"}_MODEL to a model from GET /v1/models.`,
+  );
+}
+
 function mapStatus(raw: unknown): VideoStatus {
   const status = String(raw || "")
     .trim()
@@ -249,7 +270,11 @@ export async function sceneForReel(
 ): Promise<string> {
   try {
     return await describeSceneWithXai(row);
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (isModelNotFoundError(message)) {
+      warnModelNotFound("scene", sceneModel(), message);
+    }
     return sceneTemplate(row);
   }
 }

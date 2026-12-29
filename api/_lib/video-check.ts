@@ -3,9 +3,10 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { isModelNotFoundError, warnModelNotFound } from "./video.js";
 
 const DEFAULT_XAI_BASE = "https://api.x.ai/v1";
-export const DEFAULT_VISION_MODEL = "grok-2-vision-latest";
+export const DEFAULT_VISION_MODEL = "grok-4.20-0309-non-reasoning";
 
 export type FrameCheckResult = {
   ok: boolean;
@@ -194,7 +195,17 @@ async function askVision(frames: Buffer[]): Promise<string> {
   });
   if (!response.ok) {
     const text = await response.text().catch(() => "");
-    throw new Error(text.slice(0, 300) || `Vision HTTP ${response.status}`);
+    let message = text.slice(0, 300) || `Vision HTTP ${response.status}`;
+    try {
+      const json = JSON.parse(text) as { error?: { message?: string }; message?: string };
+      message = json.error?.message || json.message || message;
+    } catch {
+      // keep raw text
+    }
+    if (response.status === 404 || isModelNotFoundError(message)) {
+      warnModelNotFound("vision", visionModel(), message);
+    }
+    throw new Error(message);
   }
   const payload = (await response.json()) as {
     choices?: { message?: { content?: string } }[];

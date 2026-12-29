@@ -1,6 +1,8 @@
 import { test, expect, vi, afterEach } from "vitest";
 import {
+  DEFAULT_SCENE_MODEL,
   buildVideoPrompt,
+  isModelNotFoundError,
   promptContainsFindingText,
   sceneTemplate,
   scrubSceneOfFinding,
@@ -10,6 +12,7 @@ import {
   isVisualRetry,
   VISUAL_RETRY_MARKER,
 } from "./api/_lib/video";
+import { DEFAULT_VISION_MODEL } from "./api/_lib/video-check";
 
 const finding = {
   title: "Psychological safety unlocks candid feedback loops",
@@ -67,4 +70,16 @@ test("describeSceneWithXai is not invoked by pure prompt helpers", () => {
   vi.stubGlobal("fetch", fetchMock);
   buildVideoPrompt(sceneTemplate(finding));
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("default scene and vision models match the account catalog", () => {
+  expect(DEFAULT_SCENE_MODEL).toBe("grok-4.20-0309-non-reasoning");
+  expect(DEFAULT_VISION_MODEL).toBe("grok-4.20-0309-non-reasoning");
+});
+
+test("isModelNotFoundError detects unavailable model responses", () => {
+  expect(isModelNotFoundError('Model "grok-3-mini" not found')).toBe(true);
+  expect(isModelNotFoundError("The model does not exist")).toBe(true);
+  expect(isModelNotFoundError("HTTP 404: unknown model")).toBe(true);
+  expect(isModelNotFoundError("rate limit exceeded")).toBe(false);
 });
