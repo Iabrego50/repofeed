@@ -1,4 +1,5 @@
 import { createServerSupabase } from "./supabase.js";
+import { ensureFaststart } from "./mp4-faststart.js";
 import {
   CLIP_BUCKET,
   MAX_VIDEO_ATTEMPTS,
@@ -82,7 +83,7 @@ export async function processPendingVideos(budgetMs = 90_000) {
           continue;
         }
         if (job.status !== "completed") throw new Error(job.error || "Video generation failed");
-        const bytes = await downloadXaiVideo(row.video_job_id);
+        const bytes = ensureFaststart(await downloadXaiVideo(row.video_job_id));
         const upload = await supabase.storage.from(CLIP_BUCKET).upload(row.id + ".mp4", bytes, {
           contentType: "video/mp4",
           upsert: true,
