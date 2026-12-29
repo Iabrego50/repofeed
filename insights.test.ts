@@ -5,7 +5,7 @@ import {
   dedupeInsights,
   normalizeInsight,
 } from "./api/_lib/insights";
-import { buildVideoPrompt } from "./api/_lib/video";
+import { buildVideoPrompt, sceneTemplate } from "./api/_lib/video";
 import { split } from "./src/data";
 
 const sample = `Checkout interviews, March 2026
@@ -70,13 +70,15 @@ describe("insight helpers", () => {
   });
 });
 
-test("video prompt stays a silent plate matched to the finding", () => {
-  const prompt = buildVideoPrompt({
+test("video prompt is a visual-only full-frame scene without finding wording", () => {
+  const finding = {
     title: "Shoppers want the total cost earlier",
     topic: "Checkout",
     detail: "People know the biweekly amount but not the full price.",
-  });
-  expect(prompt).toMatch(/no on-screen text/i);
-  expect(prompt).toMatch(/Shoppers want the total cost earlier/);
-  expect(prompt).toMatch(/biweekly amount/);
+  };
+  const prompt = buildVideoPrompt(sceneTemplate(finding));
+  expect(prompt).toMatch(/native vertical 9:16 full-frame/i);
+  expect(prompt).toMatch(/single continuous live-action shot/i);
+  expect(prompt).not.toMatch(/Shoppers want the total cost earlier/);
+  expect(prompt).not.toMatch(/biweekly amount/);
 });
