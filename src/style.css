@@ -141,6 +141,21 @@ nav button:hover,
 .tools {
   gap: 22px;
 }
+.tourInfo {
+  color: #607088;
+  background: #f5f7fa;
+}
+.tourInfo:hover {
+  background: #edf2fb;
+  color: var(--blue);
+}
+.clipWarm {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .search,
 kbd,
 .filter,

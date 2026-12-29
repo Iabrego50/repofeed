@@ -1,7 +1,7 @@
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import Discussion from "./Discussion";
-import { fetchClip } from "./media";
+import { clipUrl, releaseClipUrls } from "./media";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Volume2,
@@ -20,6 +20,7 @@ import {
   BookOpen,
   RotateCcw,
   UserRound,
+  Info,
 } from "lucide-react";
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
@@ -153,33 +154,39 @@ export default function Feed({
     localStorage.setItem(key, JSON.stringify(ids));
   }
   const [muted, mute] = useState(true);
-  const [file, provide] = useState({ id: "", url: "" });
+  const [clips, setClips] = useState<Record<string, string>>({});
   const movie = r?.media ? r.id : "";
   const src = movie
-    ? file.id === movie
-      ? file.url
-      : ""
+    ? (clips[movie] ?? "")
     : r?.clip
       ? "/story/reel-" + r.clip + ".mp4"
       : "";
+  const warm = list
+    .slice(Math.max(0, i), i + 3)
+    .filter((item) => item.media)
+    .map((item) => item.id);
+  const warmKey = warm.join("|");
   useEffect(() => {
-    if (!movie) return;
-    let active = true,
-      url = "";
-    fetchClip(movie)
-      .then((blob) => {
-        if (!active) return;
-        if (blob) url = URL.createObjectURL(blob);
-        provide({ id: movie, url });
-      })
-      .catch(() => {
-        if (active) provide({ id: movie, url: "" });
-      });
+    let active = true;
+    const ids = warmKey ? warmKey.split("|") : [];
+    releaseClipUrls(ids);
+    void Promise.all(
+      ids.map(async (id) => {
+        try {
+          const url = await clipUrl(id);
+          return [id, url] as const;
+        } catch {
+          return [id, ""] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      setClips(Object.fromEntries(entries));
+    });
     return () => {
       active = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [movie]);
+  }, [warmKey]);
   useEffect(() => {
     if (Capacitor.getPlatform() !== "android") return;
     const listener = NativeApp.addListener("backButton", () => {
@@ -385,6 +392,17 @@ export default function Feed({
             <span>Search reels</span>
             <kbd>/</kbd>
           </button>
+          <button
+            className="icon tourInfo"
+            aria-label="How Snap Snacks works"
+            onClick={() => {
+              setMenu(false);
+              show("tour");
+              onReplay();
+            }}
+          >
+            <Info />
+          </button>
           <div className="profileMenu">
             <button
               className="avatar"
@@ -459,6 +477,19 @@ export default function Feed({
               if (Math.abs(d) > 40) jump(i + Math.sign(d));
             }}
           >
+            <div className="clipWarm" aria-hidden>
+              {warm.slice(1).map((id) =>
+                clips[id] ? (
+                  <video
+                    key={id}
+                    src={clips[id]}
+                    preload="auto"
+                    muted
+                    playsInline
+                  />
+                ) : null,
+              )}
+            </div>
             <article key={r.id}>
               <Art item={r} />
               {src && (
@@ -466,12 +497,16 @@ export default function Feed({
                   loop
                   muted={muted}
                   playsInline
+                  preload="auto"
                   ref={video}
                   onError={() => {
-                    if (movie) provide({ id: movie, url: "" });
+                    if (movie)
+                      setClips((prev) => ({ ...prev, [movie]: "" }));
                   }}
                   src={src}
-                  poster={r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined}
+                  poster={
+                    r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined
+                  }
                 />
               )}
               <button
@@ -539,7 +574,7 @@ export default function Feed({
                       </button>
                     ) : (
                       <small style={{ color: "white" }}>
-                        {file.id === movie ? "Unavailable" : "Loading…"}
+                        {movie in clips ? "Unavailable" : "Loading…"}
                       </small>
                     ))}
                   <button
