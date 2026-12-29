@@ -45,9 +45,9 @@ export function createAuthStorage(): typeof nativeAuthStorage | Storage {
 export function authStorageKeyFromUrl(supabaseUrl: string): string {
   try {
     const host = new URL(supabaseUrl).hostname;
-    const ref = host.split(".")[0] || "repofeed";
+    const ref = host.split(".")[0] || "snap-snacks";
     return `sb-${ref}-auth-token`;
   } catch {
-    return "sb-repofeed-auth-token";
+    return "sb-snap-snacks-auth-token";
   }
 }

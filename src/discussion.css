@@ -1,0 +1,481 @@
+aside.discussion {
+  height: var(--height);
+  width: clamp(370px, 33vw, 470px);
+}
+.talk {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+  height: 100%;
+  box-shadow: 0 6px 24px #062d4e06;
+  --pad: clamp(17px, 1.65vw, 25px);
+}
+.talk h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 25px;
+  margin: var(--pad) var(--pad) 16px;
+}
+.talk h2 span {
+  background: #ebeffe;
+  color: var(--blue);
+  font: 700 14px "Instrument Sans Variable";
+  padding: 4px 9px;
+  border-radius: 20px;
+}
+.reactions,
+.types,
+.answer,
+.postActions,
+.byline,
+.write {
+  display: flex;
+  align-items: center;
+}
+.reactions {
+  gap: 7px;
+  padding: 0 var(--pad) 18px;
+  border-bottom: 1px solid var(--line);
+}
+.reactions button {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  flex: 1 0 auto;
+  gap: 6px;
+  height: 36px;
+  font-size: 13px;
+}
+.reactions button[aria-pressed="true"] {
+  border-color: #9ab1f4;
+}
+.reactions button:hover,
+.types button:hover {
+  background: #edf3ff;
+}
+.reactions b {
+  font-size: 12px;
+  color: #4d6180;
+}
+.reactions svg {
+  color: #208154;
+}
+.reactions button:nth-child(2) svg {
+  color: #b16a0a;
+}
+.reactions button:nth-child(3) svg {
+  color: #7453ba;
+}
+.thread {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 var(--pad);
+  min-height: 0;
+}
+.thread > div + div {
+  border-top: 1px solid #edf0f5;
+}
+.post {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr);
+  gap: 11px;
+  padding: 20px 0 16px;
+  overflow-wrap: anywhere;
+}
+.initials,
+.tag {
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  background: #e5edff;
+  color: #3757b2;
+  font-weight: 700;
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+}
+.tag {
+  height: auto;
+  width: auto;
+  font-size: 11px;
+  border-radius: 7px;
+  padding: 3px 7px;
+}
+.Question {
+  background: #efeaff;
+  color: #6a41a5;
+}
+.Action {
+  background: #ddf5e7;
+  color: #186a45;
+}
+.byline {
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.byline small {
+  font-size: 12px;
+}
+.post p {
+  margin: 5px 0 6px;
+  font-size: 15px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  color: #334961;
+}
+.postActions {
+  gap: 14px;
+}
+.postActions button {
+  font-size: 13px;
+  color: #526782;
+  padding: 3px 0;
+  gap: 5px;
+}
+.postActions button:hover {
+  color: var(--blue);
+}
+.nested {
+  margin-left: 17px;
+  border-left: 2px solid #e0e7f2;
+  padding: 0 0 0 22px;
+  margin-bottom: 18px;
+  grid-template-columns: 29px minmax(0, 1fr);
+}
+.nested .initials {
+  width: 29px;
+  height: 29px;
+  font-size: 11px;
+}
+.first {
+  height: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  color: #586b87;
+}
+.composer {
+  border-top: 1px solid var(--line);
+  padding: 15px var(--pad) var(--pad);
+}
+.types,
+.answer {
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: #51637b;
+}
+.answer {
+  height: 29px;
+  overflow: hidden;
+}
+.answer button {
+  margin-left: auto;
+}
+.types button {
+  border-radius: 14px;
+  padding: 6px 12px;
+  gap: 5px;
+}
+.write {
+  gap: 8px;
+  background: #f6f8fc;
+  border-radius: 15px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+}
+.write:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #eaf0ff;
+}
+.write textarea {
+  min-height: 0;
+  padding: 3px 0;
+  margin: 0;
+  background: none;
+  resize: none;
+  font:
+    500 15px/1.4 "Instrument Sans Variable",
+    sans-serif;
+  outline: none;
+  border: 0;
+}
+.send {
+  background: var(--blue);
+  color: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.discuss.mobile {
+  display: none;
+}
+.sheet {
+  margin: auto auto 0;
+  border-radius: 22px 22px 0 0;
+  height: min(78dvh, 700px);
+  width: min(100vw, 560px);
+  max-width: 100vw;
+}
+.sheet .talk {
+  border: 0;
+  border-radius: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet .close {
+  top: 10px;
+  right: 12px;
+}
+@media (max-height: 780px) {
+  .talk h2 {
+    margin: 15px var(--pad) 12px;
+  }
+  .post {
+    padding-top: 13px;
+    padding-bottom: 10px;
+  }
+  .nested {
+    padding-block: 0;
+    margin-bottom: 12px;
+  }
+  .composer {
+    padding-block: 10px;
+  }
+  .reactions {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 830px) {
+  .feed .discuss.mobile {
+    display: flex;
+    position: fixed;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    height: 42px;
+    min-width: 70px;
+    border-radius: 22px;
+  }
+  header nav {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .sheet .write textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 400px) {
+  .reactions button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .reactions {
+    gap: 4px;
+  }
+  .talk {
+    --pad: 12px;
+  }
+  .types button {
+    padding: 6px 9px;
+  }
+  header nav button {
+    padding: 0 9px;
+  }
+}
+.segments button {
+  font-size: 13px;
+  padding: 8px 13px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.segments button:hover {
+  border-color: #859ce8;
+  color: var(--blue);
+}
+.segments button[aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.sheet .subject {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #506379;
+  margin: 0 var(--pad) 16px;
+  overflow-wrap: anywhere;
+}
+.sheet::backdrop {
+  background: #062d4e33;
+  backdrop-filter: none;
+}
+.sheet[open] {
+  animation: reveal 0.24s ease-out;
+}
+.sheet {
+  --dx: 100%;
+  --dy: 0%;
+  margin: 0 0 0 auto;
+  border-radius: 24px 0 0 24px;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(460px, 48vw);
+  box-shadow: -15px 0 55px #062d4e19;
+}
+@keyframes reveal {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+@media (max-width: 830px) {
+  .sheet {
+    --dx: 0%;
+    --dy: 100%;
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+    height: min(82dvh, 740px);
+    width: min(100vw, 560px);
+  }
+}
+:root {
+  --filters: 76px;
+  --foot: 0px;
+}
+.segmentBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--filters);
+  padding-inline: 14px;
+}
+.segments {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.segments button {
+  flex: none;
+  white-space: nowrap;
+  font-size: 14px;
+  padding: 9px 18px;
+}
+.queryChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 135px;
+}
+main.feed {
+  height: calc(100dvh - var(--bar) - var(--filters) - var(--foot));
+  padding-bottom: 24px;
+}
+.feed .stage {
+  position: relative;
+  height: min(100%, 860px);
+  gap: 0;
+}
+.stage .arrows {
+  position: absolute;
+  left: calc(100% + 22px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.reelActions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.reelActions .detail,
+.reelActions .discuss {
+  font-size: clamp(13px, 3.8cqw, 16px);
+  border: 1px solid #ffffff55;
+  background: #ffffff21;
+  backdrop-filter: blur(10px);
+  border-radius: 24px;
+  min-height: 42px;
+  padding: 8px 3.5cqw;
+  gap: 7px;
+  white-space: nowrap;
+  color: white;
+}
+.reelActions button:hover {
+  background: #ffffff40;
+}
+.reelActions .discuss b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.reelActions .discuss svg {
+  width: 18px;
+}
+@media (min-width: 831px) {
+  .sheet {
+    width: min(450px, calc(50vw - min(24vh, 230px)));
+    min-width: 355px;
+  }
+}
+@media (max-width: 830px) {
+  :root {
+    --filters: 54px;
+    --foot: calc(58px + env(safe-area-inset-bottom));
+  }
+  main.feed {
+    padding-bottom: 0;
+  }
+  .segmentBar {
+    background: white;
+    padding: 0 0 5px;
+  }
+  .segments {
+    padding: 4px 12px;
+    gap: 6px;
+    scrollbar-width: none;
+  }
+  .segments button {
+    font-size: 13px;
+    padding: 8px 14px;
+  }
+}
+@container (max-width:310px) {
+  .reelActions .discuss span {
+    display: none;
+  }
+  .reelActions .detail,
+  .reelActions .discuss {
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+}
+@media (max-height: 540px) {
+  :root {
+    --filters: 44px;
+  }
+  .segments button {
+    padding: 5px 12px;
+  }
+  .reelActions .discuss span {
+    display: none;
+  }
+  .reelActions .detail,
+  .reelActions .discuss {
+    min-height: 32px;
+    padding: 4px 9px;
+  }
+}
