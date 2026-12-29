@@ -24,6 +24,7 @@ import {
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
+import { ViewerTour, type TourResult } from "./ViewerTour";
 import {
   prioritizeSnacks,
   resetPreviewOnboarding,
@@ -64,12 +65,16 @@ export default function Feed({
   items,
   user,
   member,
+  touring = false,
+  onTourFinish,
   onReplay,
   onMember,
 }: {
   items: Snack[];
   user: string;
   member: Member;
+  touring?: boolean;
+  onTourFinish: (result?: TourResult) => void | Promise<void>;
   onReplay: () => void;
   onMember: (member: Member) => void;
 }) {
@@ -85,7 +90,7 @@ export default function Feed({
     [id, select] = useState(
       () => new URLSearchParams(location.search).get("reel") || "",
     );
-  const [modal, show] = useState(""),
+  const [modal, show] = useState(() => (touring ? "tour" : "")),
     [paused, pause] = useState(
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
@@ -126,6 +131,21 @@ export default function Feed({
     select("");
     tick(0);
   }, [member.topics.length]);
+  async function completeTour(result?: TourResult) {
+    if (result) {
+      localStorage.setItem(key, JSON.stringify(result.saved));
+      save(result.saved);
+      view(false);
+      search("");
+      setForYou(false);
+      filter(result.topic);
+      select(result.id);
+      tick(0);
+      pause(false);
+    }
+    await onTourFinish(result);
+    show(result?.destination ?? "");
+  }
   function toggle() {
     if (!r) return;
     const ids = pinned ? saved.filter((x) => x !== r.id) : [...saved, r.id];
@@ -163,6 +183,12 @@ export default function Feed({
   useEffect(() => {
     if (Capacitor.getPlatform() !== "android") return;
     const listener = NativeApp.addListener("backButton", () => {
+      if (modal === "tour") {
+        document
+          .querySelector(".viewerTour")
+          ?.dispatchEvent(new Event("cancel", { cancelable: true }));
+        return;
+      }
       if (modal) {
         show("");
         return;
@@ -381,6 +407,7 @@ export default function Feed({
                     role="menuitem"
                     onClick={() => {
                       setMenu(false);
+                      show("tour");
                       onReplay();
                     }}
                   >
@@ -394,6 +421,7 @@ export default function Feed({
                     onClick={() => {
                       onMember(resetPreviewOnboarding());
                       setMenu(false);
+                      show("tour");
                       onReplay();
                     }}
                   >
@@ -590,7 +618,15 @@ export default function Feed({
           </div>
         )}
       </main>
-      {modal && modal !== "comments" && (
+      {modal === "tour" && (
+        <ViewerTour
+          items={items}
+          initial={topic || member.topics[0] || ""}
+          saved={saved}
+          finish={completeTour}
+        />
+      )}
+      {modal && modal !== "tour" && modal !== "comments" && (
         <Modal close={() => show("")}>
           {modal === "detail" && r ? (
             <>

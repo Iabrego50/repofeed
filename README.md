@@ -55,7 +55,7 @@ Research studio has a Responses view of every note, question, action, reply, and
 
 ## Invites, passwords, and viewer onboarding
 
-Researchers create invites in Research studio. Viewer invites need an email and display name. Researcher invites can be emailed or copied as a special `/invite?token=…` link. The token is stored hashed, expires in 7 days, works once, and can be revoked. Accepting the link sets a password, creates or links the Auth user, and writes `snack_members` from the invite record. Viewers then see the onboarding tour; researchers go straight to `/admin`. Sign-in includes Forgot password.
+Researchers create invites in Research studio. Viewer invites need an email and display name. Researcher invites can be emailed or copied as a special `/invite?token=…` link. The token is stored hashed, expires in 7 days, works once, and can be revoked. Accepting the link sets a password, creates or links the Auth user, and writes `snack_members` from the invite record. Viewers then see the Snap Snacks viewer tour; researchers go straight to `/admin`. Sign-in includes Forgot password.
 
 Invite email uses Resend so the message can carry Snap Snacks branding and the single-use link. Password reset uses Supabase Auth recovery mail. Sample preview mocks invites and shows the tour once per device, with Reset preview tour in the profile menu.
 

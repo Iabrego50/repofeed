@@ -94,3 +94,20 @@ export function prioritizeSnacks<T extends { topic: string }>(
     return left - right;
   });
 }
+
+/** Viewers see the first-login tour until onboarded; researchers never do. */
+export function shouldShowViewerTour(
+  member: Pick<Member, "role" | "onboarded_at">,
+  opts: { studio: boolean; replay?: boolean },
+) {
+  return (
+    !opts.studio &&
+    member.role === "viewer" &&
+    (!member.onboarded_at || !!opts.replay)
+  );
+}
+
+/** Persist tour completion: always mark onboarded; save chosen topic when finished. */
+export function topicsFromTourResult(topic: string | undefined) {
+  return topic ? [topic] : [];
+}

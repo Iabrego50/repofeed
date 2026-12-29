@@ -7,8 +7,14 @@ import { db, native, incomplete, load, type Snack } from "./data";
 import Feed from "./Feed";
 import Admin from "./Admin";
 import InviteAccept, { ResetPassword } from "./Invite";
-import Onboarding from "./Onboarding";
-import { loadMember, type Member } from "./lib/member";
+import type { TourResult } from "./ViewerTour";
+import {
+  loadMember,
+  saveMemberProfile,
+  shouldShowViewerTour,
+  topicsFromTourResult,
+  type Member,
+} from "./lib/member";
 import { Brand } from "./Brand";
 
 const admin =
@@ -189,28 +195,34 @@ export default function App() {
       </div>
     );
   const studio = import.meta.env.MODE !== "mobile" && admin;
-  const showTour =
-    !studio &&
-    member.role === "viewer" &&
-    (!member.onboarded_at || replay);
-  if (showTour)
-    return (
-      <Onboarding
-        items={items.filter((r) => r.live)}
-        member={member}
-        onDone={(next) => {
-          setMember(next);
-          setReplay(false);
-        }}
-      />
-    );
+  const profile = member;
+  const showTour = shouldShowViewerTour(profile, { studio, replay });
+  async function finishTour(result?: TourResult) {
+    const onboarded_at = profile.onboarded_at ?? new Date().toISOString();
+    const topics = result
+      ? topicsFromTourResult(result.topic)
+      : profile.topics;
+    const next: Member = {
+      ...profile,
+      onboarded_at,
+      topics,
+    };
+    await saveMemberProfile(profile.id, {
+      onboarded_at,
+      ...(result ? { topics } : {}),
+    });
+    setMember(next);
+    setReplay(false);
+  }
   return studio ? (
     <Admin items={items} refresh={refresh} user={session!} />
   ) : (
     <Feed
       user={session!}
       items={items.filter((r) => r.live)}
-      member={member}
+      member={profile}
+      touring={showTour}
+      onTourFinish={finishTour}
       onReplay={() => setReplay(true)}
       onMember={setMember}
     />
