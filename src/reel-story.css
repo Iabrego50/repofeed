@@ -1,28 +1,40 @@
-/* Bottom-left insight / quote overlay — matches owner mock layout. */
+/* Centered insight / quote overlay — bold sans, bottom actions stay put. */
 
 article:has(.reelStory) .surface {
-  background: linear-gradient(
-    180deg,
-    rgba(7, 10, 16, 0.55) 0%,
-    transparent 22%,
-    transparent 42%,
-    rgba(5, 9, 15, 0.35) 58%,
-    rgba(4, 8, 14, 0.78) 78%,
-    #050911f2 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 78% 48% at 50% 46%,
+      rgba(5, 9, 15, 0.48) 0%,
+      rgba(5, 9, 15, 0.22) 42%,
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 10, 16, 0.5) 0%,
+      transparent 18%,
+      transparent 58%,
+      rgba(5, 9, 15, 0.4) 78%,
+      rgba(4, 8, 14, 0.88) 100%
+    );
 }
 
 article:has(.reelStory) .swipe {
   display: none;
 }
 
+/* Fill space between top chips and transport; actions pin to bottom. */
 article:has(.reelStory) .copy {
-  max-width: min(100%, 92%);
-  margin-top: auto;
+  flex: 1;
+  min-height: 0;
+  margin-top: 0;
+  max-width: 100%;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3.2cqw;
-  padding-right: 2cqw;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0;
+  padding-right: 0;
 }
 
 article:has(.reelStory) .overlay {
@@ -31,24 +43,48 @@ article:has(.reelStory) .overlay {
 
 article:has(.reelStory) .top {
   margin-bottom: 0;
+  position: relative;
+  z-index: 3;
 }
 
 article:has(.reelStory) .transport {
   margin-top: 3.2cqw;
   gap: 10px;
+  position: relative;
+  z-index: 3;
 }
 
 .reelStory {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
   pointer-events: none;
   color: #fffcf6;
-  text-shadow: 0 1px 10px #0008;
-  width: 100%;
+  text-align: center;
+  width: min(90%, 34rem);
+  max-width: calc(100% - 6cqw);
+  max-height: calc(100% - 8cqw);
+  padding: 5.5cqw 4.5cqw;
+  box-sizing: border-box;
+  /* Soft center scrim for bright stills */
+  background: radial-gradient(
+    ellipse 58% 62% at 50% 50%,
+    rgba(4, 8, 14, 0.58) 0%,
+    rgba(4, 8, 14, 0.3) 46%,
+    transparent 74%
+  );
+  text-shadow:
+    0 1px 2px #000a,
+    0 2px 14px #0009,
+    0 0 28px #0006;
 }
 
 .rsLabel {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1.8cqw;
   font-size: clamp(11px, 3.2cqw, 14px);
   font-weight: 650;
@@ -77,16 +113,17 @@ article:has(.reelStory) .transport {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 18ch;
 }
 
 .rsStage {
   position: relative;
-  min-height: 18cqw;
+  min-height: 14cqw;
 }
 
 .rsBeat {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: 0;
   width: 100%;
   opacity: 0;
   transform: translateY(10px);
@@ -107,7 +144,7 @@ article:has(.reelStory) .transport {
 }
 
 .rsHeadline {
-  margin: 0;
+  margin: 0 auto;
   font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
   font-weight: 730;
   font-size: clamp(22px, 7.4cqw, 34px);
@@ -118,7 +155,7 @@ article:has(.reelStory) .transport {
 }
 
 .rsQuoteBeat .rsQuote {
-  margin: 0;
+  margin: 0 auto;
   font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
   font-weight: 620;
   font-style: normal;
@@ -143,13 +180,15 @@ article:has(.reelStory) .transport {
   letter-spacing: 0.02em;
   color: #e8e8e4;
   opacity: 0.92;
+  text-align: center;
 }
 
 .rsSegments {
   display: flex;
   gap: 6px;
-  margin-top: 3.2cqw;
+  margin: 3.2cqw auto 0;
   width: min(42%, 160px);
+  justify-content: center;
 }
 
 .rsSegments i {
@@ -178,10 +217,12 @@ article:has(.reelStory) .transport {
   font-size: clamp(15px, 4.8cqw, 20px);
 }
 
-/* Green View insight pill + aligned action row */
+/* Green View insight pill + aligned action row (bottom) */
 article:has(.reelStory) .reelActions {
   gap: 10px;
   margin-top: 0;
+  position: relative;
+  z-index: 2;
 }
 
 article:has(.reelStory) .reelActions .detail {
@@ -210,6 +251,10 @@ article:has(.reelStory) .reelActions .discuss {
 }
 
 @media (max-height: 560px) {
+  .reelStory {
+    padding: 3cqw 3.5cqw;
+    max-height: calc(100% - 4cqw);
+  }
   .rsLabel {
     margin-bottom: 1.2cqw;
   }
@@ -220,8 +265,8 @@ article:has(.reelStory) .reelActions .discuss {
   .rsQuoteBeat .rsQuote {
     font-size: clamp(15px, 4.8cqw, 20px);
   }
-  article:has(.reelStory) .copy {
-    gap: 2cqw;
+  .rsSegments {
+    margin-top: 2cqw;
   }
 }
 

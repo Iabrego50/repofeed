@@ -5,8 +5,8 @@ import { fitClass, story, storyBeat } from "./lib/reel-story";
 type Item = { title: string; topic: string; study: string; detail: string };
 
 /**
- * Bottom-left insight → quote overlay. Follows the media/still clock via
- * `progress` so pause and seek stay in sync.
+ * Centered insight → quote overlay. Follows the media/still clock via
+ * `progress` so pause and seek stay in sync. Actions stay at the bottom.
  */
 export function ReelStory({
   item,

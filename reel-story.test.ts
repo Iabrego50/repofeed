@@ -88,7 +88,7 @@ test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory
   expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
 });
 
-test("ReelStory uses bottom-left insight/quote markup", () => {
+test("ReelStory uses centered insight/quote markup", () => {
   const src = readFileSync("src/ReelStory.tsx", "utf8");
   expect(src).toContain("rsHeadline");
   expect(src).toContain("rsQuote");
