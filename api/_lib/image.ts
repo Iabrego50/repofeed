@@ -227,8 +227,8 @@ export async function generateImagesForIds(
       errors.push({ id, error: "Reel not found" });
       continue;
     }
-    // Ready AI video (or user-uploaded clip) keeps playing as video.
-    if (row.media && (row.video_status === "ready" || !row.video_status)) {
+    // Any reel with media (ready, failed-retry leftover, or user clip) stays video.
+    if (row.media) {
       skipped.push({ id, reason: "Reel already has a video" });
       continue;
     }
@@ -264,7 +264,7 @@ export async function listMissingImageIds(limit = MAX_IMAGE_IDS): Promise<string
   const ids: string[] = [];
   for (const row of data ?? []) {
     // Safety net if a video row slips past the filter.
-    if (row.media && (row.video_status === "ready" || !row.video_status)) continue;
+    if (row.media) continue;
     ids.push(row.id as string);
     if (ids.length >= limit) break;
   }

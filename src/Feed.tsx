@@ -290,7 +290,12 @@ export default function Feed({
     };
   }, [i, list, src, playing]);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => tick(0));
+    // Any reel change (jump, auto-advance, topic filter, search) resets still motion.
+    const frame = requestAnimationFrame(() => {
+      tick(0);
+      setStillSeekProgress(0);
+      setStillRestartKey(0);
+    });
     row.current?.scrollIntoView({ block: "nearest" });
     return () => cancelAnimationFrame(frame);
   }, [r?.id]);
