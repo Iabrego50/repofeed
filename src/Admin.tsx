@@ -250,7 +250,9 @@ export default function Admin({
               <p>
                 {drafts[0].media
                   ? "The full clip will be shared. Confirm consent and remove identifying details before publishing."
-                  : "Check each insight, edit wording, and keep only the ones you want. Saving starts a matching vertical video in the background."}
+                  : db
+                    ? "Check each insight, edit wording, and keep only the ones you want. Saving starts a matching vertical video in the background."
+                    : "Check each insight, edit wording, and keep only the ones you want. Sample preview does not generate videos."}
               </p>
               <div className="review">
                 {drafts[0].media && (
