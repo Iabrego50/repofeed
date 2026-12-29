@@ -41,6 +41,21 @@ export function summarizeVisualResult(result: VisualJobResult): string {
   return lines.join(" ").trim();
 }
 
+/** Split status vs errors so the studio shows each failure only once. */
+export function splitVisualFeedback(result: VisualJobResult): {
+  note: string;
+  alert: string;
+} {
+  return {
+    note: summarizeVisualResult({
+      generated: result.generated,
+      skipped: result.skipped,
+      queued: result.queued,
+    }),
+    alert: summarizeVisualResult({ errors: result.errors }),
+  };
+}
+
 async function token() {
   const session = await db?.auth.getSession();
   const access = session?.data.session?.access_token;

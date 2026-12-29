@@ -22,7 +22,7 @@ import {
   prepareInsights,
   pumpVideos,
   retryVideo,
-  summarizeVisualResult,
+  splitVisualFeedback,
 } from "./lib/studio";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
@@ -155,19 +155,31 @@ export default function Admin({
       if (!existing && selected[0]?.media)
         await saveClip(selected[0].id, files[0]);
       await write(selected, remove);
+      let visualNote = "";
+      let visualAlert = "";
       if (!remove && db && !selected[0]?.media) {
-        const result = await enqueueVideos(selected.map((item) => item.id));
-        const summary = result ? summarizeVisualResult(result) : "";
-        if (summary) setNote(summary);
-        if (result?.errors?.length) {
-          throw Error(summarizeVisualResult({ errors: result.errors, skipped: result.skipped }));
+        try {
+          const result = await enqueueVideos(selected.map((item) => item.id));
+          if (result) {
+            const parts = splitVisualFeedback(result);
+            visualNote = parts.note;
+            visualAlert = parts.alert;
+          }
+        } catch (e) {
+          visualAlert =
+            e && typeof e === "object" && "message" in e
+              ? String(e.message)
+              : "Image generation failed.";
         }
       }
       await refresh();
       if (remove && drafts[0].media) await removeClip(remove);
+      // Always close the editor after a successful write, even if visuals failed.
       close();
       view("All");
       search("");
+      if (visualNote) setNote(visualNote);
+      if (visualAlert) fail(visualAlert);
     });
   }
   const existing =
@@ -228,11 +240,10 @@ export default function Admin({
                   run(async () => {
                     const result = await backfillVisuals();
                     await refresh();
-                    const summary = result ? summarizeVisualResult(result) : "";
-                    if (summary) setNote(summary);
-                    if (result?.errors?.length) {
-                      fail(summarizeVisualResult({ errors: result.errors, skipped: result.skipped }));
-                    }
+                    if (!result) return;
+                    const { note: status, alert } = splitVisualFeedback(result);
+                    if (status) setNote(status);
+                    if (alert) fail(alert);
                   })
                 }
               >
@@ -302,16 +313,10 @@ export default function Admin({
                       run(async () => {
                         const result = await retryVideo(r.id);
                         await refresh();
-                        const summary = result ? summarizeVisualResult(result) : "";
-                        if (summary) setNote(summary);
-                        if (result?.errors?.length) {
-                          fail(
-                            summarizeVisualResult({
-                              errors: result.errors,
-                              skipped: result.skipped,
-                            }),
-                          );
-                        }
+                        if (!result) return;
+                        const { note: status, alert } = splitVisualFeedback(result);
+                        if (status) setNote(status);
+                        if (alert) fail(alert);
                       })
                     }
                   >

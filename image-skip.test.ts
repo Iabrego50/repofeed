@@ -28,6 +28,8 @@ test("generateImagesForIds skips existing image_path unless force", async () => 
   expect(image).toContain("if (row.image_path && !force)");
   expect(image).toContain('reason: "Reel already has an image"');
   expect(image).toContain('reason: "Reel already has a video"');
+  // Any media=true reel is skipped (including failed-retry leftovers).
+  expect(image).toMatch(/if \(row\.media\) \{\s*skipped\.push/);
   // Save/publish enqueue uses default force:false; only retry/admin force:true.
   const enqueue = readFileSync("api/visuals/enqueue.ts", "utf8");
   expect(enqueue).toMatch(/generateImagesForIds\(ids\)/);
@@ -46,7 +48,9 @@ test("listMissingImageIds excludes video reels in the query", async () => {
 });
 
 test("summarizeVisualResult surfaces skips and failures", async () => {
-  const { summarizeVisualResult } = await import("./src/lib/studio");
+  const { summarizeVisualResult, splitVisualFeedback } = await import(
+    "./src/lib/studio"
+  );
   expect(
     summarizeVisualResult({
       skipped: [{ id: "a", reason: "Reel already has a video" }],
@@ -60,20 +64,32 @@ test("summarizeVisualResult surfaces skips and failures", async () => {
   expect(
     summarizeVisualResult({ generated: ["1", "2"] }),
   ).toContain("Generated 2 image(s)");
+  const split = splitVisualFeedback({
+    generated: ["1"],
+    skipped: [{ id: "a", reason: "Reel already has a video" }],
+    errors: [{ id: "abcdefghijkl", error: "boom" }],
+  });
+  expect(split.note).toContain("Generated 1");
+  expect(split.note).toContain("Reel already has a video");
+  expect(split.note).not.toContain("boom");
+  expect(split.alert).toContain("boom");
+  expect(split.alert).not.toContain("Generated");
 });
 
-test("feed restarts Ken Burns on loop and clears seek on advance", async () => {
+test("feed restarts Ken Burns on loop and clears seek on every reel change", async () => {
   const { readFileSync } = await import("node:fs");
   const feed = readFileSync("src/Feed.tsx", "utf8");
   expect(feed).toContain("setStillRestartKey");
   expect(feed).toContain("restartKey={stillRestartKey}");
-  expect(feed).toMatch(/action === "advance"[\s\S]*setStillSeekProgress\(0\)/);
   expect(feed).toMatch(/action === "loop"[\s\S]*setStillRestartKey/);
+  expect(feed).toMatch(/\[r\?\.id\][\s\S]*setStillSeekProgress\(0\)/);
 });
 
-test("studio surfaces visual results in Admin", async () => {
+test("studio surfaces visual results once and closes editor after save", async () => {
   const { readFileSync } = await import("node:fs");
   const admin = readFileSync("src/Admin.tsx", "utf8");
-  expect(admin).toContain("summarizeVisualResult");
+  expect(admin).toContain("splitVisualFeedback");
   expect(admin).toContain('role="status"');
+  expect(admin).toContain("Always close the editor after a successful write");
+  expect(admin).not.toContain("summarizeVisualResult({ errors: result.errors, skipped");
 });
