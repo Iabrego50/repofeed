@@ -184,7 +184,7 @@ export default function Admin({
                   })
                 }
               >
-                Backfill visuals
+                Regenerate all visuals
               </button>
             )}
             <button className="primary" onClick={() => show(true)}>

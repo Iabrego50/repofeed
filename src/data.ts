@@ -31,8 +31,11 @@ export type Snack = {
     scene: string;
     beats: {
       at: number;
-      type: "kinetic" | "quote" | "steps" | "before_after" | "stat" | "diagram";
-      text: string;
+      type: "scene" | "icons" | "diagram" | "shapes" | "contrast" | string;
+      motif?: string;
+      image?: string;
+      icons?: string[];
+      text?: string;
       sub?: string;
       items?: string[];
     }[];
@@ -85,57 +88,67 @@ export const seed: Snack[] = [
   duration: 12,
   live: true,
   visual_mode: "hybrid" as const,
-  storyboard: {
-    mode: "hybrid" as const,
-    scene: `${topic}: ${title}`,
-    beats: [
-      {
-        at: 0,
-        type: "kinetic" as const,
-        text: detail.replace(/^["“]|["”]$/g, "").split(/(?<=[.!?])\s/)[0].slice(0, 90),
-      },
-      {
-        at: 4,
-        type: "quote" as const,
-        text: detail.replace(/^["“]|["”]$/g, ""),
-      },
-      { at: 8, type: "kinetic" as const, text: title, sub: study },
-    ],
-  },
+  storyboard:
+    i === 1
+      ? {
+          mode: "hybrid" as const,
+          scene: "old text storyboard",
+          beats: [{ at: 0, type: "kinetic", text: title }],
+        }
+      : {
+          mode: "hybrid" as const,
+          scene: `${topic}: ${title}`,
+          beats: [
+            { at: 0, type: "scene" as const, motif: `${topic} ${title}` },
+            { at: 4, type: "icons" as const, motif: `${topic} ${detail}`, icons: ["receipt", "clock", "check"] },
+            { at: 8, type: "contrast" as const, motif: `${topic} ${title}` },
+          ],
+        },
 }));
-const localKey = "snacks-preview-1";
+const localKey = "snacks-preview-visual";
 
 function clip(value: string, max: number) {
   return value.replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+function visualIcons(text: string) {
+  const value = text.toLowerCase();
+  if (/\b(price|cost|pay|payday|receipt|money)\b/.test(value)) return ["receipt", "clock", "check"];
+  if (/\b(safe|safety|trust|ethics|consent)\b/.test(value)) return ["shield", "people", "check"];
+  if (/\b(story|decision|evidence|claim)\b/.test(value)) return ["path", "spark", "check"];
+  return ["spark", "path", "check"];
+}
+
+export function isTextStoryboard(board: Snack["storyboard"]) {
+  if (!board?.beats?.length) return true;
+  return board.beats.some(
+    (beat) =>
+      Boolean(beat.text || beat.sub || beat.items) ||
+      !["scene", "icons", "diagram", "shapes", "contrast"].includes(beat.type),
+  );
+}
+
 export function fallbackStoryboard(
   row: Pick<Snack, "title" | "topic" | "detail" | "media">,
 ): NonNullable<Snack["storyboard"]> {
-  const quote = row.detail.match(/[“"]([^”"]{12,140})[”"]/)?.[1];
   const abstract = /\b(strategy|framework|structure|process|principle|ethics|policy)\b/i.test(
     `${row.title} ${row.topic} ${row.detail}`,
   );
+  const motif = clip(`${row.topic} ${row.title} ${row.detail}`, 180);
   const mode = row.media ? "hybrid" : abstract ? "animation" : "hybrid";
   return {
     mode,
     scene: clip(`${row.topic}: ${row.title}. ${row.detail}`, 400),
     beats: [
-      {
-        at: 0,
-        type: "kinetic",
-        text: clip(row.detail.replace(/^["“]|["”]$/g, "").split(/(?<=[.!?])\s/)[0] || row.title, 90),
-      },
-      quote
-        ? { at: 4, type: "quote", text: clip(quote, 140) }
-        : { at: 4, type: "steps", text: "What this means", items: [clip(row.detail, 90)] },
-      { at: 8, type: "kinetic", text: clip(row.detail, 110), sub: clip(row.topic, 24) },
+      { at: 0, type: "scene", motif },
+      { at: 4, type: "icons", motif, icons: visualIcons(motif) },
+      { at: 8, type: abstract ? "diagram" : "contrast", motif },
     ],
   };
 }
 
 export function withStoryboard(row: Snack): Snack {
-  if (row.storyboard?.beats?.length) return row;
+  if (row.storyboard && !isTextStoryboard(row.storyboard)) return row;
   const storyboard = fallbackStoryboard(row);
   return {
     ...row,

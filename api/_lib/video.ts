@@ -71,13 +71,13 @@ export function buildVideoPrompt(
     row.scene?.trim() ||
     `${row.topic}: show the specific moment behind "${row.title}". ${row.detail}`;
   return [
-    "Vertical 9:16 silent live-action shot. The app overlays all captions later, so nothing readable may appear in the frame.",
+    "Vertical 9:16 silent live-action shot. The app already shows every word as UI text, so the picture must contain no on-screen text at all.",
     `Depict this exact scene, not generic b-roll: ${scene}`,
     `The finding is: ${row.title}. ${row.detail}`,
     "Show the people, place, objects, and action that make that finding visible.",
     "Photorealistic, practical light, subtle handheld camera, muted colors.",
     "People from behind, as hands, silhouettes, or out of focus.",
-    "No handshakes, lightbulbs, charts, office teams, on-screen text, captions, logos, watermarks, UI, or readable documents.",
+    "No handshakes, lightbulbs, charts, office teams, letters, numbers, captions, labels, signs, screens, logos, watermarks, UI, or readable documents.",
   ].join(" ");
 }
 

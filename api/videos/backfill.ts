@@ -23,13 +23,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     for (const row of data ?? []) {
       const userClip = row.media && !row.video_status && !row.storyboard;
       if (userClip) continue;
-      if (!ids.length && row.storyboard && row.video_status === "ready") continue;
       const update = await supabase
         .from("snacks")
         .update({
           video_status: "queued",
           video_error: null,
           video_job_id: null,
+          storyboard: null,
           visual_mode: mode,
           video_updated_at: new Date().toISOString(),
         })

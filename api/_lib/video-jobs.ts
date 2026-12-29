@@ -1,5 +1,6 @@
 import { createServerSupabase } from "./supabase.js";
-import { planStoryboard, type Storyboard, type VisualMode } from "./storyboard.js";
+import { illustrateStoryboard } from "./illustrate.js";
+import { isTextStoryboard, planStoryboard, type Storyboard, type VisualMode } from "./storyboard.js";
 import {
   CLIP_BUCKET,
   MAX_VIDEO_ATTEMPTS,
@@ -79,8 +80,9 @@ export async function processPendingVideos(budgetMs = 90_000) {
       try {
         let board = row.storyboard;
         let mode = row.visual_mode;
-        if (!board || !mode) {
+        if (!board || !mode || isTextStoryboard(board)) {
           board = await planStoryboard(row, mode);
+          board = await illustrateStoryboard(supabase, row.id, board);
           mode = board.mode;
           await mark(supabase, row.id, {
             storyboard: board,

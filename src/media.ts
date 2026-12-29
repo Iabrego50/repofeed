@@ -49,6 +49,12 @@ export async function fetchClip(id: string) {
   if (error) throw error;
   return data;
 }
+export async function fetchStoryFrame(name: string) {
+  if (!db) return undefined;
+  const { data, error } = await db.storage.from(bucket).download(name);
+  if (error) throw error;
+  return data;
+}
 export async function duration(file: File) {
   if (file.size > 25 * 1024 * 1024) throw Error("Use a clip under 25 MB.");
   const v = document.createElement("video");

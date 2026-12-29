@@ -52,9 +52,9 @@ export function previewInsights(text: string, study: string, topic: string): Sna
       mode: "hybrid",
       scene: `${topic}: ${detail.slice(0, 80)}`,
       beats: [
-        { at: 0, type: "kinetic", text: detail.slice(0, 90) },
-        { at: 4, type: "quote", text: detail.slice(0, 140) },
-        { at: 8, type: "kinetic", text: study, sub: topic },
+        { at: 0, type: "scene", motif: `${topic} ${detail.slice(0, 80)}` },
+        { at: 4, type: "icons", motif: detail.slice(0, 80), icons: ["spark", "path", "check"] },
+        { at: 8, type: "shapes", motif: study },
       ],
     },
   }));

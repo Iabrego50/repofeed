@@ -78,11 +78,11 @@ test("video prompt stays a silent plate", () => {
     detail: "People know the biweekly amount but not the full price.",
     scene: "A shopper at a furniture counter turns a receipt over looking for the total.",
   });
-  expect(prompt).toMatch(/nothing readable/i);
+  expect(prompt).toMatch(/no on-screen text/i);
   expect(prompt).toMatch(/furniture counter/);
 });
 
-test("fallback storyboard prefers animation for abstract findings", () => {
+test("fallback storyboard stays visual and prefers animation for abstract findings", () => {
   const board = fallbackStoryboard({
     title: "Use a five-beat structure to show the decision path",
     topic: "Strategy",
@@ -90,9 +90,10 @@ test("fallback storyboard prefers animation for abstract findings", () => {
   });
   expect(board.mode).toBe("animation");
   expect(board.beats.length).toBeGreaterThan(1);
+  expect(board.beats.every((beat) => beat.motif && !("text" in beat))).toBe(true);
 });
 
-test("viewer fallback overlays existing clips and animates abstract reels", () => {
+test("viewer fallback replaces stored text storyboards", () => {
   const hybrid = fallbackStoryboard({
     title: "Specific details make stories more memorable and defensible",
     topic: "Strategy",
@@ -108,21 +109,31 @@ test("viewer fallback overlays existing clips and animates abstract reels", () =
     detail: "Belmont is the foundation of formal research ethics: respect for persons, beneficence, and justice.",
     live: true,
     art: 0,
-    duration: 12,
+    duration: 5,
     media: false,
+    storyboard: {
+      mode: "hybrid",
+      scene: "old",
+      beats: [{ at: 0, type: "kinetic", text: "Belmont is the foundation of formal research ethics" }],
+    },
   });
   expect(animated.storyboard?.mode).toBe("animation");
+  expect(animated.storyboard?.beats.every((beat) => !beat.text)).toBe(true);
   expect(animated.duration).toBe(12);
 });
 
-test("storyboard normalizer drops empty beats", () => {
+test("storyboard normalizer drops text beats", () => {
   const fallback = fallbackStoryboard({
     title: "Lead with the answer",
     topic: "Strategy",
     detail: "Start with the finding.",
   });
   const board = normalizeStoryboard(
-    { mode: "hybrid", scene: "A presenter opens with the decision.", beats: [{ at: 0, type: "kinetic", text: "" }] },
+    {
+      mode: "hybrid",
+      scene: "A presenter opens with the decision.",
+      beats: [{ at: 0, type: "kinetic", text: "Lead with the answer" } as never],
+    },
     fallback,
   );
   expect(board.beats).toEqual(fallback.beats);

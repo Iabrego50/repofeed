@@ -41,9 +41,12 @@ commit;
 -- Private Supabase Storage bucket. A viewer can read only an attached, published clip.
 begin;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('snap-clips','snap-clips',false,26214400,array['video/mp4']);
+values('snap-clips','snap-clips',false,26214400,array['video/mp4','image/jpeg']);
 create policy clip_read on storage.objects for select to authenticated using (
  bucket_id='snap-clips' and exists(select 1 from public.snacks s where s.media and s.live and s.id::text||'.mp4'=objects.name)
+);
+create policy story_frame_read on storage.objects for select to authenticated using (
+ bucket_id='snap-clips' and name ~ '^[0-9a-f-]{36}-story-[0-9]+\.jpg$' and exists(select 1 from public.snacks s join public.snack_members m on m.id=(select auth.uid()) where s.live and s.id::text=split_part(name,'-story-',1))
 );
 create policy clip_edit on storage.objects for all to authenticated using (
  bucket_id='snap-clips' and exists(select 1 from public.snack_members where role='researcher' and id=(select auth.uid()))
