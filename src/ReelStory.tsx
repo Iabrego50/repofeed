@@ -1,42 +1,10 @@
-import "./reel-story.css";
 import { useLayoutEffect, useRef } from "react";
-import {
-  MIN_FIT_SCALE,
-  fitClass,
-  nextFitScale,
-  story,
-  storyBeat,
-} from "./lib/reel-story";
+import "./reel-story.css";
+import { story } from "./lib/kin-story";
 
 type Item = { title: string; topic: string; study: string; detail: string };
 
-/** Shrinks the beat until it fits its box; clamps with an ellipsis at the floor. */
-function fit(stage: HTMLElement, box: HTMLElement) {
-  const text = box.firstElementChild as HTMLElement | null;
-  if (!text) return;
-  box.style.removeProperty("--fit");
-  text.classList.remove("snClamp");
-  text.style.removeProperty("--lines");
-  const style = getComputedStyle(stage);
-  const room =
-    stage.clientHeight -
-    parseFloat(style.paddingTop) -
-    parseFloat(style.paddingBottom);
-  if (!(room > 0)) return;
-  let scale = 1;
-  while (box.offsetHeight > room + 1 && scale > MIN_FIT_SCALE) {
-    scale = nextFitScale(scale);
-    box.style.setProperty("--fit", String(scale));
-  }
-  if (box.offsetHeight > room + 1) {
-    const line = parseFloat(getComputedStyle(text).lineHeight);
-    text.style.setProperty(
-      "--lines",
-      String(Math.max(1, Math.floor(room / line))),
-    );
-    text.classList.add("snClamp");
-  }
-}
+const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 export function ReelStory({
   item,
@@ -45,47 +13,127 @@ export function ReelStory({
   item: Item;
   progress: number;
 }) {
-  const { headline, support, quote } = story(item);
-  const second = storyBeat(progress, support) === "support";
-  const line = second ? support : headline;
-  const stage = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const fraction = useRef(progress);
   useLayoutEffect(() => {
-    const s = stage.current,
-      b = box.current;
-    if (!s || !b) return;
-    let live = true;
-    const run = () => live && fit(s, b);
-    run();
-    void document.fonts?.ready.then(run);
-    const watch =
-      typeof ResizeObserver === "function" ? new ResizeObserver(run) : null;
-    watch?.observe(s);
-    return () => {
-      live = false;
-      watch?.disconnect();
+    fraction.current = progress;
+  }, [progress]);
+  const { beats } = story(item);
+  useLayoutEffect(() => {
+    const root = ref.current!;
+    const video = root.closest("article")?.querySelector("video");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const stroke = root.querySelector<SVGPathElement>(".kinStroke");
+    const scenes = Array.from(
+      root.querySelectorAll<HTMLElement>(".kinScene"),
+    ).map((el) => ({
+      el,
+      lines: Array.from(el.querySelectorAll<HTMLElement>(".kinInk")),
+    }));
+    let id = 0,
+      prev = -1;
+    const draw = () => {
+      const p =
+        video && video.duration > 0 && !video.error
+          ? video.currentTime / video.duration
+          : fraction.current;
+      const u = Math.min(0.999999, clamp(p));
+      if (u !== prev) {
+        prev = u;
+        const n = scenes.length,
+          phase = u * n,
+          which = Math.floor(phase),
+          t = phase - which;
+        if (stroke)
+          stroke.style.strokeDashoffset = String(
+            reduced.matches ? 0 : (1 - clamp((t - 0.145) / 0.165)) ** 2,
+          );
+        scenes.forEach(({ el, lines }, i) => {
+          el.hidden = i !== which;
+          if (i !== which) return;
+          const exit =
+            reduced.matches || n === 1 || i === n - 1
+              ? 0
+              : clamp((t - 0.913) / 0.087) ** 2;
+          el.style.opacity = String(1 - exit);
+          el.style.transform = "translateY(" + -exit * 12 + "%)";
+          lines.forEach((line, j) => {
+            const incoming =
+              reduced.matches || (video?.paused && u === 0)
+                ? 1
+                : clamp((t - j * 0.043) / 0.205);
+            const rest = (1 - incoming) ** 4;
+            const x = 0;
+            line.style.transform =
+              "translate3d(" +
+              x +
+              "%," +
+              (i === 1 ? 45 : 110) * rest +
+              "%,0) scale(" +
+              (1 - rest * 0.045) +
+              ")";
+            line.style.opacity = String(clamp(incoming * 3.6));
+          });
+        });
+      }
+      id = requestAnimationFrame(draw);
     };
-  }, [line, second]);
+    draw();
+    return () => cancelAnimationFrame(id);
+  }, [item.title, item.study, item.detail]);
   return (
-    <section className="snStory" aria-label={item.title}>
-      <div className="snMeta">
-        <b>{item.topic}</b>
-        <span>{item.study}</span>
-      </div>
-      <div className="snStage" ref={stage}>
-        <div
-          key={second ? "support" : "headline"}
-          ref={box}
-          className={"snLine " + (second ? "snSupport " : "") + fitClass(line)}
-        >
-          {second ? quote ? <q>{line}</q> : <p>{line}</p> : <h1>{line}</h1>}
-        </div>
-      </div>
-      <div className="snBeats" aria-hidden="true">
-        {(support ? [false, true] : [false]).map((v) => (
-          <i key={+v} className={v === second ? "active" : ""} />
-        ))}
-      </div>
-    </section>
+    <div className="kinStory" ref={ref} role="group" aria-label={item.title}>
+      {beats.map((beat, i) => {
+        const lines = beat.split("|"),
+          max = Math.max(...lines.map((l) => l.length));
+        const size =
+          lines.length === 1
+            ? Math.min(10, Math.sqrt(2100 / Math.max(1, max)))
+            : Math.min(14.6, 159 / max);
+        return (
+          <div
+            className={"kinScene " + (lines.length === 1 ? "kinAuto" : "")}
+            key={i}
+            hidden={i !== 0}
+            style={{ fontSize: size + "cqw" }}
+          >
+            {lines.map((line, j) => (
+              <span key={j} className="kinMask">
+                <span
+                  className={
+                    "kinInk " +
+                    (j === lines.length - 1 && j > 0 ? "kinAccent" : "")
+                  }
+                >
+                  {i === 0 && j === lines.length - 1 && j > 0 ? (
+                    <span className="kinMarked">
+                      {line}
+                      <svg
+                        viewBox="0 0 240 14"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          className="kinStroke"
+                          d="M3 11 Q104 -2 237 6"
+                          stroke="currentColor"
+                          strokeWidth="3.3"
+                          strokeLinecap="round"
+                          fill="none"
+                          pathLength="1"
+                          strokeDasharray="1"
+                        />
+                      </svg>
+                    </span>
+                  ) : (
+                    line
+                  )}
+                </span>
+              </span>
+            ))}
+          </div>
+        );
+      })}
+    </div>
   );
 }

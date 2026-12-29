@@ -1,209 +1,105 @@
-article:has(.snStory) .surface {
+@font-face {
+  font-family: SnackEditorial;
+  src: url("./playfair.ttf") format("truetype");
+  font-style: italic;
+  font-display: swap;
+}
+article:has(.kinStory) .surface {
   background: linear-gradient(
-    #00171480,
-    #021b1a8c 16%,
-    #021b1ab8 34%,
-    #021b1ab8 62%,
-    #021b1ad9 80%,
-    #021513f5 100%
+    180deg,
+    rgba(7, 10, 16, 0.67),
+    transparent 24%,
+    rgba(7, 11, 17, 0.36) 36%,
+    rgba(7, 11, 17, 0.59) 51%,
+    rgba(4, 9, 15, 0.87) 78%,
+    #050911f7
   );
 }
-article:has(.snStory) .top {
-  flex: none;
-  min-height: 44px;
-}
-/* Paused indicator lives in the top row so it never covers the story. */
-.snPaused {
-  order: 1;
-  margin-left: auto;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #06172885;
-}
-.snPaused svg {
-  width: 20px;
-  height: 20px;
-}
-.top .snPaused ~ .icon {
-  order: 2;
-  margin-left: 0;
-}
-article:has(.snStory) .copy {
-  flex: 1 1 0;
-  min-height: 0;
-  margin-top: 0;
-  display: flex;
-  flex-direction: column;
-}
-article:has(.snStory) .reelActions {
-  flex: none;
-}
-.snStory {
-  color: white;
+.kinStory {
   position: relative;
+  pointer-events: none;
+  color: #fffcf6;
+  margin: 0 0 10cqw;
   isolation: isolate;
-  overflow-wrap: anywhere;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  min-height: 0;
-  margin: auto 0;
-  padding: 12px 0;
 }
-.snMeta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  max-width: 100%;
-  gap: 2.6cqw;
+.kinScene {
   font:
-    650 3.5cqw/1.3 "Instrument Sans Variable",
+    650 10cqw/1.045 "Instrument Sans Variable",
     sans-serif;
+  letter-spacing: -0.056em;
+  text-align: center;
+  transform-origin: center bottom;
 }
-.snMeta b {
-  color: #c0fa90;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-size: 3cqw;
-  flex: none;
-  max-width: 60%;
+.kinScene[hidden] {
+  display: none;
 }
-.snMeta span {
-  border-left: 1px solid #ffffff7a;
-  padding-left: 2.6cqw;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.snStage {
-  box-sizing: border-box;
-  width: 100%;
-  flex: 0 1 50cqw;
-  min-height: 0;
-  padding: 2.5cqw 0;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-}
-.snLine {
-  --size: 10.2cqw;
-  font-size: calc(var(--size) * var(--fit, 1));
-  max-width: 100%;
-  animation: snEnter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-.snStory .snLine :is(h1, p, q) {
-  color: white;
+.kinMask {
   display: block;
-  font:
-    760 1em/1.015 "Bricolage Grotesque Variable",
-    sans-serif;
-  letter-spacing: -0.044em;
-  text-align: center;
-  text-wrap: balance;
-  text-shadow: 0 2px 16px #00000066;
-  margin: 0;
-}
-.snLine.snSupport {
-  --size: 7.45cqw;
-}
-.snLine.snLong {
-  --size: 7.8cqw;
-}
-.snLine.snSupport.snLong {
-  --size: 6.65cqw;
-}
-.snLine.snDense {
-  --size: 5.8cqw;
-}
-.snLine.snXDense {
-  --size: 5cqw;
-}
-.snStory .snLine :is(p, q) {
-  line-height: 1.1;
-  font-weight: 580;
-  letter-spacing: -0.029em;
-}
-.snStory .snLine q {
-  font-family: Georgia, serif;
-  font-style: italic;
-  quotes: "“" "”";
-}
-.snStory .snLine .snClamp {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--lines, 4);
-  line-clamp: var(--lines, 4);
   overflow: hidden;
-  padding-inline: 0.1em;
+  margin: -0.13em -0.12em;
+  padding: 0.13em 0.12em;
 }
-.snStory q:before,
-.snStory q:after {
-  color: #c0fa90;
+.kinInk {
+  display: block;
+  transform-origin: bottom center;
+  white-space: nowrap;
+  will-change: transform, opacity;
 }
-.snBeats {
-  display: flex;
-  justify-content: center;
-  flex: none;
-  gap: 1.2cqw;
+.kinInk.kinAccent {
+  font:
+    italic 400 1.035em/1.18 SnackEditorial,
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  color: #cafca7;
+  padding-bottom: 0.12em;
 }
-.snBeats i {
-  width: 8cqw;
-  height: 3px;
-  border-radius: 5px;
-  background: #ffffff54;
+.kinAuto .kinInk {
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.snBeats .active {
-  background: #bafb89;
+article:has(.kinStory) .copy {
+  max-width: 100%;
 }
-@keyframes snEnter {
-  from {
-    opacity: 0;
-    transform: translateY(2.4cqw);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+article:has(.kinStory) .swipe {
+  display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .snLine {
-    animation: none;
-  }
+article:has(.kinStory) .detail {
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+  padding-left: 0;
 }
-@media (max-aspect-ratio: 1/1) and (max-height: 630px),
-  (orientation: landscape) and (max-height: 540px) {
-  .snStory {
-    padding: 6px 0;
-  }
-  .snStage {
-    padding: 2cqw 0;
-  }
-  .snStory .snLine {
-    --size: min(6cqw, 5vh);
-  }
-  .snStory .snDense,
-  .snStory .snXDense {
-    --size: min(5cqw, 4vh);
+article:has(.kinStory) .transport {
+  margin-top: 1.5cqw;
+}
+@media (max-height: 550px) {
+  .kinStory {
+    margin-bottom: 4cqw;
   }
 }
-@media (max-height: 560px) {
-  article:has(.snStory) .top {
-    position: static;
-    min-height: 36px;
-  }
-  article:has(.snStory) .top .icon,
-  .snPaused {
-    width: 36px;
-    height: 36px;
-  }
-  article:has(.snStory) .copy {
-    max-width: none;
-  }
+.kinMarked {
+  position: relative;
+  display: inline-block;
+}
+.kinMarked svg {
+  position: absolute;
+  width: 102%;
+  left: -1%;
+  height: 0.16em;
+  bottom: -0.185em;
+  overflow: visible;
+}
+.kinStory .kinScene {
+  letter-spacing: -0.046em;
+}
+article .kinStory {
+  position: absolute;
+  top: 50%;
+  left: 7%;
+  right: 7%;
+  margin: 0;
+  transform: translateY(-50%);
+  text-shadow: 0 2px 14px #0009;
 }

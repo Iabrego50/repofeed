@@ -14,6 +14,7 @@ import {
 
 vi.mock("./src/media", () => ({
   clipUrl: async (id: string) => "blob:" + id,
+  stillUrl: async (id: string) => "blob-still:" + id,
   releaseClipUrls: () => {},
 }));
 
@@ -112,19 +113,15 @@ test("nested quotations stay whole", () => {
   expect(s.support).toBe("Ask each person and make “no” easy.");
 });
 
-test("every reel shows one beat at a time", () => {
+test("every reel shows the new-look story layer", () => {
   for (const item of items) {
     const { headline, support } = story(item);
     expect(repeats(headline, support)).toBe(false);
     const view = render(<ReelStory item={item} progress={0} />);
-    for (const progress of [0, 0.43, 0.44, 0.99]) {
-      view.rerender(<ReelStory item={item} progress={progress} />);
-      expect(count(view.container, ".snLine")).toBe(1);
-      expect(count(view.container, ".snLine > *")).toBe(1);
-      expect(view.container.querySelector(".snLine")?.textContent).toBe(
-        progress >= 0.44 && support ? support : headline,
-      );
-    }
+    expect(count(view.container, ".kinStory")).toBe(1);
+    expect(view.container.querySelector(".kinStory")?.getAttribute("aria-label")).toBe(
+      item.title,
+    );
     view.unmount();
   }
 });
@@ -154,8 +151,7 @@ test("each reel has one video and one text layer through auto-advance and wrap",
     );
     expect(count(container, "article")).toBe(1);
     expect(count(container, ".overlay")).toBe(1);
-    expect(count(container, ".snStory")).toBe(1);
-    expect(count(container, ".snLine")).toBe(1);
+    expect(count(container, ".kinStory")).toBe(1);
     expect(count(container, ".copy .topic, .copy > h1")).toBe(0);
     const shown = [...container.querySelectorAll("video")].filter(
       (v) => !v.closest(".clipWarm"),

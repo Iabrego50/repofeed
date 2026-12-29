@@ -254,8 +254,85 @@ video,
   will-change: transform;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transform: translateZ(0);
+  transform: translate3d(0, 0, 0) scale(1.08);
+  transform-origin: center center;
   pointer-events: none;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  animation-iteration-count: 1;
+}
+/* Pan stays inside the zoomed frame (start scale 1.08 → 1.2). */
+.reelStill.kb0 {
+  animation-name: kb0;
+}
+.reelStill.kb1 {
+  animation-name: kb1;
+}
+.reelStill.kb2 {
+  animation-name: kb2;
+}
+.reelStill.kb3 {
+  animation-name: kb3;
+}
+.reelStill.kb4 {
+  animation-name: kb4;
+}
+.reelStill.kb5 {
+  animation-name: kb5;
+}
+@keyframes kb0 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08) translate(1.5%, 1.2%);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1.2) translate(-1.5%, -1.2%);
+  }
+}
+@keyframes kb1 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08) translate(-1.5%, 1%);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1.2) translate(1.5%, -1%);
+  }
+}
+@keyframes kb2 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08) translate(1.2%, -1.5%);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1.2) translate(-1.2%, 1.5%);
+  }
+}
+@keyframes kb3 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08) translate(-1.4%, -1.2%);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1.2) translate(1.4%, 1.2%);
+  }
+}
+@keyframes kb4 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08) translate(1.8%, -0.6%);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1.2) translate(-1.8%, 0.6%);
+  }
+}
+@keyframes kb5 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08) translate(-1.6%, 0.8%);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1.2) translate(1.6%, -0.8%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reelStill {
+    animation: none !important;
+    transform: translate3d(0, 0, 0) scale(1.08) !important;
+  }
 }
 /* Once a frame is on screen, drop the artwork underneath the clip. */
 article:has(> .reelVideo[data-shown]) > .art,
