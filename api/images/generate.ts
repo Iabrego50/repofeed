@@ -28,7 +28,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (ids.length > MAX_IMAGE_IDS) {
       throw new HttpError(400, `At most ${MAX_IMAGE_IDS} ids per call`);
     }
-    return res.status(200).json(await generateImagesForIds(ids));
+    // Explicit endpoint: allow regenerating a chosen reel (studio save path does not).
+    return res.status(200).json(await generateImagesForIds(ids, { force: true }));
   } catch (error) {
     return sendError(res, error);
   }

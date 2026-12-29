@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import Discussion from "./Discussion";
 import { clipUrl, releaseClipUrls, stillUrl } from "./media";
 import { stepNoVideoDwell } from "./lib/reel-advance";
-import { stillMotionForId, stillTransform } from "./lib/still-motion";
+import { StillKenBurns } from "./StillKenBurns";
 import {
   useCallback,
   useEffect,
@@ -109,6 +109,7 @@ export default function Feed({
     touch = useRef(0),
     wheel = useRef(0),
     row = useRef<HTMLButtonElement>(null);
+  const [stillSeekProgress, setStillSeekProgress] = useState(0);
   const ranked = prioritizeSnacks(items, member.topics);
   const list = ranked.filter(
     (r) =>
@@ -132,6 +133,7 @@ export default function Feed({
     if (list[n]) {
       select(list[n].id);
       tick(0);
+      setStillSeekProgress(0);
       pause(false);
       show("");
     }
@@ -314,6 +316,8 @@ export default function Feed({
             pause(false);
             show("");
           });
+        } else if (result.action === "loop") {
+          queueMicrotask(() => setStillSeekProgress(0));
         }
         return result.time;
       });
@@ -610,20 +614,13 @@ export default function Feed({
                 />
               )}
               {!src && stillSrc && (
-                <img
-                  key={stillSrc}
-                  className="reelStill"
+                <StillKenBurns
+                  key={r.id}
+                  id={r.id}
                   src={stillSrc}
-                  alt=""
-                  draggable={false}
-                  data-shown="true"
-                  style={{
-                    transformOrigin: stillMotionForId(r.id).origin,
-                    transform: stillTransform(
-                      stillMotionForId(r.id),
-                      duration > 0 ? time / duration : 0,
-                    ),
-                  }}
+                  duration={duration}
+                  playing={playing}
+                  seekProgress={stillSeekProgress}
                   onError={() => {
                     if (stillId)
                       setStills((prev) => ({ ...prev, [stillId]: "" }));
@@ -717,6 +714,11 @@ export default function Feed({
                       const n = +e.target.value;
                       tick(n);
                       if (video.current) video.current.currentTime = n;
+                      else if (stillSrc) {
+                        setStillSeekProgress(
+                          duration > 0 ? Math.min(1, Math.max(0, n / duration)) : 0,
+                        );
+                      }
                     }}
                   />
                   <span>

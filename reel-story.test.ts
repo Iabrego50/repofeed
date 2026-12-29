@@ -1,8 +1,9 @@
 import { test, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { story } from "./src/lib/kin-story";
 import {
   HEADLINE_UNTIL,
-  story,
+  story as legacyStory,
   storyBeat,
 } from "./src/lib/reel-story";
 
@@ -19,7 +20,7 @@ test("without support text the headline beat stays on screen", () => {
 });
 
 test("sample snacks use a quoted support line under the title headline", () => {
-  const s = story({
+  const s = legacyStory({
     title: "Customers want to see the total cost earlier",
     topic: "Checkout",
     study: "Checkout interviews",
@@ -33,25 +34,30 @@ test("sample snacks use a quoted support line under the title headline", () => {
   expect(storyBeat(0.5, s.support)).toBe("support");
 });
 
-test("Psychological Safety edits swap in editorial headline and support", () => {
+test("Psychological Safety new-look scripts use three phrase beats", () => {
   const s = story({
     title: "Make participant safety a product-quality requirement",
     topic: "Safety",
     study: "Psychological Safety",
     detail: "Background only.",
   });
-  expect(s.headline).toBe("Better research starts with safety.");
-  expect(s.support).toContain("truth feels safe");
+  expect(s.headline).toBe("Would you speak up?");
+  expect(s.beats).toHaveLength(3);
+  expect(s.beats[0]).toContain("|");
 });
 
-test("feed keeps streaming preload, tour info, half-speed, and ReelStory", () => {
+test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory", () => {
   const feed = readFileSync("src/Feed.tsx", "utf8");
   expect(feed).toContain("clipUrl");
   expect(feed).toContain("releaseClipUrls");
+  expect(feed).toContain("stillUrl");
+  expect(feed).toContain("image_path");
   expect(feed).toContain("ReelStory");
   expect(feed).toContain("playbackRate = 0.5");
   expect(feed).toContain("preservesPitch");
   expect(feed).toContain('aria-label="How Snap Snacks works"');
   expect(feed).toContain("ViewerTour");
+  expect(feed).toContain("StillKenBurns");
+  expect(feed).toContain("image_path");
   expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
 });

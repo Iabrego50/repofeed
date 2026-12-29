@@ -92,14 +92,16 @@ export async function generateImages(ids: string[]) {
 
 export async function retryVideo(id: string) {
   if (!db) return;
-  await api("/api/videos/retry", { id });
-  void api("/api/videos/process");
+  // Routes by VISUAL_MODE: force-regenerate image, or re-queue video.
+  const result = await api<{ mode?: string }>("/api/visuals/retry", { id });
+  if (result.mode === "video") void api("/api/videos/process");
 }
 
 export async function backfillVisuals() {
   if (!db) return;
-  await api("/api/videos/backfill", {});
-  void api("/api/videos/process");
+  // Image mode only fills reels missing image_path (no re-bill).
+  const result = await api<{ mode?: string }>("/api/visuals/backfill", {});
+  if (result.mode === "video") void api("/api/videos/process");
 }
 
 export async function pumpVideos() {

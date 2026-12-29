@@ -182,15 +182,28 @@ export async function generateReelStill(
   return { id: row.id, path };
 }
 
+export type GenerateImagesOptions = {
+  /** When true, replace an existing still. Default false — never re-bill saves. */
+  force?: boolean;
+};
+
 /**
  * Generate stills for explicit reel ids. Caps at MAX_IMAGE_IDS.
- * Skips reels that already have a ready AI video (those keep playing video).
- * Does not skip existing stills (regenerate on demand).
+ * Skips ready videos/user clips. Skips existing image_path unless force.
  */
-export async function generateImagesForIds(ids: string[]) {
+export async function generateImagesForIds(
+  ids: string[],
+  opts: GenerateImagesOptions = {},
+) {
   if (!imageGenerationEnabled()) throw new Error("AI image generation is off");
   const unique = [...new Set(ids.map(String).filter(Boolean))].slice(0, MAX_IMAGE_IDS);
-  if (!unique.length) return { generated: [] as string[], skipped: [] as string[], errors: [] as { id: string; error: string }[] };
+  if (!unique.length) {
+    return {
+      generated: [] as string[],
+      skipped: [] as string[],
+      errors: [] as { id: string; error: string }[],
+    };
+  }
 
   const supabase = createServerSupabase();
   const { data, error } = await supabase
@@ -203,6 +216,7 @@ export async function generateImagesForIds(ids: string[]) {
   const generated: string[] = [];
   const skipped: string[] = [];
   const errors: { id: string; error: string }[] = [];
+  const force = Boolean(opts.force);
 
   for (const id of unique) {
     const row = byId.get(id);
@@ -212,6 +226,10 @@ export async function generateImagesForIds(ids: string[]) {
     }
     // Ready AI video (or user-uploaded clip) keeps playing as video.
     if (row.media && (row.video_status === "ready" || !row.video_status)) {
+      skipped.push(id);
+      continue;
+    }
+    if (row.image_path && !force) {
       skipped.push(id);
       continue;
     }
@@ -227,4 +245,22 @@ export async function generateImagesForIds(ids: string[]) {
   }
 
   return { generated, skipped, errors };
+}
+
+/** Ids that still need an image (no still, not a ready/user video). */
+export async function listMissingImageIds(limit = MAX_IMAGE_IDS): Promise<string[]> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase
+    .from("snacks")
+    .select("id, media, image_path, video_status")
+    .is("image_path", null)
+    .limit(Math.min(200, Math.max(1, limit * 4)));
+  if (error) throw new Error(error.message);
+  const ids: string[] = [];
+  for (const row of data ?? []) {
+    if (row.media && (row.video_status === "ready" || !row.video_status)) continue;
+    ids.push(row.id as string);
+    if (ids.length >= limit) break;
+  }
+  return ids;
 }
