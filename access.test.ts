@@ -18,11 +18,11 @@ create function auth.uid() returns uuid language sql as $$select current_setting
 set role authenticated; set app.user_id='${uid(1)}';
 insert into snacks(id,title,topic,study,detail,live,art) values(gen_random_uuid(),'a','b','c','d',true,1),(gen_random_uuid(),'e','f','g','h',false,2);`);
   await pg.exec(
-    "update snacks set media=true;insert into storage.objects select 'snap-clips',id::text||'.mp4' from snacks; insert into storage.objects select 'snap-clips',id::text||'-story-0.jpg' from snacks",
+    "update snacks set media=true;insert into storage.objects select 'snap-clips',id::text||'.mp4' from snacks",
   );
   const media = async () =>
     (await pg.query("select * from storage.objects")).rows;
-  expect(await media()).toHaveLength(4);
+  expect(await media()).toHaveLength(2);
   const rows = async () => (await pg.query("select * from snacks")).rows;
   expect(await rows()).toHaveLength(2);
   const root = uid(9);
@@ -35,7 +35,7 @@ insert into snacks(id,title,topic,study,detail,live,art) values(gen_random_uuid(
     ),
   ).rejects.toThrow();
   await pg.exec(`set app.user_id='${uid(2)}' `);
-  expect(await media()).toHaveLength(2);
+  expect(await media()).toHaveLength(1);
   await pg.exec(
     `insert into snack_discussion(parent,reel,kind,body) select '${root}',id,'Note','The total' from snacks; insert into snack_discussion(reel,kind) select id,'Agree' from snacks;`,
   );

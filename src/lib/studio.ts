@@ -47,16 +47,6 @@ export function previewInsights(text: string, study: string, topic: string): Sna
     art: i % 4,
     live: false,
     duration: 12,
-    visual_mode: "hybrid",
-    storyboard: {
-      mode: "hybrid",
-      scene: `${topic}: ${detail.slice(0, 80)}`,
-      beats: [
-        { at: 0, type: "scene", motif: `${topic} ${detail.slice(0, 80)}` },
-        { at: 4, type: "icons", motif: detail.slice(0, 80), icons: ["spark", "path", "check"] },
-        { at: 8, type: "shapes", motif: study },
-      ],
-    },
   }));
 }
 
@@ -89,9 +79,9 @@ export async function enqueueVideos(ids: string[]) {
   void api("/api/videos/process");
 }
 
-export async function retryVideo(id: string, mode?: Snack["visual_mode"]) {
+export async function retryVideo(id: string) {
   if (!db) return;
-  await api("/api/videos/retry", { id, mode });
+  await api("/api/videos/retry", { id });
   void api("/api/videos/process");
 }
 

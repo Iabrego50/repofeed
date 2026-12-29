@@ -6,8 +6,7 @@ import {
   normalizeInsight,
 } from "./api/_lib/insights";
 import { buildVideoPrompt } from "./api/_lib/video";
-import { fallbackStoryboard, normalizeStoryboard } from "./api/_lib/storyboard";
-import { fallbackStoryboard, split, withStoryboard } from "./src/data";
+import { split } from "./src/data";
 
 const sample = `Checkout interviews, March 2026
 We spoke with 12 shoppers who used pay-over-time at furniture and electronics counters.
@@ -71,70 +70,13 @@ describe("insight helpers", () => {
   });
 });
 
-test("video prompt stays a silent plate", () => {
+test("video prompt stays a silent plate matched to the finding", () => {
   const prompt = buildVideoPrompt({
     title: "Shoppers want the total cost earlier",
     topic: "Checkout",
     detail: "People know the biweekly amount but not the full price.",
-    scene: "A shopper at a furniture counter turns a receipt over looking for the total.",
   });
   expect(prompt).toMatch(/no on-screen text/i);
-  expect(prompt).toMatch(/furniture counter/);
-});
-
-test("fallback storyboard stays visual and prefers animation for abstract findings", () => {
-  const board = fallbackStoryboard({
-    title: "Use a five-beat structure to show the decision path",
-    topic: "Strategy",
-    detail: "A practical business story should move through status quo, tension, insight, choice, and stakes.",
-  });
-  expect(board.mode).toBe("animation");
-  expect(board.beats.length).toBeGreaterThan(1);
-  expect(board.beats.every((beat) => beat.motif && !("text" in beat))).toBe(true);
-});
-
-test("viewer fallback replaces stored text storyboards", () => {
-  const hybrid = fallbackStoryboard({
-    title: "Specific details make stories more memorable and defensible",
-    topic: "Strategy",
-    detail: "If a readout feels forgettable, the likely problem is that it lacks one person, one moment, or one number.",
-    media: true,
-  });
-  expect(hybrid.mode).toBe("hybrid");
-  const animated = withStoryboard({
-    id: "older",
-    title: "Belmont is the foundation of formal research ethics",
-    topic: "Users",
-    study: "Participant Psychological Safety",
-    detail: "Belmont is the foundation of formal research ethics: respect for persons, beneficence, and justice.",
-    live: true,
-    art: 0,
-    duration: 5,
-    media: false,
-    storyboard: {
-      mode: "hybrid",
-      scene: "old",
-      beats: [{ at: 0, type: "kinetic", text: "Belmont is the foundation of formal research ethics" }],
-    },
-  });
-  expect(animated.storyboard?.mode).toBe("animation");
-  expect(animated.storyboard?.beats.every((beat) => !beat.text)).toBe(true);
-  expect(animated.duration).toBe(12);
-});
-
-test("storyboard normalizer drops text beats", () => {
-  const fallback = fallbackStoryboard({
-    title: "Lead with the answer",
-    topic: "Strategy",
-    detail: "Start with the finding.",
-  });
-  const board = normalizeStoryboard(
-    {
-      mode: "hybrid",
-      scene: "A presenter opens with the decision.",
-      beats: [{ at: 0, type: "kinetic", text: "Lead with the answer" } as never],
-    },
-    fallback,
-  );
-  expect(board.beats).toEqual(fallback.beats);
+  expect(prompt).toMatch(/Shoppers want the total cost earlier/);
+  expect(prompt).toMatch(/biweekly amount/);
 });

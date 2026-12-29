@@ -25,21 +25,6 @@ export type Snack = {
   media?: boolean;
   video_status?: "queued" | "generating" | "ready" | "failed" | null;
   video_error?: string | null;
-  visual_mode?: "video" | "animation" | "hybrid" | null;
-  storyboard?: {
-    mode: "video" | "animation" | "hybrid";
-    scene: string;
-    beats: {
-      at: number;
-      type: "scene" | "icons" | "diagram" | "shapes" | "contrast" | string;
-      motif?: string;
-      image?: string;
-      icons?: string[];
-      text?: string;
-      sub?: string;
-      items?: string[];
-    }[];
-  } | null;
 };
 export const seed: Snack[] = [
   [
@@ -87,86 +72,8 @@ export const seed: Snack[] = [
   clip: clip || undefined,
   duration: 12,
   live: true,
-  visual_mode: "hybrid" as const,
-  storyboard:
-    i === 1
-      ? {
-          mode: "hybrid" as const,
-          scene: "old text storyboard",
-          beats: [{ at: 0, type: "kinetic", text: title }],
-        }
-      : {
-          mode: "hybrid" as const,
-          scene: `${topic}: ${title}`,
-          beats: [
-            { at: 0, type: "scene" as const, motif: `${topic} ${title}` },
-            {
-              at: 4,
-              type: "icons" as const,
-              motif: `${topic} ${detail}`,
-              icons:
-                topic === "Payments" || topic === "Checkout"
-                  ? ["receipt", "clock", "check"]
-                  : topic === "Application"
-                    ? ["shield", "people", "alert"]
-                    : ["path", "clock", "check"],
-            },
-            { at: 8, type: "contrast" as const, motif: `${topic} ${title}` },
-          ],
-        },
 }));
-const localKey = "snacks-preview-visual-2";
-
-function clip(value: string, max: number) {
-  return value.replace(/\s+/g, " ").trim().slice(0, max);
-}
-
-function visualIcons(text: string) {
-  const value = text.toLowerCase();
-  if (/\b(price|cost|pay|payday|receipt|money)\b/.test(value)) return ["receipt", "clock", "check"];
-  if (/\b(safe|safety|trust|ethics|consent|approval)\b/.test(value)) return ["shield", "people", "check"];
-  if (/\b(story|decision|evidence|claim|support|reminder)\b/.test(value)) return ["path", "clock", "check"];
-  return ["spark", "path", "check"];
-}
-
-export function isTextStoryboard(board: Snack["storyboard"]) {
-  if (!board?.beats?.length) return true;
-  return board.beats.some(
-    (beat) =>
-      Boolean(beat.text || beat.sub || beat.items) ||
-      !["scene", "icons", "diagram", "shapes", "contrast"].includes(beat.type),
-  );
-}
-
-export function fallbackStoryboard(
-  row: Pick<Snack, "title" | "topic" | "detail" | "media">,
-): NonNullable<Snack["storyboard"]> {
-  const abstract = /\b(strategy|framework|structure|process|principle|ethics|policy)\b/i.test(
-    `${row.title} ${row.topic} ${row.detail}`,
-  );
-  const motif = clip(`${row.topic} ${row.title} ${row.detail}`, 180);
-  const mode = row.media ? "hybrid" : abstract ? "animation" : "hybrid";
-  return {
-    mode,
-    scene: clip(`${row.topic}: ${row.title}. ${row.detail}`, 400),
-    beats: [
-      { at: 0, type: "scene", motif },
-      { at: 4, type: "icons", motif, icons: visualIcons(motif) },
-      { at: 8, type: abstract ? "diagram" : "contrast", motif },
-    ],
-  };
-}
-
-export function withStoryboard(row: Snack): Snack {
-  if (row.storyboard && !isTextStoryboard(row.storyboard)) return row;
-  const storyboard = fallbackStoryboard(row);
-  return {
-    ...row,
-    visual_mode: storyboard.mode,
-    storyboard,
-    duration: Math.max(row.duration || 12, 12),
-  };
-}
+const localKey = "snacks-preview-video";
 
 export async function load(): Promise<Snack[]> {
   if (!db) {
@@ -175,15 +82,7 @@ export async function load(): Promise<Snack[]> {
     ) as Snack[];
     return rows.map((row) => {
       const sample = seed.find((item) => item.id === row.id);
-      return withStoryboard(
-        sample
-          ? {
-              ...row,
-              ...sample,
-              live: row.live,
-            }
-          : row,
-      );
+      return sample ? { ...row, ...sample, live: row.live } : row;
     });
   }
   const { data, error } = await db
@@ -191,7 +90,7 @@ export async function load(): Promise<Snack[]> {
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data as Snack[]).map(withStoryboard);
+  return data as Snack[];
 }
 export async function write(items: Snack[], remove?: string) {
   if (!db) {

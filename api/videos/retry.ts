@@ -2,17 +2,16 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireResearcher } from "../_lib/auth.js";
 import { HttpError, readBody, sendError } from "../_lib/http.js";
 import { createServerSupabase } from "../_lib/supabase.js";
+import { videoGenerationEnabled } from "../_lib/video.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {
     await requireResearcher(req);
-    const body = readBody<{ id?: unknown; mode?: unknown }>(req);
+    if (!videoGenerationEnabled()) throw new HttpError(503, "AI video generation is off");
+    const body = readBody<{ id?: unknown }>(req);
     const id = String(body.id ?? "").trim();
     if (!id) throw new HttpError(400, "id is required");
-    const mode = ["video", "animation", "hybrid"].includes(String(body.mode ?? ""))
-      ? String(body.mode)
-      : null;
     const supabase = createServerSupabase();
     const { data, error } = await supabase
       .from("snacks")
@@ -21,7 +20,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .maybeSingle();
     if (error) throw new HttpError(500, error.message);
     if (!data) throw new HttpError(404, "Reel not found");
-    if (data.video_status !== "failed" && data.video_status !== "ready" && data.video_status != null)
+    if (data.video_status === "queued" || data.video_status === "generating")
       throw new HttpError(400, "This reel is already generating");
     const update = await supabase
       .from("snacks")
@@ -29,8 +28,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         video_status: "queued",
         video_error: null,
         video_job_id: null,
-        storyboard: null,
-        visual_mode: mode,
         video_updated_at: new Date().toISOString(),
       })
       .eq("id", id);

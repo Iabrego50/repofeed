@@ -24,8 +24,8 @@ import { Modal } from "./Feed";
 function videoLabel(status?: Snack["video_status"]) {
   if (status === "queued") return "Queued";
   if (status === "generating") return "Generating";
-  if (status === "ready") return "Visual ready";
-  if (status === "failed") return "Visual failed";
+  if (status === "ready") return "Video ready";
+  if (status === "failed") return "Video failed";
   return "";
 }
 
@@ -184,7 +184,7 @@ export default function Admin({
                   })
                 }
               >
-                Regenerate all visuals
+                Generate missing videos
               </button>
             )}
             <button className="primary" onClick={() => show(true)}>
@@ -240,28 +240,13 @@ export default function Admin({
                     className="retry"
                     onClick={() =>
                       run(async () => {
-                        await retryVideo(r.id, r.visual_mode);
+                        await retryVideo(r.id);
                         await refresh();
                       })
                     }
                   >
-                    <RotateCcw size={14} /> {r.video_status === "failed" ? "Retry visual" : "Regenerate"}
+                    <RotateCcw size={14} /> {r.video_status === "failed" ? "Retry video" : "Regenerate video"}
                   </button>
-                  {(["hybrid", "animation", "video"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      className="retry"
-                      aria-pressed={r.visual_mode === mode}
-                      onClick={() =>
-                        run(async () => {
-                          await retryVideo(r.id, mode);
-                          await refresh();
-                        })
-                      }
-                    >
-                      {mode}
-                    </button>
-                  ))}
                 </div>
               )}
             </div>
