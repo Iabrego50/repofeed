@@ -187,9 +187,12 @@ export type GenerateImagesOptions = {
   force?: boolean;
 };
 
+export type ImageSkip = { id: string; reason: string };
+
 /**
  * Generate stills for explicit reel ids. Caps at MAX_IMAGE_IDS.
  * Skips ready videos/user clips. Skips existing image_path unless force.
+ * Never replaces a playable video with an image — reports a skip reason instead.
  */
 export async function generateImagesForIds(
   ids: string[],
@@ -200,7 +203,7 @@ export async function generateImagesForIds(
   if (!unique.length) {
     return {
       generated: [] as string[],
-      skipped: [] as string[],
+      skipped: [] as ImageSkip[],
       errors: [] as { id: string; error: string }[],
     };
   }
@@ -214,7 +217,7 @@ export async function generateImagesForIds(
 
   const byId = new Map((data ?? []).map((row) => [row.id as string, row as SnackImageRow]));
   const generated: string[] = [];
-  const skipped: string[] = [];
+  const skipped: ImageSkip[] = [];
   const errors: { id: string; error: string }[] = [];
   const force = Boolean(opts.force);
 
@@ -226,11 +229,11 @@ export async function generateImagesForIds(
     }
     // Ready AI video (or user-uploaded clip) keeps playing as video.
     if (row.media && (row.video_status === "ready" || !row.video_status)) {
-      skipped.push(id);
+      skipped.push({ id, reason: "Reel already has a video" });
       continue;
     }
     if (row.image_path && !force) {
-      skipped.push(id);
+      skipped.push({ id, reason: "Reel already has an image" });
       continue;
     }
     try {
@@ -247,17 +250,20 @@ export async function generateImagesForIds(
   return { generated, skipped, errors };
 }
 
-/** Ids that still need an image (no still, not a ready/user video). */
+/** Ids that still need an image (no still, not a video reel). */
 export async function listMissingImageIds(limit = MAX_IMAGE_IDS): Promise<string[]> {
   const supabase = createServerSupabase();
+  // Exclude video reels in SQL so the limit applies to real image candidates.
   const { data, error } = await supabase
     .from("snacks")
     .select("id, media, image_path, video_status")
     .is("image_path", null)
-    .limit(Math.min(200, Math.max(1, limit * 4)));
+    .or("media.is.null,media.eq.false")
+    .limit(Math.min(200, Math.max(1, limit)));
   if (error) throw new Error(error.message);
   const ids: string[] = [];
   for (const row of data ?? []) {
+    // Safety net if a video row slips past the filter.
     if (row.media && (row.video_status === "ready" || !row.video_status)) continue;
     ids.push(row.id as string);
     if (ids.length >= limit) break;
