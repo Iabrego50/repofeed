@@ -3,6 +3,7 @@ import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import Discussion from "./Discussion";
 import { clipUrl, releaseClipUrls } from "./media";
+import { stepNoVideoDwell } from "./lib/reel-advance";
 import {
   useCallback,
   useEffect,
@@ -270,21 +271,27 @@ export default function Feed({
         return;
       }
       tick((t) => {
-        const next = Math.min(duration, t + 0.05);
         const state = advanceAt.current;
-        if (!state.src && !advancing && next >= duration) {
-          advancing = true;
+        const result = stepNoVideoDwell({
+          src: state.src,
+          advancing,
+          listLen: state.listLen,
+          nextId: state.nextId,
+          time: t,
+          duration,
+        });
+        advancing = result.advancing;
+        if (result.action === "advance") {
           queueMicrotask(() => {
-            const { listLen, nextId } = advanceAt.current;
-            if (listLen > 1 && nextId) {
-              select(nextId);
-              tick(0);
-              pause(false);
-              show("");
-            } else tick(0);
+            const { nextId } = advanceAt.current;
+            if (!nextId) return;
+            select(nextId);
+            tick(0);
+            pause(false);
+            show("");
           });
         }
-        return next;
+        return result.time;
       });
     }, 100);
     return () => clearInterval(timer);
