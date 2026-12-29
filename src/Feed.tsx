@@ -1,8 +1,15 @@
+import { ReelStory } from "./ReelStory";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import Discussion from "./Discussion";
 import { clipUrl, releaseClipUrls } from "./media";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Volume2,
   VolumeX,
@@ -116,6 +123,8 @@ export default function Feed({
       list.findIndex((r) => r.id === id),
     ),
     r = list[i];
+  const [metadata, setMetadata] = useState<{ url: string; seconds: number }>();
+
   const pinned = r && saved.includes(r.id);
   function jump(n: number) {
     if (list[n]) {
@@ -221,7 +230,19 @@ export default function Feed({
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
+  const duration =
+    src && metadata?.url === src ? metadata.seconds : r?.duration || 5;
   const playing = !paused && !modal && foreground;
+  const advanceAt = useRef({ i, listLen: list.length, nextId: list[(i + 1) % Math.max(list.length, 1)]?.id || "", src, playing });
+  useEffect(() => {
+    advanceAt.current = {
+      i,
+      listLen: list.length,
+      nextId: list[(i + 1) % Math.max(list.length, 1)]?.id || "",
+      src,
+      playing,
+    };
+  }, [i, list, src, playing]);
   useEffect(() => {
     const frame = requestAnimationFrame(() => tick(0));
     row.current?.scrollIntoView({ block: "nearest" });
@@ -233,20 +254,41 @@ export default function Feed({
       v?.pause();
       return;
     }
-    if (v)
+    if (v) {
+      v.defaultPlaybackRate = 0.5;
+      v.playbackRate = 0.5;
+      v.preservesPitch = true;
       v.play().catch(() => {
         if (video.current === v && v.paused && !v.error) pause(true);
       });
+    }
+    let advancing = false;
     const timer = setInterval(() => {
-      if (!document.hidden)
-        tick((t) =>
-          v && v.readyState >= 2 && !v.paused
-            ? v.currentTime
-            : (t + 0.1) % r.duration,
-        );
+      if (document.hidden) return;
+      if (v && !v.error) {
+        tick(v.currentTime);
+        return;
+      }
+      tick((t) => {
+        const next = Math.min(duration, t + 0.05);
+        const state = advanceAt.current;
+        if (!state.src && !advancing && next >= duration) {
+          advancing = true;
+          queueMicrotask(() => {
+            const { listLen, nextId } = advanceAt.current;
+            if (listLen > 1 && nextId) {
+              select(nextId);
+              tick(0);
+              pause(false);
+              show("");
+            } else tick(0);
+          });
+        }
+        return next;
+      });
     }, 100);
     return () => clearInterval(timer);
-  }, [playing, r, src]);
+  }, [playing, r, src, duration]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
@@ -447,10 +489,7 @@ export default function Feed({
                   </button>
                 )}
                 {db && (
-                  <button
-                    role="menuitem"
-                    onClick={() => db?.auth.signOut()}
-                  >
+                  <button role="menuitem" onClick={() => db?.auth.signOut()}>
                     <LogOut size={16} />
                     Sign out
                   </button>
@@ -478,35 +517,52 @@ export default function Feed({
             }}
           >
             <div className="clipWarm" aria-hidden>
-              {warm.slice(1).map((id) =>
-                clips[id] ? (
-                  <video
-                    key={id}
-                    src={clips[id]}
-                    preload="auto"
-                    muted
-                    playsInline
-                  />
-                ) : null,
-              )}
+              {warm
+                .slice(1)
+                .map((id) =>
+                  clips[id] ? (
+                    <video
+                      key={id}
+                      src={clips[id]}
+                      preload="auto"
+                      muted
+                      playsInline
+                    />
+                  ) : null,
+                )}
             </div>
             <article key={r.id}>
               <Art item={r} />
               {src && (
                 <video
-                  loop
+                  loop={list.length === 1}
+                  onLoadedMetadata={(e) => {
+                    const el = e.currentTarget;
+                    el.defaultPlaybackRate = 0.5;
+                    el.playbackRate = 0.5;
+                    el.preservesPitch = true;
+                    const seconds = el.duration;
+                    if (Number.isFinite(seconds) && seconds > 0)
+                      setMetadata({ url: src, seconds });
+                  }}
+                  onPlay={(e) => {
+                    const el = e.currentTarget;
+                    el.defaultPlaybackRate = 0.5;
+                    el.playbackRate = 0.5;
+                    el.preservesPitch = true;
+                  }}
+                  onEnded={() => {
+                    if (playing && list.length > 1) jump((i + 1) % list.length);
+                  }}
                   muted={muted}
                   playsInline
                   preload="auto"
                   ref={video}
                   onError={() => {
-                    if (movie)
-                      setClips((prev) => ({ ...prev, [movie]: "" }));
+                    if (movie) setClips((prev) => ({ ...prev, [movie]: "" }));
                   }}
                   src={src}
-                  poster={
-                    r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined
-                  }
+                  poster={r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined}
                 />
               )}
               <button
@@ -543,10 +599,7 @@ export default function Feed({
                   </span>
                 )}
                 <div className="copy">
-                  <span className="topic">{r.topic}</span>
-                  <h1 className={r.title.length > 60 ? "long" : ""}>
-                    {r.title}
-                  </h1>
+                  <ReelStory item={r} progress={time / duration} />
                   <div className="reelActions">
                     {" "}
                     <button className="detail" onClick={() => show("detail")}>
@@ -586,13 +639,13 @@ export default function Feed({
                   <input
                     type="range"
                     aria-label="Seek"
-                    max={r.duration}
+                    max={duration}
                     value={time}
                     step=".01"
                     style={{
                       background:
                         "linear-gradient(to right,white " +
-                        (time / r.duration) * 100 +
+                        (time / duration) * 100 +
                         "%,#ffffff50 0)",
                     }}
                     onChange={(e) => {
@@ -602,7 +655,7 @@ export default function Feed({
                     }}
                   />
                   <span>
-                    {clock(time)} / {clock(r.duration)}
+                    {clock(time)} / {clock(duration)}
                   </span>
                 </div>
               </div>

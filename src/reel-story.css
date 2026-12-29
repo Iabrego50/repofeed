@@ -1,0 +1,123 @@
+article:has(.snStory) .surface {
+  background: linear-gradient(
+    #00171464,
+    transparent 25%,
+    #00171526 38%,
+    #021b1ae0 67%,
+    #021513fc 100%
+  );
+}
+.snStory {
+  color: white;
+  position: relative;
+  isolation: isolate;
+  overflow-wrap: anywhere;
+  margin-bottom: 5cqw;
+}
+.snMeta {
+  display: flex;
+  align-items: center;
+  gap: 2.6cqw;
+  font:
+    650 3.5cqw/1.3 "Instrument Sans Variable",
+    sans-serif;
+}
+.snMeta b {
+  color: #c0fa90;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 3cqw;
+}
+.snMeta span {
+  border-left: 1px solid #ffffff7a;
+  padding-left: 2.6cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.snStage {
+  height: 46cqw;
+  display: grid;
+  align-items: center;
+}
+.snLine {
+  font-size: 10.2cqw;
+  animation: snEnter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.snStory .snLine :is(h1, p, q) {
+  color: white;
+  display: block;
+  font:
+    760 1em/1.015 "Bricolage Grotesque Variable",
+    sans-serif;
+  letter-spacing: -0.044em;
+  text-wrap: pretty;
+  margin: 0;
+}
+.snLine.snSupport {
+  font-size: 7.45cqw;
+}
+.snLine.snLong {
+  font-size: 7.8cqw;
+}
+.snLine.snSupport.snLong {
+  font-size: 6.65cqw;
+}
+.snLine.snDense {
+  font-size: 5.8cqw;
+}
+.snStory .snLine :is(p, q) {
+  line-height: 1.1;
+  font-weight: 580;
+  letter-spacing: -0.029em;
+}
+.snStory .snLine q {
+  font-family: Georgia, serif;
+  font-style: italic;
+  quotes: "“" "”";
+}
+.snStory q:before,
+.snStory q:after {
+  color: #c0fa90;
+}
+.snBeats {
+  display: flex;
+  gap: 1.2cqw;
+}
+.snBeats i {
+  width: 8cqw;
+  height: 3px;
+  border-radius: 5px;
+  background: #ffffff54;
+}
+.snBeats .active {
+  background: #bafb89;
+}
+@keyframes snEnter {
+  from {
+    opacity: 0;
+    transform: translateY(2.4cqw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snLine {
+    animation: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 630px),
+  (orientation: landscape) and (max-height: 540px) {
+  .snStage {
+    height: auto;
+    margin: 2cqw 0;
+  }
+  .snStory .snLine {
+    font-size: min(6cqw, 5vh);
+  }
+  .snStory .snDense {
+    font-size: min(5cqw, 4vh);
+  }
+}
