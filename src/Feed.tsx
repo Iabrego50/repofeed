@@ -348,7 +348,13 @@ export default function Feed({
               aria-expanded={menu}
               onClick={() => setMenu(!menu)}
             >
-              {(member.display_name || "IA").slice(0, 2).toUpperCase()}
+              {(member.display_name || "IA")
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")
+                .toUpperCase() || "IA"}
             </button>
             {menu && (
               <div className="profileCard">
