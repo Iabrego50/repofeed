@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createRequire } from "node:module";
 import { isModelNotFoundError, warnModelNotFound } from "./video.js";
 
 const DEFAULT_XAI_BASE = "https://api.x.ai/v1";
@@ -104,16 +103,13 @@ export function parseFrameCheckResponse(content: string): Omit<FrameCheckResult,
   };
 }
 
-function resolveFfmpegBin(): string {
+/**
+ * Resolve ffmpeg without bundling a native binary into the Vercel function.
+ * Prefer FFMPEG_BIN; otherwise rely on PATH. Missing binaries fail open upstream.
+ */
+export function resolveFfmpegBin(): string {
   const fromEnv = String(process.env.FFMPEG_BIN || "").trim();
   if (fromEnv) return fromEnv;
-  try {
-    const require = createRequire(import.meta.url);
-    const staticPath = require("ffmpeg-static") as string | null;
-    if (staticPath) return staticPath;
-  } catch {
-    // fall through
-  }
   return "ffmpeg";
 }
 
@@ -125,7 +121,15 @@ function runFfmpeg(args: string[]): Promise<void> {
     child.stderr?.on("data", (chunk: Buffer) => {
       stderr += chunk.toString("utf8");
     });
-    child.on("error", reject);
+    child.on("error", (error) => {
+      reject(
+        new Error(
+          error instanceof Error
+            ? `ffmpeg unavailable (${error.message}); frame check failing open`
+            : "ffmpeg unavailable; frame check failing open",
+        ),
+      );
+    });
     child.on("close", (code) => {
       if (code === 0) resolve();
       else reject(new Error(stderr.slice(-400) || `ffmpeg exited ${code}`));
@@ -133,7 +137,7 @@ function runFfmpeg(args: string[]): Promise<void> {
   });
 }
 
-/** Extract a few JPEG stills from an MP4 buffer (Vercel-friendly via ffmpeg-static). */
+/** Extract a few JPEG stills from an MP4 buffer when ffmpeg is available on PATH. */
 export async function extractClipFrames(
   mp4: Uint8Array,
   timesSec: number[] = [0.8, 2.5, 4.2],
@@ -216,8 +220,8 @@ async function askVision(frames: Buffer[]): Promise<string> {
 }
 
 /**
- * Quality-check a generated clip. On infrastructure/API errors, returns
- * `{ ok: true, error }` so callers can fail open and keep the clip.
+ * Quality-check a generated clip. On infrastructure/API errors (including
+ * missing ffmpeg on Vercel), returns `{ ok: true, error }` so callers fail open.
  */
 export async function checkClipFrames(mp4: Uint8Array): Promise<FrameCheckResult> {
   try {

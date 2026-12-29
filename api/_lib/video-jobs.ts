@@ -5,6 +5,7 @@ import {
   CLIP_BUCKET,
   MAX_VIDEO_ATTEMPTS,
   buildVideoPromptForReel,
+  canStartVisualRetry,
   createXaiVideo,
   downloadXaiVideo,
   isVisualRetry,
@@ -60,9 +61,28 @@ async function uploadClip(
   if (upload.error) throw new Error(upload.error.message);
 }
 
+async function acceptFlaggedClip(
+  supabase: ReturnType<typeof createServerSupabase>,
+  row: SnackVideoRow,
+  reasons: string[],
+  bytes?: Uint8Array,
+) {
+  if (bytes) await uploadClip(supabase, row.id, bytes);
+  const flag = visualFlagMessage(reasons);
+  console.warn(`[video-check] accepting flagged clip for ${row.id}: ${flag}`);
+  await mark(supabase, row.id, {
+    media: true,
+    duration: videoSeconds(),
+    video_status: "ready",
+    video_error: flag,
+    video_job_id: null,
+  });
+}
+
 /**
  * After a completed generation: vision-check frames, optionally regen once,
  * then mark ready. Check infrastructure errors fail open (keep the clip).
+ * At most one extra paid generation from the frame check per reel.
  */
 export async function finalizeCompletedClip(
   supabase: ReturnType<typeof createServerSupabase>,
@@ -84,7 +104,7 @@ export async function finalizeCompletedClip(
     return "ready";
   }
 
-  if (!check.ok && !prior.retried) {
+  if (!check.ok && canStartVisualRetry(row)) {
     // Keep this clip as a fallback in storage, then regenerate once.
     await uploadClip(supabase, row.id, bytes);
     console.warn(
@@ -99,21 +119,19 @@ export async function finalizeCompletedClip(
     return "retry";
   }
 
-  if (!check.ok && prior.retried) {
-    const retryScore = scoreFrameCheck(check);
-    const keepRetry = retryScore >= prior.score;
-    if (keepRetry) {
-      await uploadClip(supabase, row.id, bytes);
+  if (!check.ok) {
+    // Already used the one visual retry, or no attempt slots left — keep best clip.
+    if (prior.retried) {
+      const retryScore = scoreFrameCheck(check);
+      const keepRetry = retryScore >= prior.score;
+      if (keepRetry) {
+        await acceptFlaggedClip(supabase, row, check.reasons, bytes);
+      } else {
+        await acceptFlaggedClip(supabase, row, prior.reasons);
+      }
+      return "ready";
     }
-    const keptReasons = keepRetry ? check.reasons : prior.reasons;
-    const flag = visualFlagMessage(keptReasons);
-    console.warn(`[video-check] accepting flagged clip for ${row.id}: ${flag}`);
-    await mark(supabase, row.id, {
-      media: true,
-      duration: videoSeconds(),
-      video_status: "ready",
-      video_error: flag,
-    });
+    await acceptFlaggedClip(supabase, row, check.reasons, bytes);
     return "ready";
   }
 
@@ -125,6 +143,21 @@ export async function finalizeCompletedClip(
     video_error: null,
   });
   return "ready";
+}
+
+/** When a visual-retry generation errors, keep the saved first clip instead of failing. */
+export async function acceptSavedFallbackClip(
+  supabase: ReturnType<typeof createServerSupabase>,
+  row: SnackVideoRow,
+  cause: string,
+): Promise<boolean> {
+  const prior = parseVisualRetry(row.video_error);
+  if (!prior.retried) return false;
+  console.warn(
+    `[video-check] retry generation failed for ${row.id} (${cause.slice(0, 120)}); keeping saved clip`,
+  );
+  await acceptFlaggedClip(supabase, row, prior.reasons.length ? prior.reasons : ["retry_failed"]);
+  return true;
 }
 
 export async function processPendingVideos(budgetMs = 90_000) {
@@ -145,6 +178,11 @@ export async function processPendingVideos(budgetMs = 90_000) {
 
         if (!row.video_job_id) {
           if ((row.video_attempts ?? 0) >= MAX_VIDEO_ATTEMPTS) {
+            // Visual-retry queued with no remaining attempts: keep saved clip.
+            if (await acceptSavedFallbackClip(supabase, row, "Max video attempts reached")) {
+              result.completed += 1;
+              continue;
+            }
             throw new Error("Max video attempts reached");
           }
           const attempts = (row.video_attempts ?? 0) + 1;
@@ -169,7 +207,11 @@ export async function processPendingVideos(budgetMs = 90_000) {
 
         const job = await retrieveXaiVideo(row.video_job_id);
         if (job.status === "queued" || job.status === "in_progress") {
-          await mark(supabase, row.id, { video_status: "generating" });
+          await mark(supabase, row.id, {
+            video_status: "generating",
+            // Keep visual-retry marker while polling.
+            ...(isVisualRetry(row.video_error) ? { video_error: row.video_error } : {}),
+          });
           result.polled += 1;
           waiting = true;
           continue;
@@ -185,6 +227,10 @@ export async function processPendingVideos(budgetMs = 90_000) {
         result.completed += 1;
       } catch (error) {
         const message = error instanceof Error ? error.message : "Video generation failed";
+        if (await acceptSavedFallbackClip(supabase, row, message)) {
+          result.completed += 1;
+          continue;
+        }
         await mark(supabase, row.id, {
           video_status: "failed",
           video_error: message.slice(0, 500),
@@ -201,36 +247,54 @@ export async function processPendingVideos(budgetMs = 90_000) {
   return result;
 }
 
+async function recoverStaleRow(
+  supabase: ReturnType<typeof createServerSupabase>,
+  row: SnackVideoRow,
+): Promise<"fallback" | "requeue"> {
+  // A stale job that already spent the one visual-retry must not buy another regen.
+  if (isVisualRetry(row.video_error)) {
+    await acceptSavedFallbackClip(supabase, row, "stale visual-retry job");
+    return "fallback";
+  }
+  await mark(supabase, row.id, {
+    video_status: "queued",
+    video_error: null,
+    video_job_id: null,
+  });
+  return "requeue";
+}
+
 export async function recoverStaleVideos() {
   const supabase = createServerSupabase();
   const stale = new Date(Date.now() - 4 * 60 * 1000).toISOString();
   const missingJob = new Date(Date.now() - 90 * 1000).toISOString();
-  const reset = await supabase
+
+  const staleRows = await supabase
     .from("snacks")
-    .update({
-      video_status: "queued",
-      video_error: null,
-      video_job_id: null,
-      video_updated_at: new Date().toISOString(),
-    })
+    .select(SELECT)
     .eq("video_status", "generating")
-    .lt("video_updated_at", stale)
-    .select("id");
-  if (reset.error) throw new Error(reset.error.message);
-  const orphaned = await supabase
+    .lt("video_updated_at", stale);
+  if (staleRows.error) throw new Error(staleRows.error.message);
+
+  const orphanedRows = await supabase
     .from("snacks")
-    .update({
-      video_status: "queued",
-      video_error: null,
-      video_updated_at: new Date().toISOString(),
-    })
+    .select(SELECT)
     .eq("video_status", "generating")
     .is("video_job_id", null)
-    .lt("video_updated_at", missingJob)
-    .select("id");
-  if (orphaned.error) throw new Error(orphaned.error.message);
+    .lt("video_updated_at", missingJob);
+  if (orphanedRows.error) throw new Error(orphanedRows.error.message);
+
+  const seen = new Set<string>();
+  let reset = 0;
+  for (const row of [...(staleRows.data ?? []), ...(orphanedRows.data ?? [])] as SnackVideoRow[]) {
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    await recoverStaleRow(supabase, row);
+    reset += 1;
+  }
+
   return {
-    reset: (reset.data?.length ?? 0) + (orphaned.data?.length ?? 0),
+    reset,
     ...(await processPendingVideos(50_000)),
   };
 }

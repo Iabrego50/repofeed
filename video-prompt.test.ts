@@ -77,6 +77,17 @@ test("default scene and vision models match the account catalog", () => {
   expect(DEFAULT_VISION_MODEL).toBe("grok-4.20-0309-non-reasoning");
 });
 
+test("resolveFfmpegBin prefers FFMPEG_BIN and never requires a bundled package", async () => {
+  const { resolveFfmpegBin } = await import("./api/_lib/video-check");
+  const prev = process.env.FFMPEG_BIN;
+  process.env.FFMPEG_BIN = "/custom/ffmpeg";
+  expect(resolveFfmpegBin()).toBe("/custom/ffmpeg");
+  delete process.env.FFMPEG_BIN;
+  expect(resolveFfmpegBin()).toBe("ffmpeg");
+  if (prev === undefined) delete process.env.FFMPEG_BIN;
+  else process.env.FFMPEG_BIN = prev;
+});
+
 test("isModelNotFoundError detects unavailable model responses", () => {
   expect(isModelNotFoundError('Model "grok-3-mini" not found')).toBe(true);
   expect(isModelNotFoundError("The model does not exist")).toBe(true);
