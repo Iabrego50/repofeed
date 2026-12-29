@@ -134,10 +134,52 @@ export function highlightParts(insight: string): {
   return { before: before ? before + " " : "", highlight, after: "" };
 }
 
-/** Uppercase speaker chip, e.g. "CHECKOUT CUSTOMER" or "PARTICIPANT". */
+/** Topics that already name a person or group — show alone, no "CUSTOMER". */
+const PERSON_TOPICS = new Set(
+  [
+    "users",
+    "user",
+    "researchers",
+    "researcher",
+    "participants",
+    "participant",
+    "customers",
+    "customer",
+    "borrowers",
+    "shoppers",
+    "members",
+    "stakeholders",
+    "team",
+    "people",
+    "employees",
+    "managers",
+    "designers",
+    "engineers",
+    "executives",
+    "viewers",
+    "applicants",
+  ].map((w) => w.toUpperCase()),
+);
+
+/** True when a topic already describes people (named list or -ers/-ists/-ants/-ees). */
+export function isPersonTopic(topic: string) {
+  const t = topic.trim().toUpperCase();
+  if (!t) return false;
+  if (PERSON_TOPICS.has(t)) return true;
+  if (/\bCUSTOMER\b/.test(t)) return true;
+  // Last token ends in a common person/role suffix.
+  const last = t.split(/\s+/).at(-1) ?? t;
+  return /(?:ERS|ISTS|ANTS|EES)$/.test(last);
+}
+
+/**
+ * Uppercase speaker chip. Append "CUSTOMER" only when the topic is a product
+ * area (e.g. Checkout → CHECKOUT CUSTOMER). Person/group topics stay alone
+ * (e.g. Users → USERS).
+ */
 export function speakerChip(speaker: string) {
   const base = speaker.trim().toUpperCase() || "PARTICIPANT";
-  if (base === "PARTICIPANT" || /\bCUSTOMER\b/.test(base)) return base;
+  if (isPersonTopic(base)) return base;
   return base + " CUSTOMER";
 }
 

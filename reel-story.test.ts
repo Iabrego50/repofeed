@@ -110,10 +110,42 @@ test("highlightParts picks the last 2–3 words deterministically", () => {
   });
 });
 
-test("speakerChip uppercases topic as a CUSTOMER pill", () => {
+test("speakerChip appends CUSTOMER only for non-person topics", () => {
   expect(speakerChip("Checkout")).toBe("CHECKOUT CUSTOMER");
-  expect(speakerChip("Participant")).toBe("PARTICIPANT");
+  expect(speakerChip("Payments")).toBe("PAYMENTS CUSTOMER");
   expect(speakerChip("")).toBe("PARTICIPANT");
+});
+
+test("speakerChip keeps person/group topics alone", () => {
+  expect(speakerChip("Users")).toBe("USERS");
+  expect(speakerChip("User")).toBe("USER");
+  expect(speakerChip("Researchers")).toBe("RESEARCHERS");
+  expect(speakerChip("Researcher")).toBe("RESEARCHER");
+  expect(speakerChip("Participants")).toBe("PARTICIPANTS");
+  expect(speakerChip("Participant")).toBe("PARTICIPANT");
+  expect(speakerChip("Customers")).toBe("CUSTOMERS");
+  expect(speakerChip("Customer")).toBe("CUSTOMER");
+  expect(speakerChip("Borrowers")).toBe("BORROWERS");
+  expect(speakerChip("Shoppers")).toBe("SHOPPERS");
+  expect(speakerChip("Members")).toBe("MEMBERS");
+  expect(speakerChip("Stakeholders")).toBe("STAKEHOLDERS");
+  expect(speakerChip("Team")).toBe("TEAM");
+  expect(speakerChip("People")).toBe("PEOPLE");
+  expect(speakerChip("Employees")).toBe("EMPLOYEES");
+  expect(speakerChip("Managers")).toBe("MANAGERS");
+  expect(speakerChip("Designers")).toBe("DESIGNERS");
+  expect(speakerChip("Engineers")).toBe("ENGINEERS");
+  expect(speakerChip("Executives")).toBe("EXECUTIVES");
+  expect(speakerChip("Viewers")).toBe("VIEWERS");
+  expect(speakerChip("Applicants")).toBe("APPLICANTS");
+});
+
+test("speakerChip treats -ers/-ists/-ants/-ees endings as person topics", () => {
+  expect(speakerChip("Interviewers")).toBe("INTERVIEWERS");
+  expect(speakerChip("Specialists")).toBe("SPECIALISTS");
+  expect(speakerChip("Assistants")).toBe("ASSISTANTS");
+  expect(speakerChip("Attendees")).toBe("ATTENDEES");
+  expect(speakerChip("First-time users")).toBe("FIRST-TIME USERS");
 });
 
 test("ReelStory uses centered insight/quote markup", () => {
