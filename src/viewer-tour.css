@@ -1,0 +1,392 @@
+.viewerHelp {
+  color: #52667d;
+}
+.viewerTour {
+  width: min(840px, 94vw);
+  max-height: 94dvh;
+  border-radius: 28px;
+  box-shadow: 0 30px 110px #00173544;
+  overscroll-behavior: contain;
+}
+.viewerTour::backdrop {
+  background: #061e39ab;
+  backdrop-filter: blur(9px);
+}
+.tourGrid {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  min-height: 525px;
+}
+.tourArt {
+  background:
+    radial-gradient(ellipse at 5% 2%, #80b9ff, transparent 48%),
+    radial-gradient(ellipse at 90% 104%, #193d95, transparent 60%), #3d5ccf;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+}
+.tourArt:before,
+.tourArt:after {
+  content: "";
+  position: absolute;
+  width: 450px;
+  aspect-ratio: 1;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  z-index: -2;
+  box-shadow:
+    0 0 0 30px #ffffff09,
+    0 0 0 60px #ffffff08;
+}
+.tourArt:before {
+  left: -275px;
+  bottom: -90px;
+}
+.tourArt:after {
+  right: -310px;
+  top: -140px;
+}
+.tourDeck {
+  width: 60%;
+  aspect-ratio: 9/15;
+  position: relative;
+}
+.tourDeck:before,
+.tourDeck:after {
+  content: "";
+  inset: 4% 0;
+  position: absolute;
+  border-radius: 24px;
+  background: #addefd;
+  transform: rotate(-11deg) translate(-9%);
+  z-index: -1;
+}
+.tourDeck:after {
+  background: #b4eca4;
+  transform: rotate(11deg) translate(9%);
+}
+.tourCard {
+  background: #092c53;
+  height: 100%;
+  border-radius: 22px;
+  border: 3px solid #fff;
+  box-shadow: 0 16px 36px #062d4e40;
+  overflow: hidden;
+  position: relative;
+  color: white;
+  animation: arrive 0.22s ease-out;
+}
+.tourLogo,
+.tourPlay {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  width: 50%;
+}
+.tourCover {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 28%, #041932f5);
+}
+.tourCaption {
+  position: absolute;
+  bottom: 6%;
+  left: 9%;
+  right: 9%;
+  overflow-wrap: anywhere;
+}
+.tourCaption span {
+  display: inline-block;
+  background: #daffb7;
+  color: #124734;
+  padding: 4px 9px;
+  border-radius: 18px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tourCaption strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font:
+    700 21px/1.1 "Bricolage Grotesque Variable",
+    sans-serif;
+  letter-spacing: -0.03em;
+  margin-top: 10px;
+}
+.tourPlay,
+.tourPin,
+.tryArrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #ffffff77;
+  background: #0a245978;
+  backdrop-filter: blur(8px);
+}
+.tourPin {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: white;
+}
+.tourPin[aria-pressed="true"] {
+  background: white;
+  color: #3d5ccf;
+}
+.tryArrows {
+  position: absolute;
+  right: 3%;
+  display: grid;
+  gap: 8px;
+}
+.tryArrows button {
+  background: white;
+  color: var(--navy);
+  width: 36px;
+  height: 36px;
+}
+.tourBody {
+  padding: 32px 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+.tourTop,
+.tourBottom,
+.tourTop > div,
+.tourProgress,
+.tourChoices {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.tourTop,
+.tourBottom {
+  justify-content: space-between;
+}
+.tourTop > div {
+  font:
+    750 18px "Bricolage Grotesque Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.tourTop img {
+  width: 27px;
+}
+.tourTop button,
+.tourBack {
+  font-size: 14px;
+  color: #536983;
+  min-height: 38px;
+}
+.tourText {
+  margin: auto 0;
+}
+.tourProgress {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+.tourProgress i {
+  width: 24px;
+  height: 4px;
+  border-radius: 4px;
+  background: #dfe5f4;
+}
+.tourProgress i.filled {
+  background: var(--blue);
+}
+.viewerTour h2 {
+  font-size: clamp(30px, 3vw, 39px);
+  margin: 0;
+  text-wrap: balance;
+  outline: none;
+}
+.viewerTour p {
+  color: #465d75;
+  margin: 14px 0 22px;
+}
+.tourChoices {
+  flex-wrap: wrap;
+  max-height: 150px;
+  overflow: auto;
+  padding: 4px;
+  margin: -4px;
+}
+.tourChoices button,
+.tourPlaces button,
+.tourSave {
+  border: 1px solid #d7dfec;
+  border-radius: 24px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.viewerTour button[aria-pressed="true"]:not(.tourPin) {
+  border-color: #90a6ed;
+  background: #edf2ff;
+  color: #2849bc;
+}
+.viewerTour small {
+  display: block;
+  margin-top: 14px;
+  line-height: 1.5;
+}
+.tourPlaces {
+  display: grid;
+  gap: 7px;
+}
+.tourPlaces button {
+  border-radius: 12px;
+  justify-content: start;
+  gap: 12px;
+  padding: 11px 14px;
+}
+.tourPlaces svg:nth-child(2) {
+  margin-left: auto;
+}
+.tourBottom .primary {
+  margin-left: auto;
+}
+@media (max-width: 730px) {
+  .viewerTour {
+    width: min(440px, 95vw);
+    max-height: 95dvh;
+    border-radius: 22px;
+  }
+  .tourGrid {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tourArt {
+    height: clamp(135px, 26dvh, 248px);
+  }
+  .tourDeck {
+    height: 84%;
+    width: 46%;
+    max-width: 200px;
+    aspect-ratio: auto;
+  }
+  .tourCard,
+  .tourDeck:before,
+  .tourDeck:after {
+    border-radius: 16px;
+  }
+  .tourCard {
+    border-width: 2px;
+  }
+  .tourCaption strong {
+    font-size: 15px;
+    margin-top: 4px;
+    -webkit-line-clamp: 3;
+  }
+  .tourCaption span {
+    display: none;
+  }
+  .tourPlay {
+    top: 31%;
+    width: 34px;
+    height: 34px;
+  }
+  .tourPlay svg {
+    width: 16px;
+  }
+  .tourPin {
+    width: 34px;
+    height: 34px;
+    right: 6px;
+    top: 6px;
+  }
+  .tryArrows {
+    right: 7%;
+  }
+  .tourBody {
+    padding: 14px 21px 20px;
+    gap: 15px;
+  }
+  .viewerTour h2 {
+    font-size: 28px;
+  }
+  .viewerTour p {
+    font-size: 15px;
+    margin: 10px 0 14px;
+  }
+  .tourProgress {
+    margin-bottom: 9px;
+  }
+  .tourChoices {
+    gap: 6px;
+    max-height: 110px;
+  }
+  .tourChoices button {
+    padding: 7px 10px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .tourBottom {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding: 5px 0;
+  }
+  .tourTop > div {
+    font-size: 16px;
+  }
+  .tourTop img {
+    width: 23px;
+  }
+  .tourPlaces button {
+    padding: 8px 12px;
+  }
+  .viewerTour small {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 390px) {
+  header .tools .viewerHelp {
+    width: 30px;
+  }
+  .tourBody {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+}
+@media (max-height: 560px) and (min-width: 540px) {
+  .tourGrid {
+    display: grid;
+    grid-template-columns: 36% 64%;
+  }
+  .tourArt {
+    height: auto;
+  }
+  .tourDeck {
+    width: 65%;
+    height: auto;
+    aspect-ratio: 9/15;
+  }
+  .tourBody {
+    padding: 16px;
+    gap: 10px;
+  }
+  .viewerTour h2 {
+    font-size: 25px;
+  }
+  .tourCaption strong {
+    font-size: 16px;
+  }
+  .tryArrows {
+    right: 1%;
+  }
+}
