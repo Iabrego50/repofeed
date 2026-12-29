@@ -2,8 +2,9 @@ import { ReelStory } from "./ReelStory";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import Discussion from "./Discussion";
-import { clipUrl, releaseClipUrls } from "./media";
+import { clipUrl, releaseClipUrls, stillUrl } from "./media";
 import { stepNoVideoDwell } from "./lib/reel-advance";
+import { stillMotionForId, stillTransform } from "./lib/still-motion";
 import {
   useCallback,
   useEffect,
@@ -165,21 +166,31 @@ export default function Feed({
   }
   const [muted, mute] = useState(true);
   const [clips, setClips] = useState<Record<string, string>>({});
+  const [stills, setStills] = useState<Record<string, string>>({});
   const movie = r?.media ? r.id : "";
+  const stillId =
+    !movie && r?.image_path ? r.id : "";
   const src = movie
     ? (clips[movie] ?? "")
     : r?.clip
       ? "/story/reel-" + r.clip + ".mp4"
       : "";
+  const stillSrc = stillId ? stills[stillId] ?? "" : "";
   const warm = list
     .slice(Math.max(0, i), i + 3)
     .filter((item) => item.media)
     .map((item) => item.id);
+  const warmStills = list
+    .slice(Math.max(0, i), i + 3)
+    .filter((item) => item.image_path && !item.media)
+    .map((item) => item.id);
   const warmKey = warm.join("|");
+  const warmStillKey = warmStills.join("|");
   useEffect(() => {
     let active = true;
     const ids = warmKey ? warmKey.split("|") : [];
-    releaseClipUrls(ids);
+    const stillIds = warmStillKey ? warmStillKey.split("|") : [];
+    releaseClipUrls([...ids, ...stillIds]);
     void Promise.all(
       ids.map(async (id) => {
         try {
@@ -193,10 +204,23 @@ export default function Feed({
       if (!active) return;
       setClips(Object.fromEntries(entries));
     });
+    void Promise.all(
+      stillIds.map(async (id) => {
+        try {
+          const url = await stillUrl(id);
+          return [id, url] as const;
+        } catch {
+          return [id, ""] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      setStills(Object.fromEntries(entries));
+    });
     return () => {
       active = false;
     };
-  }, [warmKey]);
+  }, [warmKey, warmStillKey]);
   useEffect(() => {
     if (Capacitor.getPlatform() !== "android") return;
     const listener = NativeApp.addListener("backButton", () => {
@@ -583,6 +607,27 @@ export default function Feed({
                   }}
                   src={src}
                   poster={r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined}
+                />
+              )}
+              {!src && stillSrc && (
+                <img
+                  key={stillSrc}
+                  className="reelStill"
+                  src={stillSrc}
+                  alt=""
+                  draggable={false}
+                  data-shown="true"
+                  style={{
+                    transformOrigin: stillMotionForId(r.id).origin,
+                    transform: stillTransform(
+                      stillMotionForId(r.id),
+                      duration > 0 ? time / duration : 0,
+                    ),
+                  }}
+                  onError={() => {
+                    if (stillId)
+                      setStills((prev) => ({ ...prev, [stillId]: "" }));
+                  }}
                 />
               )}
               <button

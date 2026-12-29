@@ -240,6 +240,7 @@ article {
 }
 .art,
 video,
+.reelStill,
 .surface,
 .overlay,
 .eq {
@@ -249,8 +250,16 @@ video,
   height: 100%;
   object-fit: cover;
 }
+.reelStill {
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0);
+  pointer-events: none;
+}
 /* Once a frame is on screen, drop the artwork underneath the clip. */
-article:has(> .reelVideo[data-shown]) > .art {
+article:has(> .reelVideo[data-shown]) > .art,
+article:has(> .reelStill[data-shown]) > .art {
   visibility: hidden;
 }
 .surface {

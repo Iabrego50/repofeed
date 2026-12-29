@@ -8,6 +8,7 @@ const SIGNED_REFRESH_MS = 5 * 60 * 1000;
 
 type CachedUrl = { url: string; expires: number; local?: boolean };
 const urlCache = new Map<string, CachedUrl>();
+const stillCache = new Map<string, CachedUrl>();
 
 async function local(id: string, op: "get" | "put" | "delete", file?: Blob) {
   return new Promise<Blob | undefined>((resolve, reject) => {
@@ -74,6 +75,33 @@ export async function clipUrl(id: string) {
   return url;
 }
 
+function cachedStill(id: string) {
+  const hit = stillCache.get(id);
+  if (!hit) return;
+  if (hit.expires && hit.expires < Date.now() + SIGNED_REFRESH_MS) {
+    stillCache.delete(id);
+    return;
+  }
+  return hit.url;
+}
+
+/** Signed URL for a reel still (`{id}.jpg`). */
+export async function stillUrl(id: string) {
+  const hit = cachedStill(id);
+  if (hit) return hit;
+  if (!db) return "";
+  const { data, error } = await db.storage
+    .from(bucket)
+    .createSignedUrl(id + ".jpg", SIGNED_TTL_SEC);
+  if (error) throw error;
+  const url = data.signedUrl;
+  stillCache.set(id, {
+    url,
+    expires: Date.now() + SIGNED_TTL_SEC * 1000,
+  });
+  return url;
+}
+
 /** Drop cached URLs for clips that are no longer near the viewer. */
 export function releaseClipUrls(keep: Iterable<string>) {
   const hold = new Set(keep);
@@ -81,6 +109,10 @@ export function releaseClipUrls(keep: Iterable<string>) {
     if (hold.has(id)) continue;
     if (entry.local) URL.revokeObjectURL(entry.url);
     urlCache.delete(id);
+  }
+  for (const [id] of stillCache) {
+    if (hold.has(id)) continue;
+    stillCache.delete(id);
   }
 }
 
