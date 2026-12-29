@@ -1,5 +1,5 @@
 import { fetchClip, saveClip, removeClip, duration } from "./media";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import {
   Plus,
   UploadCloud,
@@ -8,6 +8,7 @@ import {
   Trash2,
   Check,
   FileText,
+  RotateCcw,
 } from "lucide-react";
 import { type Snack, split, write, db } from "./data";
 import {
@@ -15,9 +16,19 @@ import {
   MAX_FILE_BYTES,
   ACCEPTED_EXTENSIONS,
 } from "./lib/extract";
+import { enqueueVideos, prepareInsights, pumpVideos, retryVideo } from "./lib/studio";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
+
+function videoLabel(status?: Snack["video_status"]) {
+  if (status === "queued") return "Queued";
+  if (status === "generating") return "Generating";
+  if (status === "ready") return "Video ready";
+  if (status === "failed") return "Video failed";
+  return "";
+}
+
 export default function Admin({
   items,
   refresh,
@@ -44,6 +55,18 @@ export default function Admin({
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
+  const pending = items.some(
+    (item) => item.video_status === "queued" || item.video_status === "generating",
+  );
+  useEffect(() => {
+    if (!db || !pending) return;
+    const timer = setInterval(() => {
+      void pumpVideos()
+        .then(refresh)
+        .catch(() => {});
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [pending, refresh]);
   function close() {
     show(false);
     edit([]);
@@ -92,15 +115,13 @@ export default function Admin({
         if (f.size > MAX_FILE_BYTES) throw Error(f.name + " exceeds 25 MB.");
         parts.push(await extractText(f));
       }
-      const all = parts.flatMap((t) => split(t, study.trim(), topic.trim()));
+      const source = parts.filter((part) => part.trim()).join("\n\n");
+      if (!source) throw Error("Add a document or paste your research first.");
+      const all = await prepareInsights(source, study.trim(), topic.trim());
       if (!all.length)
-        throw Error("Add a document or paste your research first.");
-      if (all.length > 200)
-        throw Error(
-          "More than 200 excerpts. Import a smaller section at a time.",
-        );
+        throw Error("No insights could be extracted from that research.");
       edit(all);
-      choose(all.length === 1 ? [all[0].id] : []);
+      choose(all.length === 1 ? [all[0].id] : all.map((item) => item.id));
     });
   }
   function commit(live: boolean, remove?: string) {
@@ -118,6 +139,9 @@ export default function Admin({
       if (!existing && selected[0]?.media)
         await saveClip(selected[0].id, files[0]);
       await write(selected, remove);
+      if (!remove && db && !selected[0]?.media) {
+        await enqueueVideos(selected.map((item) => item.id));
+      }
       await refresh();
       if (remove && drafts[0].media) await removeClip(remove);
       close();
@@ -144,8 +168,8 @@ export default function Admin({
       <main className="studio">
         {!db && (
           <div className="notice">
-            Local preview · Changes stay in this browser. Use sample research
-            only.
+            Local preview · Changes stay in this browser. AI extraction and
+            video generation stay off here. Use sample research only.
           </div>
         )}
         <div className="heading">
@@ -169,28 +193,47 @@ export default function Admin({
         </div>
         <div className="library">
           {rows.map((r) => (
-            <button
-              key={r.id}
-              className="entry"
-              onClick={() => {
-                show(true);
-                edit([r]);
-                choose([r.id]);
-              }}
-            >
-              <span className="thumb">
-                <Art item={r} />
-              </span>
-              <span className="meta">
-                <small>{r.topic}</small>
-                <strong>{r.title}</strong>
-                <span>{r.study}</span>
-              </span>
-              <span className={r.live ? "badge live" : "badge"}>
-                {r.live ? "Published" : "Draft"}
-              </span>
-              <span className="edit">Edit</span>
-            </button>
+            <div key={r.id} className="entryRow">
+              <button
+                className="entry"
+                onClick={() => {
+                  show(true);
+                  edit([r]);
+                  choose([r.id]);
+                }}
+              >
+                <span className="thumb">
+                  <Art item={r} />
+                </span>
+                <span className="meta">
+                  <small>{r.topic}</small>
+                  <strong>{r.title}</strong>
+                  <span>{r.study}</span>
+                </span>
+                <span className={r.live ? "badge live" : "badge"}>
+                  {r.live ? "Published" : "Draft"}
+                </span>
+                {r.video_status && (
+                  <span className={"badge video " + r.video_status}>
+                    {videoLabel(r.video_status)}
+                  </span>
+                )}
+                <span className="edit">Edit</span>
+              </button>
+              {r.video_status === "failed" && db && (
+                <button
+                  className="retry"
+                  onClick={() =>
+                    run(async () => {
+                      await retryVideo(r.id);
+                      await refresh();
+                    })
+                  }
+                >
+                  <RotateCcw size={14} /> Retry video
+                </button>
+              )}
+            </div>
           ))}
           {!rows.length && <p>No reels here yet.</p>}
         </div>
@@ -203,15 +246,21 @@ export default function Admin({
         >
           {drafts.length ? (
             <>
-              <h2>{existing ? "Edit reel" : "Review reels"}</h2>
+              <h2>{existing ? "Edit reel" : "Review insights"}</h2>
               <p>
                 {drafts[0].media
                   ? "The full clip will be shared. Confirm consent and remove identifying details before publishing."
-                  : "Check wording and remove identifying details. Only selected reels will be saved."}
+                  : "Check each insight, edit wording, and keep only the ones you want. Saving starts a matching vertical video in the background."}
               </p>
               <div className="review">
                 {drafts[0].media && (
                   <ClipReview id={drafts[0].id} file={files[0]} />
+                )}
+                {existing && drafts[0].video_status && (
+                  <p className="videoNote">
+                    Video: {videoLabel(drafts[0].video_status)}
+                    {drafts[0].video_error ? " · " + drafts[0].video_error : ""}
+                  </p>
                 )}
                 {drafts.map((d, n) => {
                   function field(
@@ -223,7 +272,7 @@ export default function Admin({
                       value: d[k],
                       maxLength: max,
                       onChange: (
-                        e: React.ChangeEvent<
+                        e: ChangeEvent<
                           HTMLInputElement | HTMLTextAreaElement
                         >,
                       ) =>
@@ -259,7 +308,7 @@ export default function Admin({
                               )
                             }
                           />{" "}
-                          Reel {n + 1} of {drafts.length}
+                          Insight {n + 1} of {drafts.length}
                         </label>
                       )}
                       {field("title", "Headline", 90)}
@@ -307,9 +356,10 @@ export default function Admin({
           ) : (
             <>
               <small>Step 1 of 2</small>
-              <h2>New research reels</h2>
+              <h2>New research insights</h2>
               <p>
-                Choose excerpts from documents or add a finished video clip.
+                Import documents or paste notes. The studio extracts distinct
+                findings for you to review before anything is saved.
               </p>
               <div className="pair">
                 <label>
@@ -381,7 +431,7 @@ export default function Admin({
                   (!text.trim() && !files.length)
                 }
               >
-                {busy ? "Reading…" : "Prepare reels"}
+                {busy ? (db ? "Extracting insights…" : "Reading…") : "Extract insights"}
               </button>
             </>
           )}

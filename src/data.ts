@@ -23,6 +23,8 @@ export type Snack = {
   clip?: string;
   duration: number;
   media?: boolean;
+  video_status?: "queued" | "generating" | "ready" | "failed" | null;
+  video_error?: string | null;
 };
 export const seed: Snack[] = [
   [
@@ -96,9 +98,20 @@ export async function write(items: Snack[], remove?: string) {
     );
     return;
   }
+  const rows = items.map((item) => ({
+    id: item.id,
+    title: item.title,
+    topic: item.topic,
+    study: item.study,
+    detail: item.detail,
+    live: item.live,
+    art: item.art,
+    media: item.media ?? false,
+    duration: item.duration,
+  }));
   const { error } = remove
     ? await db.from("snacks").delete().eq("id", remove)
-    : await db.from("snacks").upsert(items);
+    : await db.from("snacks").upsert(rows);
   if (error) throw error;
 }
 export function split(text: string, study: string, topic: string): Snack[] {

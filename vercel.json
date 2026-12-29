@@ -1,1 +1,15 @@
-{"rewrites":[{"source":"/(.*)","destination":"/index.html"}],"headers":[{"source":"/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}]}
+{
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
+  ],
+  "functions": {
+    "api/insights/extract.ts": { "maxDuration": 120 },
+    "api/videos/process.ts": { "maxDuration": 120 },
+    "api/videos/recover.ts": { "maxDuration": 60 }
+  },
+  "crons": [{ "path": "/api/videos/recover", "schedule": "*/15 * * * *" }]
+}

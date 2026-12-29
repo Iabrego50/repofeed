@@ -31,6 +31,12 @@ export default defineConfig([
     },
   },
   {
+    files: ["api/**/*.ts"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     // shadcn/ui components co-export their cva variant helpers by design.
     files: ["src/components/ui/**"],
     rules: {
