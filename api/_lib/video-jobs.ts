@@ -1,14 +1,19 @@
 import { createServerSupabase } from "./supabase.js";
 import { ensureFaststart } from "./mp4-faststart.js";
+import { checkClipFrames, scoreFrameCheck } from "./video-check.js";
 import {
   CLIP_BUCKET,
   MAX_VIDEO_ATTEMPTS,
-  buildVideoPrompt,
+  buildVideoPromptForReel,
   createXaiVideo,
   downloadXaiVideo,
+  isVisualRetry,
+  parseVisualRetry,
   retrieveXaiVideo,
   videoGenerationEnabled,
   videoSeconds,
+  visualFlagMessage,
+  visualRetryMarker,
   type SnackVideoRow,
 } from "./video.js";
 
@@ -42,10 +47,90 @@ async function loadPending(supabase: ReturnType<typeof createServerSupabase>) {
   return (data ?? []) as SnackVideoRow[];
 }
 
+async function uploadClip(
+  supabase: ReturnType<typeof createServerSupabase>,
+  id: string,
+  bytes: Uint8Array,
+) {
+  const upload = await supabase.storage.from(CLIP_BUCKET).upload(id + ".mp4", bytes, {
+    contentType: "video/mp4",
+    upsert: true,
+    cacheControl: "86400",
+  });
+  if (upload.error) throw new Error(upload.error.message);
+}
+
+/**
+ * After a completed generation: vision-check frames, optionally regen once,
+ * then mark ready. Check infrastructure errors fail open (keep the clip).
+ */
+export async function finalizeCompletedClip(
+  supabase: ReturnType<typeof createServerSupabase>,
+  row: SnackVideoRow,
+  bytes: Uint8Array,
+): Promise<"ready" | "retry"> {
+  const check = await checkClipFrames(bytes);
+  const prior = parseVisualRetry(row.video_error);
+
+  if (check.error) {
+    console.warn(`[video-check] fail-open for ${row.id}: ${check.error}`);
+    await uploadClip(supabase, row.id, bytes);
+    await mark(supabase, row.id, {
+      media: true,
+      duration: videoSeconds(),
+      video_status: "ready",
+      video_error: null,
+    });
+    return "ready";
+  }
+
+  if (!check.ok && !prior.retried) {
+    // Keep this clip as a fallback in storage, then regenerate once.
+    await uploadClip(supabase, row.id, bytes);
+    console.warn(
+      `[video-check] regenerating ${row.id} once (${check.reasons.join(",") || "failed"})`,
+    );
+    await mark(supabase, row.id, {
+      video_status: "queued",
+      video_job_id: null,
+      video_error: visualRetryMarker(scoreFrameCheck(check), check.reasons),
+      media: false,
+    });
+    return "retry";
+  }
+
+  if (!check.ok && prior.retried) {
+    const retryScore = scoreFrameCheck(check);
+    const keepRetry = retryScore >= prior.score;
+    if (keepRetry) {
+      await uploadClip(supabase, row.id, bytes);
+    }
+    const keptReasons = keepRetry ? check.reasons : prior.reasons;
+    const flag = visualFlagMessage(keptReasons);
+    console.warn(`[video-check] accepting flagged clip for ${row.id}: ${flag}`);
+    await mark(supabase, row.id, {
+      media: true,
+      duration: videoSeconds(),
+      video_status: "ready",
+      video_error: flag,
+    });
+    return "ready";
+  }
+
+  await uploadClip(supabase, row.id, bytes);
+  await mark(supabase, row.id, {
+    media: true,
+    duration: videoSeconds(),
+    video_status: "ready",
+    video_error: null,
+  });
+  return "ready";
+}
+
 export async function processPendingVideos(budgetMs = 90_000) {
   const supabase = createServerSupabase();
   const deadline = Date.now() + budgetMs;
-  const result = { started: 0, polled: 0, completed: 0, failed: 0 };
+  const result = { started: 0, polled: 0, completed: 0, failed: 0, visualRetries: 0 };
 
   while (Date.now() < deadline) {
     const rows = (await loadPending(supabase)).filter(
@@ -59,16 +144,23 @@ export async function processPendingVideos(budgetMs = 90_000) {
         if (!videoGenerationEnabled()) throw new Error("AI video generation is off");
 
         if (!row.video_job_id) {
+          if ((row.video_attempts ?? 0) >= MAX_VIDEO_ATTEMPTS) {
+            throw new Error("Max video attempts reached");
+          }
           const attempts = (row.video_attempts ?? 0) + 1;
+          const retryError = isVisualRetry(row.video_error) ? row.video_error : null;
           await mark(supabase, row.id, {
             video_status: "generating",
             video_attempts: attempts,
-            video_error: null,
+            // Preserve visual_retry marker (with first-pass score) across the new job.
+            video_error: retryError,
           });
-          const job = await createXaiVideo(buildVideoPrompt(row));
+          const prompt = await buildVideoPromptForReel(row);
+          const job = await createXaiVideo(prompt);
           await mark(supabase, row.id, {
             video_status: "generating",
             video_job_id: job.id,
+            video_error: retryError,
           });
           result.started += 1;
           waiting = true;
@@ -84,18 +176,12 @@ export async function processPendingVideos(budgetMs = 90_000) {
         }
         if (job.status !== "completed") throw new Error(job.error || "Video generation failed");
         const bytes = ensureFaststart(await downloadXaiVideo(row.video_job_id));
-        const upload = await supabase.storage.from(CLIP_BUCKET).upload(row.id + ".mp4", bytes, {
-          contentType: "video/mp4",
-          upsert: true,
-          cacheControl: "86400",
-        });
-        if (upload.error) throw new Error(upload.error.message);
-        await mark(supabase, row.id, {
-          media: true,
-          duration: videoSeconds(),
-          video_status: "ready",
-          video_error: null,
-        });
+        const outcome = await finalizeCompletedClip(supabase, row, bytes);
+        if (outcome === "retry") {
+          result.visualRetries += 1;
+          waiting = true;
+          continue;
+        }
         result.completed += 1;
       } catch (error) {
         const message = error instanceof Error ? error.message : "Video generation failed";

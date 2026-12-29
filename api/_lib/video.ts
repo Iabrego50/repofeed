@@ -3,8 +3,12 @@ export const DEFAULT_VIDEO_MODEL = "grok-imagine-video-1.5-lite";
 export const DEFAULT_VIDEO_SECONDS = 5;
 export const DEFAULT_VIDEO_RESOLUTION = "720p";
 export const DEFAULT_VIDEO_ASPECT_RATIO = "9:16";
+export const DEFAULT_SCENE_MODEL = "grok-4.20-0309-non-reasoning";
 export const MAX_VIDEO_ATTEMPTS = 4;
 export const CLIP_BUCKET = "snap-clips";
+
+export const VISUAL_RETRY_MARKER = "visual_retry";
+export const VISUAL_FLAG_PREFIX = "visual_flag:";
 
 export type VideoStatus = "queued" | "in_progress" | "completed" | "failed";
 
@@ -64,17 +68,95 @@ export function videoResolution(): "480p" | "720p" | "1080p" {
   return "720p";
 }
 
-export function buildVideoPrompt(
+export function sceneModel(): string {
+  return String(process.env.XAI_SCENE_MODEL || "").trim() || DEFAULT_SCENE_MODEL;
+}
+
+const TOPIC_SCENES: Record<string, string> = {
+  users: "two people seated at a small table in soft daylight, one gesturing with empty hands while the other listens quietly",
+  checkout: "hands sorting cards and receipts on a store counter under warm fluorescent light",
+  pricing: "someone pausing beside a shelf of everyday goods, weighing a choice with empty hands",
+  onboarding: "a newcomer following a guide through a quiet workspace, learning by watching",
+  retention: "a person returning to a familiar desk in morning light, settling back into a routine",
+  trust: "two colleagues standing side by side outdoors, sharing a calm moment without facing the camera",
+  safety: "people moving carefully through a busy aisle, giving each other space",
+  teams: "a small group gathered around a whiteboard-height surface, bodies angled away from the lens",
+  research: "hands spreading papers across a wood table near a window, soft afternoon light",
+  product: "fingers exploring a physical object on a kitchen counter, curiosity in the motion",
+};
+
+/** Deterministic visual scene — never copies title/detail wording. */
+export function sceneTemplate(row: Pick<SnackVideoRow, "topic">): string {
+  const key = String(row.topic || "")
+    .trim()
+    .toLowerCase();
+  const setting =
+    TOPIC_SCENES[key] ||
+    "people moving through an everyday indoor space in natural light, captured as one quiet continuous moment";
+  return `${setting}, muted colors, practical light, subtle handheld camera`;
+}
+
+const STYLE_PREFIX =
+  "Native vertical 9:16 full-frame portrait composition, single continuous live-action shot, photorealistic, silent.";
+
+const STYLE_SUFFIX =
+  "Practical light, subtle handheld camera, muted colors. People seen from behind, as hands, silhouettes, or softly out of focus.";
+
+/** Pure prompt assembler from a visual scene description (no finding text). */
+export function buildVideoPrompt(scene: string): string {
+  const cleaned = String(scene || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const body = cleaned || sceneTemplate({ topic: "" });
+  return [STYLE_PREFIX, body, STYLE_SUFFIX].join(" ");
+}
+
+/** True if the prompt still contains long literal finding phrases. */
+export function promptContainsFindingText(
+  prompt: string,
+  row: Pick<SnackVideoRow, "title" | "topic" | "detail">,
+): boolean {
+  const hay = prompt.toLowerCase();
+  const chunks = [row.title, row.detail]
+    .flatMap((value) =>
+      String(value || "")
+        .split(/[.!?;:\n]+/)
+        .map((part) => part.trim())
+        .filter((part) => part.length >= 18),
+    )
+    .map((part) => part.toLowerCase());
+  for (const chunk of chunks) {
+    if (hay.includes(chunk)) return true;
+  }
+  const title = String(row.title || "")
+    .trim()
+    .toLowerCase();
+  if (title.length >= 12 && hay.includes(title)) return true;
+  return false;
+}
+
+export function scrubSceneOfFinding(
+  scene: string,
   row: Pick<SnackVideoRow, "title" | "topic" | "detail">,
 ): string {
-  return [
-    "Vertical 9:16 silent live-action shot. The app already shows every word as UI text, so the picture must contain no on-screen text at all.",
-    `Depict this exact finding as one specific everyday moment, not generic b-roll. Topic: ${row.topic}. Title: ${row.title}. Detail: ${row.detail}`,
-    "Show the people, place, objects, and action that make that finding visible.",
-    "Photorealistic, practical light, subtle handheld camera, muted colors.",
-    "People from behind, as hands, silhouettes, or out of focus.",
-    "No handshakes, lightbulbs, charts, office teams, letters, numbers, captions, labels, signs, screens, logos, watermarks, UI, or readable documents.",
-  ].join(" ");
+  let out = String(scene || "").replace(/\s+/g, " ").trim();
+  const phrases = [row.title, row.detail, row.topic]
+    .flatMap((value) =>
+      String(value || "")
+        .split(/[.!?;:\n,"]+/)
+        .map((part) => part.trim())
+        .filter((part) => part.length >= 8),
+    )
+    .sort((a, b) => b.length - a.length);
+  for (const phrase of phrases) {
+    const re = new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    out = out.replace(re, " ").replace(/\s+/g, " ").trim();
+  }
+  out = out.replace(/["'`]/g, "").replace(/\s+/g, " ").trim();
+  if (!out || out.length < 24 || promptContainsFindingText(out, row)) {
+    return sceneTemplate(row);
+  }
+  return out;
 }
 
 function xaiKey(): string {
@@ -100,6 +182,27 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
+/** True when an xAI error indicates the requested model id is unavailable. */
+export function isModelNotFoundError(message: string): boolean {
+  const lower = String(message || "").toLowerCase();
+  return (
+    /\bmodel\b[\s\S]{0,80}\bnot[_\s-]?found\b/.test(lower) ||
+    /\bnot[_\s-]?found\b[\s\S]{0,40}\bmodel\b/.test(lower) ||
+    /\bdoes not exist\b/.test(lower) ||
+    /\binvalid model\b/.test(lower) ||
+    /\bunknown model\b/.test(lower) ||
+    /\bno such model\b/.test(lower) ||
+    (/\b404\b/.test(lower) && /\bmodel\b/.test(lower))
+  );
+}
+
+export function warnModelNotFound(kind: "scene" | "vision", model: string, message: string) {
+  console.warn(
+    `[video-${kind}] model not found: "${model}". ${message.slice(0, 200)}. ` +
+      `Set XAI_${kind === "scene" ? "SCENE" : "VISION"}_MODEL to a model from GET /v1/models.`,
+  );
+}
+
 function mapStatus(raw: unknown): VideoStatus {
   const status = String(raw || "")
     .trim()
@@ -120,6 +223,72 @@ async function xaiFetch(path: string, init: RequestInit): Promise<Response> {
   });
   if (!response.ok) throw new Error(await readError(response));
   return response;
+}
+
+const SCENE_SYSTEM = `You write short visual scene descriptions for silent vertical video.
+Return 1-2 sentences describing people, setting, action, and mood only.
+Never quote, paraphrase, or reuse words from the finding title, topic, or detail.
+No on-screen text, captions, signs, logos, documents, charts, or readable UI.
+Do not mention split screens, panels, collage, or letterboxing.
+Output plain prose only — no quotes, labels, or markdown.`;
+
+/** Ask a cheap xAI text model for a visual scene; falls back to sceneTemplate. */
+export async function describeSceneWithXai(
+  row: Pick<SnackVideoRow, "title" | "topic" | "detail">,
+): Promise<string> {
+  const response = await xaiFetch("/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: sceneModel(),
+      temperature: 0.4,
+      messages: [
+        { role: "system", content: SCENE_SYSTEM },
+        {
+          role: "user",
+          content: [
+            "Turn this research finding into a silent visual moment.",
+            "Do not use any of its wording in your answer.",
+            `Topic label (for mood only, do not repeat): ${row.topic}`,
+            `Finding title (do not repeat): ${row.title}`,
+            `Finding detail (do not repeat): ${row.detail}`,
+          ].join("\n"),
+        },
+      ],
+    }),
+  });
+  const payload = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  const content = payload.choices?.[0]?.message?.content?.trim();
+  if (!content) throw new Error("Scene model returned empty content");
+  return scrubSceneOfFinding(content, row);
+}
+
+export async function sceneForReel(
+  row: Pick<SnackVideoRow, "title" | "topic" | "detail">,
+): Promise<string> {
+  try {
+    return await describeSceneWithXai(row);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (isModelNotFoundError(message)) {
+      warnModelNotFound("scene", sceneModel(), message);
+    }
+    return sceneTemplate(row);
+  }
+}
+
+/** Full video prompt for a reel: visual scene + positive style framing. */
+export async function buildVideoPromptForReel(
+  row: Pick<SnackVideoRow, "title" | "topic" | "detail">,
+): Promise<string> {
+  const scene = await sceneForReel(row);
+  const prompt = buildVideoPrompt(scene);
+  if (promptContainsFindingText(prompt, row)) {
+    return buildVideoPrompt(sceneTemplate(row));
+  }
+  return prompt;
 }
 
 export async function createXaiVideo(prompt: string): Promise<VideoJob> {
@@ -179,4 +348,40 @@ export async function downloadXaiVideo(jobId: string): Promise<Uint8Array> {
   const response = await fetch(job.videoUrl);
   if (!response.ok) throw new Error(await readError(response));
   return new Uint8Array(await response.arrayBuffer());
+}
+
+export function isVisualRetry(error: string | null | undefined): boolean {
+  return String(error || "")
+    .trim()
+    .startsWith(VISUAL_RETRY_MARKER);
+}
+
+/** Encode first-pass check score so a single retry can keep the better clip. */
+export function visualRetryMarker(score: number, reasons: string[]): string {
+  const safeScore = Number.isFinite(score) ? Math.max(0, Math.round(score)) : 0;
+  const list = reasons.filter(Boolean).join(",") || "failed";
+  return `${VISUAL_RETRY_MARKER}:${safeScore}:${list}`;
+}
+
+export function parseVisualRetry(error: string | null | undefined): {
+  retried: boolean;
+  score: number;
+  reasons: string[];
+} {
+  const raw = String(error || "").trim();
+  if (!raw.startsWith(VISUAL_RETRY_MARKER)) {
+    return { retried: false, score: 0, reasons: [] };
+  }
+  const parts = raw.split(":");
+  const score = Number(parts[1]);
+  return {
+    retried: true,
+    score: Number.isFinite(score) ? score : 0,
+    reasons: (parts[2] || "").split(",").filter(Boolean),
+  };
+}
+
+export function visualFlagMessage(reasons: string[]): string {
+  const list = reasons.filter(Boolean).join(",") || "failed";
+  return `${VISUAL_FLAG_PREFIX}${list}`;
 }
