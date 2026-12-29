@@ -74,7 +74,12 @@ export function ReelStory({
             aria-hidden={phase !== "quote"}
           >
             <span className="rsQuoteMark" aria-hidden>
-              “
+              <svg viewBox="0 0 80 56" width="64" height="44" focusable="false">
+                <path
+                  fill="currentColor"
+                  d="M10 56V32C10 16 20 6 36 4v12c-8 2-12 8-12 16h14v24H10zm34 0V32c0-16 10-26 26-28v12c-8 2-12 8-12 16h14v24H44z"
+                />
+              </svg>
             </span>
             <blockquote className="rsQuote">{beats.quote}</blockquote>
             {chip ? <cite className="rsSpeaker">{chip}</cite> : null}
