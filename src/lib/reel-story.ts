@@ -1,50 +1,7 @@
 type Item = { title: string; topic: string; study: string; detail: string };
 
-/** Headline beat occupies the first 44% of the clip; then the quote/summary. */
-export const HEADLINE_UNTIL = 0.44;
-
-const edits = [
-  [
-    "Make participant safety a product-quality requirement",
-    "Better research starts with safety.",
-    "People only tell us the truth when the truth feels safe to say.",
-  ],
-  [
-    "Say the safety frame out loud in every opening",
-    "Say it out loud.",
-    "Tell people they can skip a question or stop and still get paid.",
-  ],
-  [
-    "Reframe mistakes as design issues, not participant failures",
-    "When someone apologizes, point to the design.",
-    "This is really helpful. It shows us where the design isn't working.",
-  ],
-  [
-    "Use recruiting and consent to remove surprises before the session",
-    "Remove surprises before the session.",
-    "Explain what to expect and guarantee payment even if someone stops early.",
-  ],
-  [
-    "Define safety as freedom to be honest, struggle, skip, or stop",
-    "Can they comfortably disagree?",
-    "People need room to struggle, skip a question or stop without penalty.",
-  ],
-  [
-    "Reduce power imbalances and pressure points",
-    "Who holds the power?",
-    "Researchers choose the questions, the observers and what gets reported.",
-  ],
-  [
-    "Have a written distress protocol ready before the first session",
-    "Plan for distress before you recruit.",
-    "If someone becomes distressed, stop the task and recording. Offer a break or an exit.",
-  ],
-  [
-    "Watch for self-blame as an early warning sign",
-    "Listen for self-blame.",
-    "An apology or a long silence can mean someone feels judged.",
-  ],
-];
+/** Insight occupies the first half; quote (when present) the second half. */
+export const HEADLINE_UNTIL = 0.5;
 
 const FILLER = new Set(
   "a an the is are was be to of and or in on for it its that this what".split(
@@ -73,7 +30,7 @@ export function repeats(headline: string, support: string) {
   return shared / Math.max(a.size, b.size) >= 0.75;
 }
 
-/** Complete, short quotations, keeping any nested quotation inside them. */
+/** Complete, short quotations from curly quotes only — never invent. */
 function quotes(detail: string) {
   const found: string[] = [];
   let depth = 0,
@@ -83,41 +40,105 @@ function quotes(detail: string) {
       if (!depth++) start = i + 1;
     } else if (detail[i] === "”" && depth && !--depth) {
       const text = detail.slice(start, i).trim();
-      if (text && text.length <= 108) found.push(text);
+      if (text && text.length <= 140) found.push(text);
     }
   }
   return found;
 }
 
-export function story(r: Item) {
-  const edit =
-    r.study === "Psychological Safety" &&
-    edits.find(([title]) => title === r.title);
-  if (edit)
-    return {
-      headline: edit[1],
-      support: edit[2],
-      quote: r.detail.includes("“" + edit[2] + "”"),
-    };
-  const fresh = (text: string) => !repeats(r.title, text);
-  const quote = quotes(r.detail).find(fresh);
-  const sentence = r.detail.trim().match(/^.{1,106}?[.!?](?=\s|$)/u)?.[0];
-  const support = quote || (sentence && fresh(sentence) ? sentence : "");
-  return { headline: r.title, support, quote: !!quote };
+/** Shorten a long insight title at a word boundary. */
+export function cleanInsight(title: string, max = 72) {
+  const t = title.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return (at > 40 ? cut.slice(0, at) : cut).trim() + "…";
+}
+
+/**
+ * Who said the quote. Prefer topic/segment from the reel; otherwise a neutral
+ * "Participant" fallback (documented in the PR).
+ */
+export function speakerFor(item: Item): { label: string; fallback: boolean } {
+  const topic = item.topic.trim();
+  if (topic) return { label: topic, fallback: false };
+  return { label: "Participant", fallback: true };
+}
+
+export type StoryBeats = {
+  /** Real insight title (cleaned). */
+  insight: string;
+  /** Alias for insight — kept for existing fit/test helpers. */
+  headline: string;
+  /** Real participant quote text without surrounding marks; empty if none. */
+  quote: string;
+  /** Same as quote when present (legacy support beat). */
+  support: string;
+  /** True when support came from a real curly-quoted line. */
+  isQuote: boolean;
+  speaker: string;
+  speakerFallback: boolean;
+  topic: string;
+  study: string;
+};
+
+/** Build overlay copy from reel fields only — never invent quotes or headlines. */
+export function story(r: Item): StoryBeats {
+  const insight = cleanInsight(r.title);
+  const fresh = (text: string) => !repeats(insight, text);
+  const quote = quotes(r.detail).find(fresh) ?? "";
+  const speaker = quote ? speakerFor(r) : { label: "", fallback: false };
+  return {
+    insight,
+    headline: insight,
+    quote,
+    support: quote,
+    isQuote: Boolean(quote),
+    speaker: speaker.label,
+    speakerFallback: speaker.fallback,
+    topic: r.topic.trim(),
+    study: r.study.trim(),
+  };
 }
 
 /** Which overlay beat is showing for a given progress (0–1 through the clip). */
 export function storyBeat(
   progress: number,
   support: string,
-): "headline" | "support" {
-  return support && progress >= HEADLINE_UNTIL ? "support" : "headline";
+): "insight" | "quote" {
+  return support && progress >= HEADLINE_UNTIL ? "quote" : "insight";
 }
 
 /** Size class for a beat; longer copy starts smaller. */
 export function fitClass(line: string) {
   const n = line.length;
   return n > 110 ? "snXDense" : n > 78 ? "snDense" : n > 46 ? "snLong" : "";
+}
+
+/**
+ * Split an insight into plain + highlighted parts. Deterministic: last 2 words
+ * when the line has ≤5 words, otherwise the last 3.
+ */
+export function highlightParts(insight: string): {
+  before: string;
+  highlight: string;
+  after: string;
+} {
+  const words = insight.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return { before: "", highlight: "", after: "" };
+  if (words.length <= 2)
+    return { before: "", highlight: words.join(" "), after: "" };
+  const take = words.length <= 5 ? 2 : 3;
+  const highlight = words.slice(-take).join(" ");
+  const before = words.slice(0, -take).join(" ");
+  return { before: before ? before + " " : "", highlight, after: "" };
+}
+
+/** Uppercase speaker chip, e.g. "CHECKOUT CUSTOMER" or "PARTICIPANT". */
+export function speakerChip(speaker: string) {
+  const base = speaker.trim().toUpperCase() || "PARTICIPANT";
+  if (base === "PARTICIPANT" || /\bCUSTOMER\b/.test(base)) return base;
+  return base + " CUSTOMER";
 }
 
 export const MIN_FIT_SCALE = 0.6;

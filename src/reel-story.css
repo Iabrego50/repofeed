@@ -1,105 +1,348 @@
-@font-face {
-  font-family: SnackEditorial;
-  src: url("./playfair.ttf") format("truetype");
-  font-style: italic;
-  font-display: swap;
+/* Premium centered insight / quote — frosted card, green accents, vignette. */
+
+article:has(.reelStory) .surface {
+  background:
+    /* Soft edge vignette so the center pops without oversaturating */
+    radial-gradient(
+      ellipse 88% 82% at 50% 48%,
+      transparent 38%,
+      rgba(0, 0, 0, 0.28) 100%
+    ),
+    radial-gradient(
+      ellipse 72% 48% at 50% 47%,
+      rgba(5, 9, 15, 0.22) 0%,
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 10, 16, 0.48) 0%,
+      transparent 16%,
+      transparent 58%,
+      rgba(5, 9, 15, 0.42) 80%,
+      rgba(4, 8, 14, 0.9) 100%
+    );
 }
-article:has(.kinStory) .surface {
-  background: linear-gradient(
-    180deg,
-    rgba(7, 10, 16, 0.67),
-    transparent 24%,
-    rgba(7, 11, 17, 0.36) 36%,
-    rgba(7, 11, 17, 0.59) 51%,
-    rgba(4, 9, 15, 0.87) 78%,
-    #050911f7
-  );
+
+article:has(.reelStory) .swipe {
+  display: none;
 }
-.kinStory {
+
+/* Actions + transport stay at the bottom of the reel. */
+article:has(.reelStory) .copy {
+  margin-top: auto;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-right: 0;
   position: relative;
+  z-index: 2;
+}
+
+article:has(.reelStory) .overlay {
+  padding: 5cqw 5.6cqw calc(4cqw + env(safe-area-inset-bottom));
+}
+
+article:has(.reelStory) .top {
+  margin-bottom: 0;
+  position: relative;
+  z-index: 3;
+}
+
+article:has(.reelStory) .transport {
+  margin-top: 3.2cqw;
+  gap: 10px;
+  position: relative;
+  z-index: 3;
+}
+
+/* Optical center (~47% height) + frosted glass card for WCAG-friendly contrast. */
+.reelStory {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
   pointer-events: none;
   color: #fffcf6;
-  margin: 0 0 10cqw;
-  isolation: isolate;
-}
-.kinScene {
-  font:
-    650 10cqw/1.045 "Instrument Sans Variable",
-    sans-serif;
-  letter-spacing: -0.056em;
   text-align: center;
-  transform-origin: center bottom;
+  width: min(90%, 34rem);
+  max-width: calc(100% - 6cqw);
+  max-height: 44%;
+  padding: 5cqw 4.8cqw 4.2cqw;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: rgba(6, 12, 20, 0.62);
+  backdrop-filter: blur(18px) saturate(1.12);
+  -webkit-backdrop-filter: blur(18px) saturate(1.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
-.kinScene[hidden] {
-  display: none;
+
+/* Topic chip: glass + green dot + uppercase topic */
+.rsLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 3cqw;
+  padding: 7px 14px 7px 12px;
+  border-radius: 999px;
+  background: rgba(4, 10, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: clamp(11px, 3cqw, 13px);
+  font-weight: 730;
+  letter-spacing: 0.1em;
+  line-height: 1;
 }
-.kinMask {
-  display: block;
-  overflow: hidden;
-  margin: -0.13em -0.12em;
-  padding: 0.13em 0.12em;
+
+.rsDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cafca7;
+  box-shadow: 0 0 8px #cafca788;
+  flex-shrink: 0;
 }
-.kinInk {
-  display: block;
-  transform-origin: bottom center;
-  white-space: nowrap;
-  will-change: transform, opacity;
-}
-.kinInk.kinAccent {
-  font:
-    italic 400 1.035em/1.18 SnackEditorial,
-    Georgia,
-    serif;
-  letter-spacing: -0.05em;
+
+.rsTopic {
   color: #cafca7;
-  padding-bottom: 0.12em;
+  text-transform: uppercase;
+  font-weight: 730;
+  letter-spacing: 0.1em;
 }
-.kinAuto .kinInk {
-  white-space: normal;
+
+.rsStage {
+  position: relative;
+  min-height: 16cqw;
+}
+
+.rsBeat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.42s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rsBeat.rsOn {
+  position: relative;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.reelStory[data-reduced="true"] .rsBeat {
+  transition: none;
+}
+
+.reelStory[data-reduced="true"] .rsHit {
+  animation: none;
+}
+
+.rsHeadline {
+  margin: 0 auto;
+  font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
+  font-weight: 800;
+  font-size: clamp(34px, 9.6cqw, 40px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  max-width: 16ch;
+  color: #fffcf6;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 8px rgba(0, 0, 0, 0.55),
+    0 8px 24px rgba(0, 0, 0, 0.4);
 }
-article:has(.kinStory) .copy {
-  max-width: 100%;
+
+.rsHit {
+  color: #cafca7;
+  font-weight: 800;
+  display: inline;
+  animation: rsHitSweep 0.55s ease 0.1s both;
 }
-article:has(.kinStory) .swipe {
-  display: none;
-}
-article:has(.kinStory) .detail {
-  background: transparent;
-  border: none;
-  backdrop-filter: none;
-  padding-left: 0;
-}
-article:has(.kinStory) .transport {
-  margin-top: 1.5cqw;
-}
-@media (max-height: 550px) {
-  .kinStory {
-    margin-bottom: 4cqw;
+
+@keyframes rsHitSweep {
+  from {
+    opacity: 0.25;
+    filter: brightness(1.55);
+  }
+  to {
+    opacity: 1;
+    filter: none;
   }
 }
-.kinMarked {
+
+.rsQuoteMark {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  color: #cafca7;
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45))
+    drop-shadow(0 0 18px #cafca755);
+}
+
+.rsQuoteMark svg {
+  display: block;
+  width: 64px;
+  height: 44px;
+}
+
+.rsQuoteBeat .rsQuote {
+  margin: 0 auto;
+  font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
+  font-weight: 620;
+  font-style: normal;
+  font-size: clamp(18px, 5.2cqw, 24px);
+  line-height: 1.28;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+  max-width: 22ch;
+  color: #fffcf6;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.rsSpeaker {
+  display: inline-flex;
+  margin: 3cqw auto 0;
+  padding: 6px 12px;
+  font-style: normal;
+  font-size: clamp(10px, 2.7cqw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cafca7;
+  border: 1px solid #cafca7aa;
+  border-radius: 999px;
+  background: rgba(4, 12, 10, 0.35);
+  text-align: center;
+  text-shadow: none;
+}
+
+.rsSegments {
+  display: flex;
+  gap: 7px;
+  margin: 3.6cqw auto 0;
+  width: min(48%, 180px);
+  justify-content: center;
+}
+
+.rsSegments i {
+  display: block;
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: #ffffff38;
+}
+
+.rsSegments i.on {
+  background: #cafca7;
+  box-shadow: 0 0 10px #cafca766;
+}
+
+/* Dense copy scales — keep premium weight, dial size down */
+.rsBeat.snLong .rsHeadline {
+  font-size: clamp(28px, 8cqw, 36px);
+  max-width: 18ch;
+}
+.rsBeat.snDense .rsHeadline {
+  font-size: clamp(24px, 7cqw, 32px);
+  max-width: 20ch;
+}
+.rsBeat.snXDense .rsHeadline {
+  font-size: clamp(22px, 6.2cqw, 28px);
+  max-width: 22ch;
+}
+.rsBeat.snLong .rsQuote {
+  font-size: clamp(17px, 4.8cqw, 22px);
+}
+.rsBeat.snDense .rsQuote,
+.rsBeat.snXDense .rsQuote {
+  font-size: clamp(16px, 4.4cqw, 20px);
+}
+
+/* Green View insight pill + aligned action row (bottom) */
+article:has(.reelStory) .reelActions {
+  gap: 10px;
+  margin-top: 0;
   position: relative;
-  display: inline-block;
+  z-index: 2;
 }
-.kinMarked svg {
-  position: absolute;
-  width: 102%;
-  left: -1%;
-  height: 0.16em;
-  bottom: -0.185em;
-  overflow: visible;
+
+article:has(.reelStory) .reelActions .detail {
+  background: #cafca7;
+  color: #102410;
+  border: none;
+  backdrop-filter: none;
+  font-weight: 700;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  gap: 8px;
 }
-.kinStory .kinScene {
-  letter-spacing: -0.046em;
+
+article:has(.reelStory) .reelActions .detail:hover {
+  background: #d8ffb8;
 }
-article .kinStory {
-  position: absolute;
-  top: 50%;
-  left: 7%;
-  right: 7%;
-  margin: 0;
-  transform: translateY(-50%);
-  text-shadow: 0 2px 14px #0009;
+
+article:has(.reelStory) .reelActions .discuss {
+  background: #06162a70;
+  border: 1px solid #ffffff40;
+  backdrop-filter: blur(12px);
+  min-height: 42px;
+  border-radius: 999px;
+  padding: 0 14px;
+}
+
+@media (max-height: 560px) {
+  .reelStory {
+    padding: 3.2cqw 3.5cqw;
+    max-height: 48%;
+  }
+  .rsLabel {
+    margin-bottom: 1.6cqw;
+    padding: 5px 11px 5px 10px;
+  }
+  .rsHeadline {
+    max-width: 18ch;
+    font-size: clamp(24px, 7cqw, 32px);
+  }
+  .rsQuoteMark {
+    margin-bottom: 8px;
+  }
+  .rsQuoteMark svg {
+    width: 44px;
+    height: 33px;
+  }
+  .rsQuoteBeat .rsQuote {
+    font-size: clamp(15px, 4.4cqw, 20px);
+  }
+  .rsSegments {
+    margin-top: 2cqw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rsBeat {
+    transition: none !important;
+    transform: none !important;
+  }
+  .rsBeat.rsOn {
+    transform: none !important;
+  }
+  .rsHit {
+    animation: none !important;
+  }
 }

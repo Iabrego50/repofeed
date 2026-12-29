@@ -1,49 +1,77 @@
 import { test, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { story } from "./src/lib/kin-story";
 import {
   HEADLINE_UNTIL,
-  story as legacyStory,
+  cleanInsight,
+  highlightParts,
+  speakerChip,
+  speakerFor,
+  story,
   storyBeat,
 } from "./src/lib/reel-story";
 
-test("headline beat lasts through the first 44% of progress", () => {
-  expect(HEADLINE_UNTIL).toBe(0.44);
-  expect(storyBeat(0, "A quote")).toBe("headline");
-  expect(storyBeat(0.439, "A quote")).toBe("headline");
-  expect(storyBeat(0.44, "A quote")).toBe("support");
-  expect(storyBeat(1, "A quote")).toBe("support");
+test("insight beat lasts through the first half of progress", () => {
+  expect(HEADLINE_UNTIL).toBe(0.5);
+  expect(storyBeat(0, "A quote")).toBe("insight");
+  expect(storyBeat(0.49, "A quote")).toBe("insight");
+  expect(storyBeat(0.5, "A quote")).toBe("quote");
+  expect(storyBeat(1, "A quote")).toBe("quote");
 });
 
-test("without support text the headline beat stays on screen", () => {
-  expect(storyBeat(0.9, "")).toBe("headline");
+test("without a real quote the insight beat stays on screen", () => {
+  expect(storyBeat(0.9, "")).toBe("insight");
 });
 
-test("sample snacks use a quoted support line under the title headline", () => {
-  const s = legacyStory({
+test("sample snacks use the real title then a real curly quote", () => {
+  const s = story({
     title: "Customers want to see the total cost earlier",
     topic: "Checkout",
     study: "Checkout interviews",
     detail:
       "“I knew what I’d pay every two weeks. I still had to ask what the couch would cost me in the end.”",
   });
-  expect(s.headline).toBe("Customers want to see the total cost earlier");
-  expect(s.quote).toBe(true);
-  expect(s.support).toContain("knew what I’d pay");
-  expect(storyBeat(0.2, s.support)).toBe("headline");
-  expect(storyBeat(0.5, s.support)).toBe("support");
+  expect(s.insight).toBe("Customers want to see the total cost earlier");
+  expect(s.isQuote).toBe(true);
+  expect(s.quote).toContain("knew what I’d pay");
+  expect(s.speaker).toBe("Checkout");
+  expect(s.speakerFallback).toBe(false);
+  expect(storyBeat(0.2, s.quote)).toBe("insight");
+  expect(storyBeat(0.6, s.quote)).toBe("quote");
 });
 
-test("Psychological Safety new-look scripts use three phrase beats", () => {
+test("never invents a quote when detail has none", () => {
   const s = story({
-    title: "Make participant safety a product-quality requirement",
-    topic: "Safety",
+    title: "Define safety as freedom to be honest, struggle, skip, or stop",
+    topic: "Users",
     study: "Psychological Safety",
-    detail: "Background only.",
+    detail:
+      "A participant is safe when they believe they can be honest, struggle, disagree, skip, or stop without embarrassment, penalty, or consequence.",
   });
-  expect(s.headline).toBe("Would you speak up?");
-  expect(s.beats).toHaveLength(3);
-  expect(s.beats[0]).toContain("|");
+  expect(s.insight).toBe(
+    "Define safety as freedom to be honest, struggle, skip, or stop",
+  );
+  expect(s.quote).toBe("");
+  expect(s.isQuote).toBe(false);
+  expect(storyBeat(0.9, s.quote)).toBe("insight");
+});
+
+test("speaker falls back to Participant when topic is empty", () => {
+  const who = speakerFor({
+    title: "x",
+    topic: "",
+    study: "Checkout interviews",
+    detail: "“Hello.”",
+  });
+  expect(who).toEqual({ label: "Participant", fallback: true });
+});
+
+test("cleanInsight shortens long titles at a word boundary", () => {
+  const long =
+    "This is an unusually long insight title that should be trimmed carefully for the overlay";
+  const cleaned = cleanInsight(long, 48);
+  expect(cleaned.endsWith("…")).toBe(true);
+  expect(cleaned.length).toBeLessThanOrEqual(49);
+  expect(cleaned).not.toMatch(/\s…$/);
 });
 
 test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory", () => {
@@ -58,7 +86,45 @@ test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory
   expect(feed).toContain('aria-label="How Snap Snacks works"');
   expect(feed).toContain("ViewerTour");
   expect(feed).toContain("StillKenBurns");
-  expect(feed).toContain("image_path");
   expect(feed).toContain("stillRestartKey");
   expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
+});
+
+test("highlightParts picks the last 2–3 words deterministically", () => {
+  expect(highlightParts("Customers want to see the total cost earlier")).toEqual(
+    {
+      before: "Customers want to see the ",
+      highlight: "total cost earlier",
+      after: "",
+    },
+  );
+  expect(highlightParts("Payday shapes the payment schedule")).toEqual({
+    before: "Payday shapes the ",
+    highlight: "payment schedule",
+    after: "",
+  });
+  expect(highlightParts("Safety first")).toEqual({
+    before: "",
+    highlight: "Safety first",
+    after: "",
+  });
+});
+
+test("speakerChip uppercases topic as a CUSTOMER pill", () => {
+  expect(speakerChip("Checkout")).toBe("CHECKOUT CUSTOMER");
+  expect(speakerChip("Participant")).toBe("PARTICIPANT");
+  expect(speakerChip("")).toBe("PARTICIPANT");
+});
+
+test("ReelStory uses centered insight/quote markup", () => {
+  const src = readFileSync("src/ReelStory.tsx", "utf8");
+  expect(src).toContain("rsHeadline");
+  expect(src).toContain("rsQuote");
+  expect(src).toContain("rsSpeaker");
+  expect(src).toContain("rsLabel");
+  expect(src).toContain("rsHit");
+  expect(src).toContain("rsQuoteMark");
+  expect(src).toContain("rsDot");
+  expect(src).not.toContain("kinInk");
+  expect(src).not.toContain("kinStroke");
 });
