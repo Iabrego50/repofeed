@@ -520,6 +520,18 @@ footer kbd:nth-child(3) {
 }
 .gate form {
   text-align: left;
+  display: grid;
+  gap: 4px;
+}
+.gate form h2 {
+  margin: 0 0 8px;
+}
+.gate form .primary {
+  justify-self: start;
+  margin-top: 8px;
+}
+.gate form .textLink {
+  justify-self: start;
 }
 dialog {
   border: none;
