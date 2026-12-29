@@ -1,5 +1,4 @@
 import { createServerSupabase } from "./supabase.js";
-import { planStoryboard, type Storyboard, type VisualMode } from "./storyboard.js";
 import {
   CLIP_BUCKET,
   MAX_VIDEO_ATTEMPTS,
@@ -12,13 +11,8 @@ import {
   type SnackVideoRow,
 } from "./video.js";
 
-type VisualRow = SnackVideoRow & {
-  visual_mode: VisualMode | null;
-  storyboard: Storyboard | null;
-};
-
 const SELECT =
-  "id, title, topic, study, detail, media, duration, video_status, video_error, video_job_id, video_attempts, visual_mode, storyboard";
+  "id, title, topic, study, detail, media, duration, video_status, video_error, video_job_id, video_attempts";
 
 async function mark(
   supabase: ReturnType<typeof createServerSupabase>,
@@ -44,29 +38,13 @@ async function loadPending(supabase: ReturnType<typeof createServerSupabase>) {
     .order("video_updated_at", { ascending: true })
     .limit(8);
   if (error) throw new Error(error.message);
-  return (data ?? []) as VisualRow[];
-}
-
-async function finishAnimation(
-  supabase: ReturnType<typeof createServerSupabase>,
-  row: VisualRow,
-  board: Storyboard,
-) {
-  await mark(supabase, row.id, {
-    visual_mode: "animation",
-    storyboard: board,
-    video_status: "ready",
-    video_error: null,
-    video_job_id: null,
-    duration: 12,
-    media: false,
-  });
+  return (data ?? []) as SnackVideoRow[];
 }
 
 export async function processPendingVideos(budgetMs = 90_000) {
   const supabase = createServerSupabase();
   const deadline = Date.now() + budgetMs;
-  const result = { started: 0, polled: 0, completed: 0, failed: 0, planned: 0 };
+  const result = { started: 0, polled: 0, completed: 0, failed: 0 };
 
   while (Date.now() < deadline) {
     const rows = (await loadPending(supabase)).filter(
@@ -77,29 +55,7 @@ export async function processPendingVideos(budgetMs = 90_000) {
 
     for (const row of rows) {
       try {
-        let board = row.storyboard;
-        let mode = row.visual_mode;
-        if (!board || !mode) {
-          board = await planStoryboard(row, mode);
-          mode = board.mode;
-          await mark(supabase, row.id, {
-            storyboard: board,
-            visual_mode: mode,
-            video_status: "generating",
-            video_error: null,
-          });
-          result.planned += 1;
-        }
-
-        if (mode === "animation" || !videoGenerationEnabled()) {
-          if (mode !== "animation") {
-            mode = "animation";
-            board = { ...board, mode: "animation" };
-          }
-          await finishAnimation(supabase, row, board);
-          result.completed += 1;
-          continue;
-        }
+        if (!videoGenerationEnabled()) throw new Error("AI video generation is off");
 
         if (!row.video_job_id) {
           const attempts = (row.video_attempts ?? 0) + 1;
@@ -107,10 +63,8 @@ export async function processPendingVideos(budgetMs = 90_000) {
             video_status: "generating",
             video_attempts: attempts,
             video_error: null,
-            visual_mode: mode,
-            storyboard: board,
           });
-          const job = await createXaiVideo(buildVideoPrompt({ ...row, scene: board.scene }));
+          const job = await createXaiVideo(buildVideoPrompt(row));
           await mark(supabase, row.id, {
             video_status: "generating",
             video_job_id: job.id,
@@ -137,15 +91,13 @@ export async function processPendingVideos(budgetMs = 90_000) {
         if (upload.error) throw new Error(upload.error.message);
         await mark(supabase, row.id, {
           media: true,
-          duration: mode === "hybrid" ? 12 : videoSeconds(),
+          duration: videoSeconds(),
           video_status: "ready",
           video_error: null,
-          visual_mode: mode,
-          storyboard: board,
         });
         result.completed += 1;
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Visual generation failed";
+        const message = error instanceof Error ? error.message : "Video generation failed";
         await mark(supabase, row.id, {
           video_status: "failed",
           video_error: message.slice(0, 500),
