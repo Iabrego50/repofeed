@@ -692,8 +692,8 @@ export default function Feed({
                     Swipe up for more
                   </span>
                 )}
+                <ReelStory item={r} progress={time / duration} />
                 <div className="copy">
-                  <ReelStory item={r} progress={time / duration} />
                   <div className="reelActions">
                     {" "}
                     <button className="detail" onClick={() => show("detail")}>
