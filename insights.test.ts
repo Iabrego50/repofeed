@@ -7,7 +7,7 @@ import {
 } from "./api/_lib/insights";
 import { buildVideoPrompt } from "./api/_lib/video";
 import { fallbackStoryboard, normalizeStoryboard } from "./api/_lib/storyboard";
-import { split } from "./src/data";
+import { fallbackStoryboard, split, withStoryboard } from "./src/data";
 
 const sample = `Checkout interviews, March 2026
 We spoke with 12 shoppers who used pay-over-time at furniture and electronics counters.
@@ -90,6 +90,29 @@ test("fallback storyboard prefers animation for abstract findings", () => {
   });
   expect(board.mode).toBe("animation");
   expect(board.beats.length).toBeGreaterThan(1);
+});
+
+test("viewer fallback overlays existing clips and animates abstract reels", () => {
+  const hybrid = fallbackStoryboard({
+    title: "Specific details make stories more memorable and defensible",
+    topic: "Strategy",
+    detail: "If a readout feels forgettable, the likely problem is that it lacks one person, one moment, or one number.",
+    media: true,
+  });
+  expect(hybrid.mode).toBe("hybrid");
+  const animated = withStoryboard({
+    id: "older",
+    title: "Belmont is the foundation of formal research ethics",
+    topic: "Users",
+    study: "Participant Psychological Safety",
+    detail: "Belmont is the foundation of formal research ethics: respect for persons, beneficence, and justice.",
+    live: true,
+    art: 0,
+    duration: 12,
+    media: false,
+  });
+  expect(animated.storyboard?.mode).toBe("animation");
+  expect(animated.duration).toBe(12);
 });
 
 test("storyboard normalizer drops empty beats", () => {
