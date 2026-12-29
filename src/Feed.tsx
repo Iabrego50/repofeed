@@ -30,6 +30,8 @@ import {
   RotateCcw,
   UserRound,
   Info,
+  Heart,
+  Ear,
 } from "lucide-react";
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
@@ -171,7 +173,19 @@ export default function Feed({
   const [muted, mute] = useState(true);
   const [clips, setClips] = useState<Record<string, string>>({});
   const [stills, setStills] = useState<Record<string, string>>({});
+  /** Session-only likes — not persisted (no server like). */
+  const [liked, setLiked] = useState<Record<string, true>>({});
   const movie = r?.media ? r.id : "";
+  const heartOn = Boolean(r && liked[r.id]);
+  function toggleLike() {
+    if (!r) return;
+    setLiked((prev) => {
+      const next = { ...prev };
+      if (next[r.id]) delete next[r.id];
+      else next[r.id] = true;
+      return next;
+    });
+  }
   const stillId =
     !movie && r?.image_path ? r.id : "";
   const src = movie
@@ -678,13 +692,6 @@ export default function Feed({
                       <Play fill="white" />
                     </span>
                   )}
-                  <button
-                    className="icon"
-                    aria-label={pinned ? "Unsave" : "Save reel"}
-                    onClick={toggle}
-                  >
-                    <Bookmark fill={pinned ? "white" : "none"} />
-                  </button>
                 </div>
                 {i === 0 && list.length > 1 && (
                   <span className="swipe">
@@ -693,22 +700,56 @@ export default function Feed({
                   </span>
                 )}
                 <ReelStory item={r} progress={time / duration} />
+                <aside className="rfRail" aria-label="Reel actions">
+                  <button
+                    type="button"
+                    className={"rfRailBtn" + (heartOn ? " on" : "")}
+                    aria-pressed={heartOn}
+                    aria-label={heartOn ? "Unlike" : "Like"}
+                    onClick={toggleLike}
+                  >
+                    <span className="rfRailIcon" aria-hidden>
+                      <Heart size={22} fill={heartOn ? "currentColor" : "none"} />
+                    </span>
+                    <span>Like</span>
+                  </button>
+                  <Discussion
+                    title={r.title}
+                    key={r.id}
+                    reel={r.id}
+                    user={user}
+                    layout="rail"
+                    open={modal === "comments"}
+                    onOpen={() => show("comments")}
+                    onClose={() => show("")}
+                  />
+                  <button
+                    type="button"
+                    className={"rfRailBtn" + (pinned ? " on" : "")}
+                    aria-pressed={Boolean(pinned)}
+                    aria-label={
+                      pinned
+                        ? "Unmark heard this before"
+                        : "Heard this before"
+                    }
+                    onClick={toggle}
+                  >
+                    <span className="rfRailIcon" aria-hidden>
+                      <Ear size={22} />
+                    </span>
+                    <span>Heard this before</span>
+                  </button>
+                </aside>
                 <div className="copy">
-                  <div className="reelActions">
-                    {" "}
-                    <button className="detail" onClick={() => show("detail")}>
-                      View insight <ArrowRight size={17} />
-                    </button>
-                    <Discussion
-                      title={r.title}
-                      key={r.id}
-                      reel={r.id}
-                      user={user}
-                      open={modal === "comments"}
-                      onOpen={() => show("comments")}
-                      onClose={() => show("")}
-                    />
-                  </div>
+                  <p className="rfSub">
+                    {r.study.trim() || r.topic.trim() || "Insight"}
+                  </p>
+                  <button
+                    className="detail rfCta"
+                    onClick={() => show("detail")}
+                  >
+                    View insight <ArrowRight size={16} />
+                  </button>
                 </div>
                 <div className="transport">
                   {movie &&
