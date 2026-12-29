@@ -112,12 +112,14 @@ article:has(.reelStory) .transport {
 
 .rsStage {
   position: absolute;
-  left: 4.5cqw;
-  /* Keep clear of the 64px right rail + padding */
-  right: max(88px, 24%);
+  left: 18px;
   top: 50%;
   transform: translateY(-50%);
-  max-width: min(66%, 17.5rem);
+  /* Fixed column left of the ~80px rail — never run under Like/Comment */
+  width: min(220px, calc(100% - 96px));
+  max-width: 220px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .rsBeat {
@@ -146,10 +148,12 @@ article:has(.reelStory) .transport {
   margin: 0;
   font-family: "Bricolage Grotesque Variable", "Bricolage Grotesque", sans-serif;
   font-weight: 800;
-  font-size: clamp(52px, 15.5cqw, 64px);
+  font-size: clamp(48px, 14cqw, 60px);
   line-height: 0.95;
   letter-spacing: -0.045em;
   text-wrap: balance;
+  overflow-wrap: break-word;
+  word-break: break-word;
   color: #fff;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
 }
@@ -164,10 +168,12 @@ article:has(.reelStory) .transport {
   font-family: "Bricolage Grotesque Variable", "Bricolage Grotesque", sans-serif;
   font-weight: 750;
   font-style: normal;
-  font-size: clamp(28px, 8.5cqw, 40px);
+  font-size: clamp(26px, 7.5cqw, 36px);
   line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
+  overflow-wrap: break-word;
+  word-break: break-word;
   color: #fff;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
 }
@@ -324,8 +330,8 @@ article:has(.reelStory) .detail.rfCta:hover {
 
 @media (min-width: 831px) {
   .rsStage {
-    right: max(96px, 20%);
-    max-width: 20rem;
+    width: min(280px, calc(100% - 110px));
+    max-width: 280px;
   }
   .rfRail {
     right: 18px;
