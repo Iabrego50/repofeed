@@ -2,7 +2,7 @@ import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import Discussion from "./Discussion";
 import { fetchClip } from "./media";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Volume2,
   VolumeX,
@@ -19,10 +19,16 @@ import {
   Check,
   BookOpen,
   RotateCcw,
+  UserRound,
 } from "lucide-react";
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
+import {
+  prioritizeSnacks,
+  resetPreviewOnboarding,
+  type Member,
+} from "./lib/member";
 
 export function Modal({
   close,
@@ -57,9 +63,15 @@ const clock = (n: number) =>
 export default function Feed({
   items,
   user,
+  member,
+  onReplay,
+  onMember,
 }: {
   items: Snack[];
   user: string;
+  member: Member;
+  onReplay: () => void;
+  onMember: (member: Member) => void;
 }) {
   const key = "saved-" + user;
   const [saved, save] = useState<string[]>(() =>
@@ -68,6 +80,8 @@ export default function Feed({
   const [tab, view] = useState(false),
     [query, search] = useState(""),
     [topic, filter] = useState(""),
+    [forYou, setForYou] = useState(() => member.topics.length > 0),
+    [menu, setMenu] = useState(false),
     [id, select] = useState(
       () => new URLSearchParams(location.search).get("reel") || "",
     );
@@ -80,9 +94,11 @@ export default function Feed({
     touch = useRef(0),
     wheel = useRef(0),
     row = useRef<HTMLButtonElement>(null);
-  const list = items.filter(
+  const ranked = prioritizeSnacks(items, member.topics);
+  const list = ranked.filter(
     (r) =>
       (!tab || saved.includes(r.id)) &&
+      (!forYou || !member.topics.length || member.topics.includes(r.topic)) &&
       (!topic || topic === r.topic) &&
       [r.title, r.topic, r.study, r.detail]
         .join(" ")
@@ -103,12 +119,13 @@ export default function Feed({
       show("");
     }
   }
-  function reset() {
+  const reset = useCallback(() => {
     filter("");
+    setForYou(member.topics.length > 0);
     search("");
     select("");
     tick(0);
-  }
+  }, [member.topics.length]);
   function toggle() {
     if (!r) return;
     const ids = pinned ? saved.filter((x) => x !== r.id) : [...saved, r.id];
@@ -164,7 +181,7 @@ export default function Feed({
     return () => {
       void listener.then((handle) => handle.remove());
     };
-  }, [modal, query, topic, tab]);
+  }, [modal, query, topic, tab, reset]);
   const [foreground, setForeground] = useState(!document.hidden);
   useEffect(() => {
     const update = () => setForeground(!document.hidden);
@@ -243,12 +260,27 @@ export default function Feed({
           <X size={14} />
         </button>
       )}
+      {member.topics.length > 0 && (
+        <button
+          aria-pressed={forYou && !topic}
+          onClick={() => {
+            setForYou(true);
+            filter("");
+            select("");
+            search("");
+            tick(0);
+          }}
+        >
+          For you
+        </button>
+      )}
       {["", ...topics].map((t) => (
         <button
           key={t}
-          aria-pressed={t === topic}
-          ref={t === topic ? activePill : null}
+          aria-pressed={!forYou && t === topic}
+          ref={!forYou && t === topic ? activePill : null}
           onClick={() => {
+            setForYou(false);
             filter(t);
             select("");
             search("");
@@ -327,17 +359,59 @@ export default function Feed({
             <span>Search reels</span>
             <kbd>/</kbd>
           </button>
-          {db ? (
+          <div className="profileMenu">
             <button
-              className="icon"
-              aria-label="Sign out"
-              onClick={() => db?.auth.signOut()}
+              className="avatar"
+              aria-label="Profile menu"
+              aria-expanded={menu}
+              onClick={() => setMenu((open) => !open)}
             >
-              <LogOut />
+              {(member.display_name || "IA")
+                .split(" ")
+                .map((part) => part[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
             </button>
-          ) : (
-            <span className="avatar">IA</span>
-          )}
+            {menu && (
+              <div className="profileCard" role="menu">
+                <strong>{member.display_name || "Team member"}</strong>
+                {member.role === "viewer" && (
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(false);
+                      onReplay();
+                    }}
+                  >
+                    <UserRound size={16} />
+                    Replay tour
+                  </button>
+                )}
+                {!db && (
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      onMember(resetPreviewOnboarding());
+                      setMenu(false);
+                      onReplay();
+                    }}
+                  >
+                    Reset preview tour
+                  </button>
+                )}
+                {db && (
+                  <button
+                    role="menuitem"
+                    onClick={() => db?.auth.signOut()}
+                  >
+                    <LogOut size={16} />
+                    Sign out
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <div className="segmentBar">{segments}</div>

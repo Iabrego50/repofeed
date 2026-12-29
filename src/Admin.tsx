@@ -21,6 +21,7 @@ import { Brand } from "./Brand";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
 import Responses from "./Responses";
+import Invites from "./Invites";
 
 function videoLabel(status?: Snack["video_status"]) {
   if (status === "queued") return "Queued";
@@ -42,7 +43,9 @@ export default function Admin({
   const [tab, view] = useState("All"),
     [query, search] = useState(""),
     [open, show] = useState(false),
-    [section, setSection] = useState<"library" | "responses">("library");
+    [section, setSection] = useState<"library" | "responses" | "invites">(
+      "library",
+    );
   const [drafts, edit] = useState<Snack[]>([]),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -189,9 +192,17 @@ export default function Admin({
           >
             Responses
           </button>
+          <button
+            aria-pressed={section === "invites"}
+            onClick={() => setSection("invites")}
+          >
+            Invites
+          </button>
         </div>
         {section === "responses" ? (
           <Responses items={items} user={user} />
+        ) : section === "invites" ? (
+          <Invites />
         ) : (
           <>
         <div className="heading">
