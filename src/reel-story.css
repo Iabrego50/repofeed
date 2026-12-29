@@ -1,105 +1,232 @@
-@font-face {
-  font-family: SnackEditorial;
-  src: url("./playfair.ttf") format("truetype");
-  font-style: italic;
-  font-display: swap;
-}
-article:has(.kinStory) .surface {
+/* Bottom-left insight / quote overlay — matches owner mock layout. */
+
+article:has(.reelStory) .surface {
   background: linear-gradient(
     180deg,
-    rgba(7, 10, 16, 0.67),
-    transparent 24%,
-    rgba(7, 11, 17, 0.36) 36%,
-    rgba(7, 11, 17, 0.59) 51%,
-    rgba(4, 9, 15, 0.87) 78%,
-    #050911f7
+    rgba(7, 10, 16, 0.55) 0%,
+    transparent 22%,
+    transparent 42%,
+    rgba(5, 9, 15, 0.35) 58%,
+    rgba(4, 8, 14, 0.78) 78%,
+    #050911f2 100%
   );
 }
-.kinStory {
+
+article:has(.reelStory) .swipe {
+  display: none;
+}
+
+article:has(.reelStory) .copy {
+  max-width: min(100%, 92%);
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3.2cqw;
+  padding-right: 2cqw;
+}
+
+article:has(.reelStory) .overlay {
+  padding: 5cqw 5.6cqw calc(4cqw + env(safe-area-inset-bottom));
+}
+
+article:has(.reelStory) .top {
+  margin-bottom: 0;
+}
+
+article:has(.reelStory) .transport {
+  margin-top: 3.2cqw;
+  gap: 10px;
+}
+
+.reelStory {
   position: relative;
   pointer-events: none;
   color: #fffcf6;
-  margin: 0 0 10cqw;
-  isolation: isolate;
+  text-shadow: 0 1px 10px #0008;
+  width: 100%;
 }
-.kinScene {
-  font:
-    650 10cqw/1.045 "Instrument Sans Variable",
-    sans-serif;
-  letter-spacing: -0.056em;
-  text-align: center;
-  transform-origin: center bottom;
+
+.rsLabel {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+  font-size: clamp(11px, 3.2cqw, 14px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  margin: 0 0 2.4cqw;
+  line-height: 1.2;
 }
-.kinScene[hidden] {
-  display: none;
-}
-.kinMask {
-  display: block;
-  overflow: hidden;
-  margin: -0.13em -0.12em;
-  padding: 0.13em 0.12em;
-}
-.kinInk {
-  display: block;
-  transform-origin: bottom center;
-  white-space: nowrap;
-  will-change: transform, opacity;
-}
-.kinInk.kinAccent {
-  font:
-    italic 400 1.035em/1.18 SnackEditorial,
-    Georgia,
-    serif;
-  letter-spacing: -0.05em;
+
+.rsTopic {
   color: #cafca7;
-  padding-bottom: 0.12em;
+  text-transform: uppercase;
+  font-weight: 730;
+  letter-spacing: 0.08em;
 }
-.kinAuto .kinInk {
-  white-space: normal;
+
+.rsPipe {
+  color: #ffffffaa;
+  font-weight: 400;
+}
+
+.rsStudy {
+  color: #f2f2f0;
+  font-weight: 560;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rsStage {
+  position: relative;
+  min-height: 18cqw;
+}
+
+.rsBeat {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition:
+    opacity 0.38s ease,
+    transform 0.38s ease;
+}
+
+.rsBeat.rsOn {
+  position: relative;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reelStory[data-reduced="true"] .rsBeat {
+  transition: none;
+}
+
+.rsHeadline {
+  margin: 0;
+  font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
+  font-weight: 730;
+  font-size: clamp(22px, 7.4cqw, 34px);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  max-width: 18ch;
 }
-article:has(.kinStory) .copy {
-  max-width: 100%;
+
+.rsQuoteBeat .rsQuote {
+  margin: 0;
+  font-family: "Instrument Sans Variable", "Instrument Sans", sans-serif;
+  font-weight: 620;
+  font-style: normal;
+  font-size: clamp(18px, 5.8cqw, 26px);
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  max-width: 22ch;
 }
-article:has(.kinStory) .swipe {
-  display: none;
+
+.rsMark {
+  color: #cafca7;
+  font-weight: 700;
 }
-article:has(.kinStory) .detail {
-  background: transparent;
+
+.rsSpeaker {
+  display: block;
+  margin-top: 2cqw;
+  font-style: normal;
+  font-size: clamp(12px, 3.3cqw, 14px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #e8e8e4;
+  opacity: 0.92;
+}
+
+.rsSegments {
+  display: flex;
+  gap: 6px;
+  margin-top: 3.2cqw;
+  width: min(42%, 160px);
+}
+
+.rsSegments i {
+  display: block;
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffffff42;
+}
+
+.rsSegments i.on {
+  background: #cafca7;
+}
+
+/* Dense copy scales */
+.rsBeat.snLong .rsHeadline,
+.rsBeat.snLong .rsQuote {
+  font-size: clamp(18px, 6.2cqw, 28px);
+}
+.rsBeat.snDense .rsHeadline,
+.rsBeat.snDense .rsQuote {
+  font-size: clamp(16px, 5.4cqw, 24px);
+}
+.rsBeat.snXDense .rsHeadline,
+.rsBeat.snXDense .rsQuote {
+  font-size: clamp(15px, 4.8cqw, 20px);
+}
+
+/* Green View insight pill + aligned action row */
+article:has(.reelStory) .reelActions {
+  gap: 10px;
+  margin-top: 0;
+}
+
+article:has(.reelStory) .reelActions .detail {
+  background: #cafca7;
+  color: #102410;
   border: none;
   backdrop-filter: none;
-  padding-left: 0;
+  font-weight: 700;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  gap: 8px;
 }
-article:has(.kinStory) .transport {
-  margin-top: 1.5cqw;
+
+article:has(.reelStory) .reelActions .detail:hover {
+  background: #d8ffb8;
 }
-@media (max-height: 550px) {
-  .kinStory {
-    margin-bottom: 4cqw;
+
+article:has(.reelStory) .reelActions .discuss {
+  background: #06162a70;
+  border: 1px solid #ffffff40;
+  backdrop-filter: blur(12px);
+  min-height: 42px;
+  border-radius: 999px;
+  padding: 0 14px;
+}
+
+@media (max-height: 560px) {
+  .rsLabel {
+    margin-bottom: 1.2cqw;
+  }
+  .rsHeadline {
+    max-width: 20ch;
+    font-size: clamp(16px, 5.5cqw, 22px);
+  }
+  .rsQuoteBeat .rsQuote {
+    font-size: clamp(15px, 4.8cqw, 20px);
+  }
+  article:has(.reelStory) .copy {
+    gap: 2cqw;
   }
 }
-.kinMarked {
-  position: relative;
-  display: inline-block;
-}
-.kinMarked svg {
-  position: absolute;
-  width: 102%;
-  left: -1%;
-  height: 0.16em;
-  bottom: -0.185em;
-  overflow: visible;
-}
-.kinStory .kinScene {
-  letter-spacing: -0.046em;
-}
-article .kinStory {
-  position: absolute;
-  top: 50%;
-  left: 7%;
-  right: 7%;
-  margin: 0;
-  transform: translateY(-50%);
-  text-shadow: 0 2px 14px #0009;
+
+@media (prefers-reduced-motion: reduce) {
+  .rsBeat {
+    transition: none !important;
+  }
 }

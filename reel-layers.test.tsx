@@ -90,7 +90,7 @@ test("longer copy gets a smaller fit class", () => {
   expect(nextFitScale(MIN_FIT_SCALE)).toBe(MIN_FIT_SCALE);
 });
 
-test("the support beat never repeats the headline", () => {
+test("the quote beat never repeats the insight and never invents quotes", () => {
   expect(
     repeats("Only promise what is true", "Only promise what's true."),
   ).toBe(true);
@@ -98,10 +98,11 @@ test("the support beat never repeats the headline", () => {
     repeats("Payday shapes the payment schedule", "Friday works for me."),
   ).toBe(false);
   const s = story(items[11]);
-  expect(s.quote).toBe(false);
-  expect(s.support).toMatch(/^Do not promise confidentiality/);
+  // Detail has no curly quote — stay on insight only.
+  expect(s.isQuote).toBe(false);
+  expect(s.quote).toBe("");
   expect(
-    story({ ...items[11], detail: "“Only promise what’s true!”" }).support,
+    story({ ...items[11], detail: "“Only promise what’s true!”" }).quote,
   ).toBe("");
 });
 
@@ -110,18 +111,22 @@ test("nested quotations stay whole", () => {
     ...items[0],
     detail: "Context. “Ask each person and make “no” easy.”",
   });
-  expect(s.support).toBe("Ask each person and make “no” easy.");
+  expect(s.quote).toBe("Ask each person and make “no” easy.");
+  expect(s.isQuote).toBe(true);
 });
 
-test("every reel shows the new-look story layer", () => {
+test("every reel shows the insight/quote story layer", () => {
   for (const item of items) {
-    const { headline, support } = story(item);
-    expect(repeats(headline, support)).toBe(false);
+    const { insight, quote } = story(item);
+    expect(repeats(insight, quote)).toBe(false);
     const view = render(<ReelStory item={item} progress={0} />);
-    expect(count(view.container, ".kinStory")).toBe(1);
-    expect(view.container.querySelector(".kinStory")?.getAttribute("aria-label")).toBe(
-      item.title,
+    expect(count(view.container, ".reelStory")).toBe(1);
+    expect(view.container.querySelector(".rsHeadline")?.textContent).toBe(
+      insight,
     );
+    expect(
+      view.container.querySelector(".reelStory")?.getAttribute("aria-label"),
+    ).toBe(item.title);
     view.unmount();
   }
 });
@@ -151,7 +156,7 @@ test("each reel has one video and one text layer through auto-advance and wrap",
     );
     expect(count(container, "article")).toBe(1);
     expect(count(container, ".overlay")).toBe(1);
-    expect(count(container, ".kinStory")).toBe(1);
+    expect(count(container, ".reelStory")).toBe(1);
     expect(count(container, ".copy .topic, .copy > h1")).toBe(0);
     const shown = [...container.querySelectorAll("video")].filter(
       (v) => !v.closest(".clipWarm"),
