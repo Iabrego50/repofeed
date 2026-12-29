@@ -405,13 +405,9 @@ export default function Feed({
                 )}
                 <div className="copy">
                   <span className="topic">{r.topic}</span>
-                  {!r.media && !r.clip && time >= 5 && r.detail !== r.title ? (
-                    <p className="excerpt">{r.detail}</p>
-                  ) : (
-                    <h1 className={r.title.length > 60 ? "long" : ""}>
-                      {r.title}
-                    </h1>
-                  )}
+                  <h1 className={r.title.length > 60 ? "long" : ""}>
+                    {r.title}
+                  </h1>
                   <div className="reelActions">
                     {" "}
                     <button className="detail" onClick={() => show("detail")}>
