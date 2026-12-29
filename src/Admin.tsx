@@ -16,7 +16,14 @@ import {
   MAX_FILE_BYTES,
   ACCEPTED_EXTENSIONS,
 } from "./lib/extract";
-import { backfillVisuals, enqueueVideos, prepareInsights, pumpVideos, retryVideo } from "./lib/studio";
+import {
+  backfillVisuals,
+  enqueueVideos,
+  prepareInsights,
+  pumpVideos,
+  retryVideo,
+  summarizeVisualResult,
+} from "./lib/studio";
 import { Brand } from "./Brand";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
@@ -48,7 +55,8 @@ export default function Admin({
     );
   const [drafts, edit] = useState<Snack[]>([]),
     [busy, wait] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [note, setNote] = useState("");
   const [study, name] = useState(""),
     [topic, tag] = useState(""),
     [text, set] = useState(""),
@@ -87,6 +95,7 @@ export default function Admin({
   async function run(task: () => Promise<void>) {
     wait(true);
     fail("");
+    setNote("");
     try {
       await task();
     } catch (e) {
@@ -147,7 +156,12 @@ export default function Admin({
         await saveClip(selected[0].id, files[0]);
       await write(selected, remove);
       if (!remove && db && !selected[0]?.media) {
-        await enqueueVideos(selected.map((item) => item.id));
+        const result = await enqueueVideos(selected.map((item) => item.id));
+        const summary = result ? summarizeVisualResult(result) : "";
+        if (summary) setNote(summary);
+        if (result?.errors?.length) {
+          throw Error(summarizeVisualResult({ errors: result.errors, skipped: result.skipped }));
+        }
       }
       await refresh();
       if (remove && drafts[0].media) await removeClip(remove);
@@ -212,8 +226,13 @@ export default function Admin({
               <button
                 onClick={() =>
                   run(async () => {
-                    await backfillVisuals();
+                    const result = await backfillVisuals();
                     await refresh();
+                    const summary = result ? summarizeVisualResult(result) : "";
+                    if (summary) setNote(summary);
+                    if (result?.errors?.length) {
+                      fail(summarizeVisualResult({ errors: result.errors, skipped: result.skipped }));
+                    }
                   })
                 }
               >
@@ -225,6 +244,14 @@ export default function Admin({
             </button>
           </div>
         </div>
+        {note && (
+          <p className="notice" role="status">
+            {note}
+          </p>
+        )}
+        {error && !open && (
+          <p role="alert">{error}</p>
+        )}
         <div className="heading tabs">
           {["All", "Drafts", "Published"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => view(t)}>
@@ -273,8 +300,18 @@ export default function Admin({
                     className="retry"
                     onClick={() =>
                       run(async () => {
-                        await retryVideo(r.id);
+                        const result = await retryVideo(r.id);
                         await refresh();
+                        const summary = result ? summarizeVisualResult(result) : "";
+                        if (summary) setNote(summary);
+                        if (result?.errors?.length) {
+                          fail(
+                            summarizeVisualResult({
+                              errors: result.errors,
+                              skipped: result.skipped,
+                            }),
+                          );
+                        }
                       })
                     }
                   >

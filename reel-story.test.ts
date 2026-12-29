@@ -59,5 +59,6 @@ test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory
   expect(feed).toContain("ViewerTour");
   expect(feed).toContain("StillKenBurns");
   expect(feed).toContain("image_path");
+  expect(feed).toContain("stillRestartKey");
   expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
 });

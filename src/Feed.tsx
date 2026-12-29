@@ -110,6 +110,7 @@ export default function Feed({
     wheel = useRef(0),
     row = useRef<HTMLButtonElement>(null);
   const [stillSeekProgress, setStillSeekProgress] = useState(0);
+  const [stillRestartKey, setStillRestartKey] = useState(0);
   const ranked = prioritizeSnacks(items, member.topics);
   const list = ranked.filter(
     (r) =>
@@ -134,6 +135,7 @@ export default function Feed({
       select(list[n].id);
       tick(0);
       setStillSeekProgress(0);
+      setStillRestartKey(0);
       pause(false);
       show("");
     }
@@ -187,11 +189,26 @@ export default function Feed({
     .filter((item) => item.image_path && !item.media)
     .map((item) => item.id);
   const warmKey = warm.join("|");
-  const warmStillKey = warmStills.join("|");
+  // Include image_path so local public paths resolve without storage.
+  const warmStillKey = warmStills
+    .map((id) => {
+      const path = list.find((item) => item.id === id)?.image_path ?? "";
+      return id + "=" + path;
+    })
+    .join("|");
   useEffect(() => {
     let active = true;
     const ids = warmKey ? warmKey.split("|") : [];
-    const stillIds = warmStillKey ? warmStillKey.split("|") : [];
+    const stillEntries = warmStillKey
+      ? warmStillKey.split("|").map((entry) => {
+          const eq = entry.indexOf("=");
+          return {
+            id: eq >= 0 ? entry.slice(0, eq) : entry,
+            path: eq >= 0 ? entry.slice(eq + 1) : "",
+          };
+        })
+      : [];
+    const stillIds = stillEntries.map((entry) => entry.id);
     releaseClipUrls([...ids, ...stillIds]);
     void Promise.all(
       ids.map(async (id) => {
@@ -207,8 +224,10 @@ export default function Feed({
       setClips(Object.fromEntries(entries));
     });
     void Promise.all(
-      stillIds.map(async (id) => {
+      stillEntries.map(async ({ id, path }) => {
         try {
+          // Local preview: public image_path (e.g. /story/reel-1.jpg) needs no storage.
+          if (path.startsWith("/")) return [id, path] as const;
           const url = await stillUrl(id);
           return [id, url] as const;
         } catch {
@@ -311,13 +330,20 @@ export default function Feed({
           queueMicrotask(() => {
             const { nextId } = advanceAt.current;
             if (!nextId) return;
+            // Clear seek so the next still's Ken Burns starts at the beginning.
+            setStillSeekProgress(0);
+            setStillRestartKey(0);
             select(nextId);
             tick(0);
             pause(false);
             show("");
           });
         } else if (result.action === "loop") {
-          queueMicrotask(() => setStillSeekProgress(0));
+          queueMicrotask(() => {
+            setStillSeekProgress(0);
+            // Remount StillKenBurns so CSS animation restarts on the same reel.
+            setStillRestartKey((key) => key + 1);
+          });
         }
         return result.time;
       });
@@ -615,12 +641,13 @@ export default function Feed({
               )}
               {!src && stillSrc && (
                 <StillKenBurns
-                  key={r.id}
+                  key={r.id + ":" + stillRestartKey}
                   id={r.id}
                   src={stillSrc}
                   duration={duration}
                   playing={playing}
                   seekProgress={stillSeekProgress}
+                  restartKey={stillRestartKey}
                   onError={() => {
                     if (stillId)
                       setStills((prev) => ({ ...prev, [stillId]: "" }));
