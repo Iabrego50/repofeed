@@ -19,7 +19,9 @@ create table public.snacks(
   video_error text,
   video_job_id text,
   video_attempts integer not null default 0,
-  video_updated_at timestamptz
+  video_updated_at timestamptz,
+  visual_mode text check(visual_mode is null or visual_mode in ('video','animation','hybrid')),
+  storyboard jsonb
 );
 create index snacks_video_status_idx on public.snacks (video_status) where video_status in ('queued','generating','failed');
 alter table public.snack_members enable row level security;

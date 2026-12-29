@@ -6,6 +6,7 @@ import {
   normalizeInsight,
 } from "./api/_lib/insights";
 import { buildVideoPrompt } from "./api/_lib/video";
+import { fallbackStoryboard, normalizeStoryboard } from "./api/_lib/storyboard";
 import { split } from "./src/data";
 
 const sample = `Checkout interviews, March 2026
@@ -75,7 +76,31 @@ test("video prompt stays a silent plate", () => {
     title: "Shoppers want the total cost earlier",
     topic: "Checkout",
     detail: "People know the biweekly amount but not the full price.",
+    scene: "A shopper at a furniture counter turns a receipt over looking for the total.",
   });
   expect(prompt).toMatch(/nothing readable/i);
-  expect(prompt).toMatch(/Checkout/);
+  expect(prompt).toMatch(/furniture counter/);
+});
+
+test("fallback storyboard prefers animation for abstract findings", () => {
+  const board = fallbackStoryboard({
+    title: "Use a five-beat structure to show the decision path",
+    topic: "Strategy",
+    detail: "A practical business story should move through status quo, tension, insight, choice, and stakes.",
+  });
+  expect(board.mode).toBe("animation");
+  expect(board.beats.length).toBeGreaterThan(1);
+});
+
+test("storyboard normalizer drops empty beats", () => {
+  const fallback = fallbackStoryboard({
+    title: "Lead with the answer",
+    topic: "Strategy",
+    detail: "Start with the finding.",
+  });
+  const board = normalizeStoryboard(
+    { mode: "hybrid", scene: "A presenter opens with the decision.", beats: [{ at: 0, type: "kinetic", text: "" }] },
+    fallback,
+  );
+  expect(board.beats).toEqual(fallback.beats);
 });

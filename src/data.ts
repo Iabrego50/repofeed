@@ -25,6 +25,18 @@ export type Snack = {
   media?: boolean;
   video_status?: "queued" | "generating" | "ready" | "failed" | null;
   video_error?: string | null;
+  visual_mode?: "video" | "animation" | "hybrid" | null;
+  storyboard?: {
+    mode: "video" | "animation" | "hybrid";
+    scene: string;
+    beats: {
+      at: number;
+      type: "kinetic" | "quote" | "steps" | "before_after" | "stat" | "diagram";
+      text: string;
+      sub?: string;
+      items?: string[];
+    }[];
+  } | null;
 };
 export const seed: Snack[] = [
   [
@@ -70,13 +82,34 @@ export const seed: Snack[] = [
   detail,
   art: i,
   clip: clip || undefined,
-  duration: clip ? 6 : 12,
+  duration: 12,
   live: true,
+  visual_mode: "hybrid" as const,
+  storyboard: {
+    mode: "hybrid" as const,
+    scene: `${topic}: ${title}`,
+    beats: [
+      { at: 0, type: "kinetic" as const, text: title },
+      {
+        at: 4,
+        type: "quote" as const,
+        text: detail.replace(/^["“]|["”]$/g, ""),
+      },
+      { at: 8, type: "kinetic" as const, text: study, sub: topic },
+    ],
+  },
 }));
 const localKey = "snacks-preview-1";
 export async function load(): Promise<Snack[]> {
-  if (!db)
-    return JSON.parse(localStorage.getItem(localKey) ?? JSON.stringify(seed));
+  if (!db) {
+    const rows = JSON.parse(
+      localStorage.getItem(localKey) ?? JSON.stringify(seed),
+    ) as Snack[];
+    return rows.map((row) => {
+      const sample = seed.find((item) => item.id === row.id);
+      return row.storyboard || !sample ? row : { ...row, ...sample, live: row.live };
+    });
+  }
   const { data, error } = await db
     .from("snacks")
     .select("*")
