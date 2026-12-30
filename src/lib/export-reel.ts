@@ -122,17 +122,19 @@ export async function buildPptx(card: ExportCard) {
     });
   }
   const left = card.image ? 5.05 : 0.7;
+  const chipW = Math.min(7.6, Math.max(1.8, card.study.length * 0.11 + 0.36));
   slide.addText(card.study, {
     x: left,
     y: 0.48,
-    w: 7.6,
-    h: 0.42,
+    w: chipW,
+    h: 0.38,
     fontFace: "Calibri",
-    fontSize: 14,
+    fontSize: 13,
     bold: true,
     color: card.studyFg.replace("#", ""),
     fill: { color: card.studyBg.replace("#", "") },
     margin: 0,
+    valign: "middle",
   });
   slide.addText(card.headline, {
     x: left,
@@ -189,11 +191,12 @@ export async function downloadPptx(card: ExportCard) {
 export async function buildSavedPdf(cards: ExportCard[]) {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
-  const display = await doc.embedFont(StandardFonts.TimesRoman);
+  const display = await doc.embedFont(StandardFonts.HelveticaBold);
   const text = await doc.embedFont(StandardFonts.Helvetica);
-  const ink = rgb(0.11, 0.1, 0.08);
-  const muted = rgb(0.36, 0.34, 0.3);
-  const accent = rgb(0.55, 0.24, 0.14);
+  const ink = rgb(0.071, 0.078, 0.102);
+  const muted = rgb(0.306, 0.333, 0.388);
+  const accent = rgb(0.239, 0.361, 0.812);
+  const paper = rgb(0.961, 0.965, 0.973);
 
   const cover = doc.addPage([612, 792]);
   cover.drawRectangle({
@@ -201,7 +204,7 @@ export async function buildSavedPdf(cards: ExportCard[]) {
     y: 0,
     width: 612,
     height: 792,
-    color: rgb(0.957, 0.941, 0.91),
+    color: paper,
   });
   cover.drawText("Snap Snacks", {
     x: 56,
@@ -229,7 +232,7 @@ export async function buildSavedPdf(cards: ExportCard[]) {
       y: 0,
       width: 612,
       height: 792,
-      color: rgb(1, 0.988, 0.973),
+      color: rgb(1, 1, 1),
     });
     let y = 736;
     const chip = pdfText(card.study || card.topic);
@@ -303,16 +306,20 @@ export async function buildSavedPdf(cards: ExportCard[]) {
       });
       y -= 24;
     }
-    drawLines(
-      page,
-      wrap(card.insight, text, 11, 516).slice(0, 12),
-      text,
-      11,
-      48,
-      y,
-      15,
-      muted,
-    );
+    const insight = card.insight.replace(/[“”"]/g, "").trim();
+    const quote = card.quote.replace(/[“”"]/g, "").trim();
+    if (insight && insight !== quote) {
+      drawLines(
+        page,
+        wrap(card.insight, text, 11, 516).slice(0, 12),
+        text,
+        11,
+        48,
+        y,
+        15,
+        muted,
+      );
+    }
   }
   return doc.save();
 }

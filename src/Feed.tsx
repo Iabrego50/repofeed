@@ -596,7 +596,14 @@ export default function Feed({
               onClick={() => void exportSaved()}
               disabled={exporting}
             >
-              {exporting ? "Preparing PDF…" : "PDF of saved"}
+              {exporting ? (
+                "Preparing PDF…"
+              ) : (
+                <>
+                  <span className="exportSavedFull">PDF of saved</span>
+                  <span className="exportSavedShort">PDF</span>
+                </>
+              )}
             </button>
           ) : null}
           <button

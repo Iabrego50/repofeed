@@ -95,6 +95,7 @@ export function EvidenceSheet({
         <X />
       </button>
       <StudyChip study={item.study || item.topic} />
+      <h2>{beats.insight}</h2>
       {beats.quote ? (
         <blockquote className="pulledQuote">
           “{beats.quote}”
@@ -103,9 +104,7 @@ export function EvidenceSheet({
             {item.study ? " · " + item.study : ""}
           </cite>
         </blockquote>
-      ) : (
-        <h2>{beats.insight}</h2>
-      )}
+      ) : null}
       {expanded ? <p className="insightCopy">{item.detail}</p> : null}
       <div className="evidenceActions">
         <button type="button" onClick={onExpand}>

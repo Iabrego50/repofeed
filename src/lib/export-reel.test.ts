@@ -8,6 +8,8 @@ test("export card uses the reel headline, quote, speaker, and study", () => {
   expect(card.quote).toContain("couch");
   expect(card.speaker).toBe("Participant");
   expect(card.study).toBe("Checkout interviews");
+  expect(card.studyBg).toMatch(/^#[0-9A-F]{6}$/);
+  expect(card.studyFg).toBe("#FFFFFF");
   expect(card.image).toContain("data:image/jpeg");
 });
 

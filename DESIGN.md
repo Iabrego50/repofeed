@@ -12,13 +12,13 @@ Linear and Vercel keep a neutral canvas and let type carry the hierarchy ([Linea
 
 ## Type
 
-Geist Sans, SIL Open Font License 1.1, self-hosted. One family for display and UI. Headlines are weight 650, tracking −3.5%. Body is 16px / 1.5.
+Geist Sans, SIL Open Font License 1.1, self-hosted. One family for display and UI. Headlines are weight 720, tracking −3.5%. Body is 16px / 1.5.
 
 Satoshi and General Sans were rejected because their ITF license restricts redistribution. Bricolage was the previous pairing and is not used here.
 
 ## Color
 
-Neutral paper and ink. The signature accent is Snap Blue `#3D5CCF` from the [Snap brand guide](https://brandguides.brandfolder.com/snap-brandguide/snap-colors), also used on `cursor/oh-snap-branding-9050`. Snap Dark Blue is `#062D4E`.
+Neutral paper and ink. The signature accent is Snap Blue `#3D5CCF`. That value is on [snapfinance.com](https://snapfinance.com), in the [Snap brand guide](https://brandguides.brandfolder.com/snap-brandguide/snap-colors), and on `cursor/oh-snap-branding-9050` (PR #72). Snap Dark Blue is `#062D4E`. Medium Blue `#5FA4F9` is the brand tint used for the highlighted word on dark video.
 
 | Token | Value | Contrast |
 | --- | --- | --- |

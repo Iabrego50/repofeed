@@ -43,28 +43,56 @@
   color: var(--ink-muted);
 }
 dialog:has(.phonePreview) {
-  width: min(760px, 96vw);
-  max-height: 92dvh;
+  width: min(960px, 96vw);
+  max-height: 94dvh;
+}
+dialog:has(.phonePreview) .review {
+  max-height: none;
+  overflow: visible;
+}
+@media (min-width: 760px) {
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    column-gap: 20px;
+    align-items: start;
+  }
+  .editor > .phonePreview {
+    grid-column: 2;
+    grid-row: 1 / span 12;
+    margin-top: 0;
+    position: sticky;
+    top: 0;
+  }
+  .editor > :not(.phonePreview) {
+    grid-column: 1;
+  }
 }
 dialog:has(.phonePreview) section {
-  max-height: 92dvh;
+  max-height: 94dvh;
   overflow: auto;
 }
 .phonePreview {
   margin-top: 16px;
 }
 .phonePreviewBar {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 8px;
   font-size: var(--text-sm);
 }
+.phonePreviewBar span {
+  grid-column: 1 / -1;
+  font-weight: 650;
+}
 .phonePreviewBar button {
   min-height: 36px;
-  padding: 0 12px;
+  width: 100%;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
+  white-space: nowrap;
 }
 .phonePreviewBar button[aria-pressed="true"] {
   background: var(--ink);
@@ -81,7 +109,7 @@ dialog:has(.phonePreview) section {
 .phoneFrame {
   position: relative;
   container-type: size;
-  width: min(220px, 100%);
+  width: min(240px, 100%);
   aspect-ratio: 9 / 16;
   overflow: hidden;
   border-radius: 28px;
