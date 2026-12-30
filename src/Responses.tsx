@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, MessageCircle } from "lucide-react";
 import type { Snack } from "./data";
+import { heardCounts } from "./lib/library";
 import {
   filterThreads,
   loadResponses,
@@ -45,6 +46,8 @@ export default function Responses({
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [heard, setHeard] = useState<Record<string, number>>({});
+  const heardTotal = Object.values(heard).reduce((sum, n) => sum + n, 0);
   const topics = [...new Set(items.map((item) => item.topic))];
   const summary = useMemo(() => summarize(groups), [groups]);
   const threads = useMemo(() => filterThreads(groups, filters), [groups, filters]);
@@ -69,6 +72,9 @@ export default function Responses({
       .catch(() => {
         if (active) fail("Could not load responses. Check the database setup.");
       });
+    void heardCounts().then((counts) => {
+      if (active) setHeard(counts);
+    });
     return () => {
       active = false;
     };
@@ -136,7 +142,29 @@ export default function Responses({
           <small>All responses</small>
           <strong>{summary.total}</strong>
         </div>
+        <div>
+          <small>Heard this before</small>
+          <strong>{heardTotal}</strong>
+        </div>
       </div>
+      {items.some((item) => heard[item.id]) ? (
+        <div className="discussed">
+          <small>Heard this before by reel</small>
+          <div>
+            {items
+              .filter((item) => heard[item.id])
+              .map((item) => (
+                <span key={item.id} className="chip">
+                  {item.title} · {heard[item.id]}
+                </span>
+              ))}
+          </div>
+        </div>
+      ) : (
+        <p className="heardNote">
+          Heard this before counts show here after viewers mark a reel.
+        </p>
+      )}
       {summary.discussed.length > 0 && (
         <div className="discussed">
           <small>Most discussed</small>

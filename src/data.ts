@@ -120,11 +120,23 @@ export async function write(items: Snack[], remove?: string) {
     art: item.art,
     media: item.media ?? false,
     duration: item.duration,
+    speaker_type: item.speaker_type?.trim() || null,
   }));
-  const { error } = remove
-    ? await db.from("snacks").delete().eq("id", remove)
-    : await db.from("snacks").upsert(rows);
-  if (error) throw error;
+  if (remove) {
+    const { error } = await db.from("snacks").delete().eq("id", remove);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db.from("snacks").upsert(rows);
+  if (!error) return;
+  // Column arrives with the speaker_type migration. Until then, save the rest.
+  if (/speaker_type/i.test(error.message)) {
+    const fallback = rows.map(({ speaker_type: _speaker, ...row }) => row);
+    const retry = await db.from("snacks").upsert(fallback);
+    if (retry.error) throw retry.error;
+    return;
+  }
+  throw error;
 }
 export function split(text: string, study: string, topic: string): Snack[] {
   const chunks: string[] = [];

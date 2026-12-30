@@ -29,6 +29,8 @@ import { Art } from "./Art";
 import { Modal } from "./Feed";
 import Responses from "./Responses";
 import Invites from "./Invites";
+import { ReelStory } from "./ReelStory";
+import "./studio.css";
 
 function videoLabel(status?: Snack["video_status"]) {
   if (status === "queued") return "Queued";
@@ -267,6 +269,12 @@ export default function Admin({
           {["All", "Drafts", "Published"].map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => view(t)}>
               {t}
+              <span className="tabCount">
+                {t === "All"
+                  ? items.length
+                  : items.filter((item) => (t === "Published") === item.live)
+                      .length}
+              </span>
             </button>
           ))}
           <input
@@ -295,9 +303,12 @@ export default function Admin({
                   <strong>{r.title}</strong>
                   <span>{r.study}</span>
                 </span>
-                <span className={r.live ? "badge live" : "badge"}>
+                <span className={r.live ? "badge live" : "badge draft"}>
                   {r.live ? "Published" : "Draft"}
                 </span>
+                {r.speaker_type ? (
+                  <span className="badge">{r.speaker_type}</span>
+                ) : null}
                 {r.video_status && (
                   <span className={"badge video " + r.video_status}>
                     {videoLabel(r.video_status)}
@@ -340,6 +351,13 @@ export default function Admin({
           {drafts.length ? (
             <>
               <h2>{existing ? "Edit reel" : "Review insights"}</h2>
+              {existing ? (
+                <p className={"publishState " + (drafts[0].live ? "live" : "draft")}>
+                  {drafts[0].live
+                    ? "Published. Viewers can see this reel."
+                    : "Draft. Viewers cannot see this reel yet."}
+                </p>
+              ) : null}
               <p>
                 {drafts[0].media
                   ? "The full clip will be shared. Confirm consent and remove identifying details before publishing."
@@ -412,6 +430,24 @@ export default function Admin({
                         {field("study", "Study", 80)}
                         {field("topic", "Topic", 24)}
                       </div>
+                      <label>
+                        Speaker type
+                        <input
+                          value={d.speaker_type ?? ""}
+                          maxLength={40}
+                          placeholder="Participant, Facilitator, Researcher, Author"
+                          onChange={(e) =>
+                            edit(
+                              drafts.map((x) =>
+                                x === d
+                                  ? { ...d, speaker_type: e.target.value }
+                                  : x,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                      <PhonePreview item={d} />
                     </div>
                   );
                 })}
@@ -534,6 +570,36 @@ export default function Admin({
         </Modal>
       )}
     </>
+  );
+}
+
+function PhonePreview({ item }: { item: Snack }) {
+  const [beat, setBeat] = useState<"insight" | "quote">("insight");
+  const time = beat === "quote" ? 6 : 0;
+  return (
+    <div className="phonePreview">
+      <div className="phonePreviewBar">
+        <span>Phone preview</span>
+        <button
+          type="button"
+          aria-pressed={beat === "insight"}
+          onClick={() => setBeat("insight")}
+        >
+          Insight
+        </button>
+        <button
+          type="button"
+          aria-pressed={beat === "quote"}
+          onClick={() => setBeat("quote")}
+        >
+          Quote
+        </button>
+      </div>
+      <div className="phoneFrame themeMedia">
+        <Art item={item} />
+        <ReelStory item={item} time={time} duration={9} />
+      </div>
+    </div>
   );
 }
 
