@@ -28,7 +28,7 @@ import { useSnapFeedIndex } from "./lib/use-snap-feed-index";
 import { FeedSlide } from "./FeedSlide";
 import { CaughtUp } from "./CaughtUp";
 import { Art } from "./Art";
-import { EvidencePanel, EvidenceSheet } from "./EvidencePanel";
+import { EvidenceDrawer } from "./EvidencePanel";
 import { DeckView } from "./DeckView";
 import { SavedPreview } from "./SavedPreview";
 import {
@@ -117,7 +117,6 @@ export default function Feed({
     () => matchMedia("(min-width: 831px)").matches,
   );
   const [exporting, setExporting] = useState(false);
-  const [insightOpen, setInsightOpen] = useState(false);
   const [tab, view] = useState(false),
     [query, search] = useState(""),
     [menu, setMenu] = useState(false),
@@ -148,13 +147,30 @@ export default function Feed({
     : Math.min(activeIdx, Math.max(list.length - 1, 0));
   const r = list[i];
   const pinned = Boolean(r && saved.includes(r.id));
+  const evidenceOpen = modal === "detail" || modal === "comments";
+  const evidenceRef = useRef(evidenceOpen);
+  useEffect(() => {
+    evidenceRef.current = evidenceOpen;
+  }, [evidenceOpen]);
+
+  const closeEvidence = useCallback(() => {
+    show("");
+    pause(false);
+  }, []);
+  const openEvidence = useCallback((kind: "detail" | "comments") => {
+    pause(true);
+    show(kind);
+    setChromeHidden(false);
+  }, []);
 
   const jump = useCallback(
     (n: number, behavior: ScrollBehavior = "smooth") => {
       if (!list.length) return;
       const clamped = Math.max(0, Math.min(maxIndex, n));
-      pause(false);
-      show("");
+      if (!evidenceRef.current) {
+        pause(false);
+        show("");
+      }
       setChromeHidden(false);
       scrollTo(clamped, behavior);
       if (clamped < list.length && list[clamped]) select(list[clamped].id);
@@ -413,11 +429,7 @@ export default function Feed({
       }
       if ((e.key === "c" || e.key === "C") && r) {
         e.preventDefault();
-        if (desk) {
-          document
-            .querySelector<HTMLTextAreaElement>(".evidencePanel textarea")
-            ?.focus();
-        } else show("comments");
+        openEvidence("comments");
       }
     }
     window.addEventListener("keydown", keys);
@@ -710,6 +722,7 @@ export default function Feed({
         className={
           "feed" +
           (desk ? " deskFeed" : "") +
+          (evidenceOpen ? " evidenceOpen" : "") +
           (chromeHidden && !paused && !modal && !tab ? " chromeHidden" : "")
         }
       >
@@ -755,27 +768,16 @@ export default function Feed({
                         }}
                         heard={heard.includes(item.id)}
                         onToggleHeard={() => toggleHeard(item.id)}
-                        commentsOpen={modal === "comments" && n === activeIdx}
-                        onCloseComments={() => show("")}
+                        commentsOpen={false}
+                        onCloseComments={() => closeEvidence()}
                         user={user}
                         onOpenDetail={() => {
                           if (n !== activeIdx) jump(n, "auto");
-                          setInsightOpen(false);
-                          if (desk) {
-                            document
-                              .querySelector(".evidencePanel")
-                              ?.scrollIntoView({ block: "nearest" });
-                          } else show("detail");
+                          openEvidence("detail");
                         }}
                         onOpenComments={() => {
                           if (n !== activeIdx) jump(n, "auto");
-                          if (desk) {
-                            document
-                              .querySelector<HTMLTextAreaElement>(
-                                ".evidencePanel textarea",
-                              )
-                              ?.focus();
-                          } else show("comments");
+                          openEvidence("comments");
                         }}
                         onEnded={() => {
                           // Ignore auto-advance mid-gesture or if user already moved on.
@@ -823,16 +825,6 @@ export default function Feed({
               </button>
             </div>
           </div>
-          {r ? (
-            <EvidencePanel
-              item={r}
-              user={user}
-              saved={pinned}
-              onSave={toggle}
-              onExport={toggleDeck}
-              inDeck={deck.ids.includes(r.id)}
-            />
-          ) : null}
           </>
         ) : (
           <div className="empty">
@@ -866,14 +858,16 @@ export default function Feed({
       {modal === "tour" && (
         <ViewerTour items={items} saved={saved} finish={completeTour} />
       )}
-      {modal === "detail" && r ? (
-        <EvidenceSheet
+      {evidenceOpen && r ? (
+        <EvidenceDrawer
           item={r}
-          expanded={insightOpen}
-          onExpand={() => setInsightOpen((open) => !open)}
-          onExport={toggleDeck}
+          user={user}
+          saved={pinned}
           inDeck={deck.ids.includes(r.id)}
-          close={() => show("")}
+          focusComments={modal === "comments"}
+          onSave={toggle}
+          onExport={toggleDeck}
+          close={closeEvidence}
         />
       ) : null}
       {modal && modal !== "tour" && modal !== "comments" && modal !== "detail" && (
