@@ -249,43 +249,54 @@ export default function Feed({
     };
   }, [warmKey, warmStillKey]);
 
-  // Keep URL/selection in sync with the settled snap index.
-  useEffect(() => {
-    if (onCaughtUp || !list[activeIdx]) return;
-    const next = list[activeIdx].id;
-    row.current?.scrollIntoView({ block: "nearest" });
-    if (next === id) return;
-    // Defer so we don't cascade setState inside the effect body (lint).
-    queueMicrotask(() => select(next));
-  }, [activeIdx, list, onCaughtUp, id]);
-
-  // Deep link / filter: when `id` is set from outside, jump the scroller once.
-  useEffect(() => {
-    if (!id || !list.length) return;
-    const idx = list.findIndex((item) => item.id === id);
-    if (idx < 0) {
-      queueMicrotask(() => {
-        scrollTo(0, "auto");
-        setActiveIdx(0);
-      });
-      return;
-    }
-    if (activeRef.current !== idx) {
-      requestAnimationFrame(() => {
-        const el = scrollerRef.current;
-        if (el) el.scrollTop = idx * el.clientHeight;
-        setActiveIdx(idx);
-      });
-    }
-  }, [id, list, scrollTo, setActiveIdx, activeRef]);
-
-  // Reset snap position when the filter set of reels changes.
   const listKey = list.map((item) => item.id).join("|");
   const [lastListKey, setLastListKey] = useState(listKey);
   if (listKey !== lastListKey) {
     setLastListKey(listKey);
     if (!id) setActiveIdx(0);
   }
+
+  // When the snap index settles, mirror it into `id` — but mark the update so the
+  // deep-link effect does not fight the scroller (that caused 0↔1 flip-flop).
+  const syncFromScroll = useRef(false);
+  useEffect(() => {
+    if (onCaughtUp || !list[activeIdx]) return;
+    const next = list[activeIdx].id;
+    row.current?.scrollIntoView({ block: "nearest" });
+    if (next === id) return;
+    syncFromScroll.current = true;
+    queueMicrotask(() => {
+      select(next);
+      // Clear after the deep-link effect has had a chance to see the flag.
+      queueMicrotask(() => {
+        syncFromScroll.current = false;
+      });
+    });
+  }, [activeIdx, listKey, onCaughtUp, id, list]);
+
+  // Deep link / external `id` changes only — never re-scroll when we just wrote `id` from snap.
+  useEffect(() => {
+    if (syncFromScroll.current || scrollingRef.current) return;
+    if (!id || !list.length) return;
+    const idx = list.findIndex((item) => item.id === id);
+    if (idx < 0) return;
+    if (activeRef.current === idx) return;
+    const el = scrollerRef.current;
+    if (!el || el.clientHeight < 1) return;
+    const target = idx * el.clientHeight;
+    // Already on the right slide — don't touch scrollTop (resets fight snap).
+    if (Math.abs(el.scrollTop - target) < 2) {
+      setActiveIdx(idx);
+      return;
+    }
+    requestAnimationFrame(() => {
+      if (syncFromScroll.current || scrollingRef.current) return;
+      el.scrollTop = target;
+      setActiveIdx(idx);
+    });
+  }, [id, listKey, setActiveIdx, activeRef, list, scrollingRef]);
+
+  // Reset snap position when filters clear the deep link.
   useEffect(() => {
     if (id) return;
     const el = scrollerRef.current;
