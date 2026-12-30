@@ -1,0 +1,117 @@
+.adminbar,
+.studio {
+  font-family: var(--font-text);
+}
+.studio {
+  width: min(1080px, 94%);
+}
+.studio h1,
+.adminbar b {
+  font-family: var(--font-display);
+  font-weight: 560;
+  letter-spacing: var(--track-display);
+}
+.notice {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+.tabCount {
+  margin-left: 6px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.badge.draft {
+  background: var(--paper-sunken);
+  color: var(--ink-muted);
+}
+.badge.live {
+  background: #e5efe8;
+  color: var(--positive);
+}
+.publishState {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.publishState.live {
+  background: #e5efe8;
+  color: var(--positive);
+}
+.publishState.draft {
+  background: var(--paper-sunken);
+  color: var(--ink-muted);
+}
+dialog:has(.phonePreview) {
+  width: min(760px, 96vw);
+  max-height: 92dvh;
+}
+dialog:has(.phonePreview) section {
+  max-height: 92dvh;
+  overflow: auto;
+}
+.phonePreview {
+  margin-top: 16px;
+}
+.phonePreviewBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: var(--text-sm);
+}
+.phonePreviewBar button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+}
+.phonePreviewBar button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.responses header {
+  position: static;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+}
+.phoneFrame {
+  position: relative;
+  container-type: size;
+  width: min(220px, 100%);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 8px solid #1c1915;
+  background: var(--media);
+  box-shadow: var(--shadow-2);
+}
+.phoneFrame .art,
+.phoneFrame .reelStory {
+  position: absolute;
+  inset: 0;
+}
+.phoneFrame .reelStory {
+  padding: 16px 14px;
+}
+.phoneFrame .rsStage {
+  left: 14px;
+  right: 14px;
+}
+.phoneFrame .rsHeadline,
+.phoneFrame .rsQuote,
+.phoneFrame .rsBeat .rsHeadline,
+.phoneFrame .rsBeat .rsQuote {
+  font-size: 16px;
+  line-height: 1.15;
+}
+.phoneFrame .rsAnchor .rsHeadline {
+  font-size: 11px;
+}
+.heardNote {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
