@@ -61,7 +61,7 @@ export function ViewerTour({
   }, [step]);
   const places = [
     ["", "Watch the reel", Clapperboard],
-    ["detail", "Read the insight", BookOpen],
+    ["detail", "Read the evidence", BookOpen],
     ["comments", "Open comments", MessageCircle],
   ] as const;
   return (
@@ -176,7 +176,7 @@ export function ViewerTour({
               {
                 [
                   "Welcome to Snap Snacks",
-                  "Try the feed",
+                  "Swipe, pause, and save",
                   "Where would you like to start?",
                 ][step]
               }
@@ -184,7 +184,7 @@ export function ViewerTour({
             {step === 0 ? (
               <>
                 <p>
-                  Catch up on customer research one short reel at a time.{" "}
+                  Catch up on research one insight at a time. Each reel shows the finding, then what someone said.{" "}
                   {items.length
                     ? "Choose a segment to start with."
                     : "Your feed will fill up as researchers publish findings."}
@@ -209,7 +209,7 @@ export function ViewerTour({
                   ))}
                 </div>
                 <small>
-                  Switch segments anytime using the pills above your feed.
+                  Switch topics anytime from Topics in the top bar.
                 </small>
               </>
             ) : practice ? (
@@ -218,7 +218,7 @@ export function ViewerTour({
                   {matches.length > 1
                     ? "Swipe up on the preview or use the arrows to try another reel."
                     : "Swipe up in the feed to move between reels."}{" "}
-                  Tap a reel in the feed to pause or resume.
+                  Tap a reel to pause. Press and hold to keep it paused.
                 </p>
                 {current ? (
                   <>
@@ -237,7 +237,7 @@ export function ViewerTour({
                         size={18}
                         fill={kept ? "currentColor" : "none"}
                       />
-                      {kept ? "Saved" : "Save this reel"}
+                      {kept ? "Saved" : "Save"}
                       {kept && <Check size={16} />}
                     </button>
                     <small>
@@ -256,8 +256,9 @@ export function ViewerTour({
             ) : (
               <>
                 <p>
-                  View insight shows the evidence behind a finding. Open
-                  Comments to react, ask a question or suggest a next step.
+                  Read the evidence shows the finding, the quote, and the study.
+                  Comment to react, ask a question, or suggest a next step. Save
+                  keeps a reel. Heard this before is a separate reaction.
                 </p>
                 {current && (
                   <div className="tourPlaces">
@@ -304,7 +305,7 @@ export function ViewerTour({
                   : !current
                     ? "Open feed"
                     : destination === "detail"
-                      ? "View insight"
+                      ? "Read the evidence"
                       : destination === "comments"
                         ? "Open comments"
                         : "Start watching"}

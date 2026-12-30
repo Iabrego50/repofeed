@@ -2,14 +2,11 @@
   box-sizing: border-box;
 }
 :root {
-  font:
-    16px "Instrument Sans Variable",
-    sans-serif;
-  color: #102d48;
-  background: #f6f8fb;
-  --blue: #3d5ccf;
-  --navy: #062d4e;
-  --line: #dfe5ee;
+  font: 16px var(--font-text);
+  color: var(--ink);
+  background: var(--paper);
+  --blue: var(--accent);
+  --navy: var(--ink);
   --bar: 76px;
   --height: min(810px, 100dvh - var(--bar) - 64px, 83vw);
 }
@@ -47,7 +44,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #5fa4f9;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 button:active:not(:disabled) {
@@ -56,7 +53,7 @@ button:active:not(:disabled) {
 h1,
 h2,
 .brand {
-  font-family: "Bricolage Grotesque Variable", sans-serif;
+  font-family: var(--font-display);
   letter-spacing: -0.04em;
   margin: 0;
   line-height: 1.09;
@@ -1454,3 +1451,195 @@ textarea {
     display: inline-flex;
   }
 }
+
+/* PR A: full-bleed mobile reel. Chrome overlays the media and can recede. */
+.topicsBtn {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-sunken);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.reelProgress {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 99px;
+  background: #ffffff40;
+  z-index: 6;
+  overflow: hidden;
+}
+.reelProgress i {
+  display: block;
+  height: 100%;
+  background: var(--media-ink);
+}
+.pauseChip {
+  position: absolute;
+  left: 16px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 6;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: #0b0a09cc;
+  color: var(--media-ink);
+  font-size: var(--text-sm);
+}
+.pulledQuote {
+  margin: 12px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--highlight);
+}
+.pulledQuote cite {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+header.chromeHidden {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-med) var(--ease-out);
+}
+.compactFilters {
+  position: absolute;
+  top: var(--bar);
+  left: 0;
+  right: 0;
+  z-index: 8;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-2);
+}
+.icon,
+.avatar,
+.search,
+.topicsBtn,
+nav button,
+.rfCta,
+.rfRailBtn {
+  min-height: var(--touch);
+}
+.icon,
+.avatar,
+.search {
+  min-width: var(--touch);
+  width: var(--touch);
+  height: var(--touch);
+}
+.search {
+  width: auto;
+  min-width: var(--touch);
+}
+
+@media (max-width: 830px) {
+  :root {
+    --bar: calc(52px + env(safe-area-inset-top));
+    --foot: 0px;
+    --filters: 0px;
+  }
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 7;
+    height: var(--bar);
+    background: linear-gradient(180deg, rgba(11, 10, 9, 0.72), transparent);
+    border: 0;
+    color: var(--media-ink);
+  }
+  header .brand,
+  header .brand .wordmark span {
+    color: var(--media-ink);
+  }
+  header .topicsBtn,
+  header .search,
+  header .icon,
+  header .avatar {
+    background: #0b0a09aa;
+    color: var(--media-ink);
+  }
+  nav {
+    position: static;
+    transform: none;
+    left: auto;
+    height: auto;
+    width: auto;
+    background: transparent;
+    padding: 0;
+    gap: 4px;
+  }
+  nav button {
+    width: auto;
+    min-height: var(--touch);
+    height: var(--touch);
+    padding: 0 10px;
+    color: var(--media-ink);
+    background: #0b0a09aa;
+  }
+  nav button[aria-pressed="true"] {
+    background: var(--media-ink);
+    color: var(--ink);
+  }
+  main.feed {
+    height: 100dvh;
+    padding-bottom: 0;
+  }
+  .feed .stage {
+    height: 100%;
+  }
+  header .brand .wordmark {
+    display: none;
+  }
+  header {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  header .brand img {
+    margin-right: 0;
+    width: 28px;
+  }
+  header .topicsBtn {
+    padding: 0 10px;
+  }
+  header nav button {
+    font-size: 0;
+    width: var(--touch);
+    padding: 0;
+  }
+  header nav button svg {
+    width: 20px;
+    height: 20px;
+  }
+  header .tools {
+    gap: 6px;
+    margin-left: auto;
+  }
+  .stage,
+  .stage.snapStage {
+    width: 100%;
+    height: 100%;
+  }
+  .snapFeed,
+  .snapArticle,
+  article.snapArticle {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .compactFilters {
+    top: var(--bar);
+  }
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+

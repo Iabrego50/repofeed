@@ -27,6 +27,8 @@ export type Snack = {
   video_error?: string | null;
   visual_mode?: "video" | "animation" | "hybrid" | "image" | null;
   image_path?: string | null;
+  /** Who spoke the quote. Filled by researchers; optional until the column exists. */
+  speaker_type?: string | null;
 };
 export const seed: Snack[] = [
   [

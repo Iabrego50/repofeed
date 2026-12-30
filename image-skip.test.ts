@@ -82,7 +82,8 @@ test("feed slide restarts Ken Burns on loop and clears seek on activate", async 
   expect(slide).toContain("setStillRestartKey");
   expect(slide).toContain("restartKey={stillRestartKey}");
   expect(slide).toMatch(/action === "loop"[\s\S]*setStillRestartKey/);
-  expect(slide).toContain("setStillSeek(0)");
+  expect(slide).toContain("tick(0)");
+  expect(slide).toContain("seekProgress={progress}");
 });
 
 test("studio surfaces visual results once and closes editor after save", async () => {

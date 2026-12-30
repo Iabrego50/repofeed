@@ -5,22 +5,16 @@ import { StillKenBurns } from "./StillKenBurns";
 import { Art } from "./Art";
 import type { Snack } from "./data";
 import { stepNoVideoDwell } from "./lib/reel-advance";
+import { story } from "./lib/reel-story";
+import { PLAYBACK_RATE, readingDuration } from "./lib/reading";
 import {
-  Volume2,
-  VolumeX,
-  Play,
-  Pause,
+  Bookmark,
+  Ear,
   ArrowRight,
   Heart,
-  Ear,
-  ChevronUp,
+  Pause,
+  Play,
 } from "lucide-react";
-
-function clock(n: number) {
-  const m = Math.floor(n / 60);
-  const s = Math.floor(n % 60);
-  return m + ":" + String(s).padStart(2, "0");
-}
 
 type Props = {
   item: Snack;
@@ -30,26 +24,26 @@ type Props = {
   sample: boolean;
   src: string;
   stillSrc: string;
-  muted: boolean;
-  onMute: (v: boolean) => void;
   liked: boolean;
   onToggleLike: () => void;
   saved: boolean;
   onToggleSave: () => void;
+  heard: boolean;
+  onToggleHeard: () => void;
   commentsOpen: boolean;
   onOpenComments: () => void;
   onCloseComments: () => void;
   user: string;
   onOpenDetail: () => void;
-  /** Called when the slide finishes and should advance the snap scroller. */
   onEnded: () => void;
   globalPaused: boolean;
   onTogglePause: () => void;
+  onHold: (holding: boolean) => void;
 };
 
 /**
- * One full-height snap slide. Only the active slide plays; neighbours stay
- * mounted (when in the warm radius) so the next gesture has a warm tree.
+ * One full-height snap slide. Only the active slide plays. The reading clock
+ * is independent of clip length so insight and quote stay up long enough to read.
  */
 export function FeedSlide({
   item,
@@ -59,12 +53,12 @@ export function FeedSlide({
   sample,
   src,
   stillSrc,
-  muted,
-  onMute,
-  liked,
-  onToggleLike,
   saved,
   onToggleSave,
+  heard,
+  onToggleHeard,
+  liked,
+  onToggleLike,
   commentsOpen,
   onOpenComments,
   onCloseComments,
@@ -73,16 +67,18 @@ export function FeedSlide({
   onEnded,
   globalPaused,
   onTogglePause,
+  onHold,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
+  const holdTimer = useRef<number | null>(null);
+  const held = useRef(false);
   const [time, tick] = useState(0);
-  const [duration, setDuration] = useState(item.duration || 5);
-  const [stillSeek, setStillSeek] = useState(0);
+  const [mediaSeconds, setMediaSeconds] = useState(item.duration || 5);
   const [stillRestartKey, setStillRestartKey] = useState(0);
+  const hasQuote = Boolean(story(item).quote);
+  const duration = readingDuration(mediaSeconds, hasQuote);
   const playing = active && !globalPaused;
-  const movie = Boolean(item.media);
 
-  // Reset progress when this slide becomes active again from another reel.
   useEffect(() => {
     if (!active) {
       video.current?.pause();
@@ -91,13 +87,11 @@ export function FeedSlide({
     const v = video.current;
     if (v) {
       v.currentTime = 0;
-      v.defaultPlaybackRate = 0.5;
-      v.playbackRate = 0.5;
-      v.preservesPitch = true;
+      v.defaultPlaybackRate = PLAYBACK_RATE;
+      v.playbackRate = PLAYBACK_RATE;
     }
     queueMicrotask(() => {
       tick(0);
-      setStillSeek(0);
       setStillRestartKey(0);
     });
   }, [active, item.id]);
@@ -109,35 +103,34 @@ export function FeedSlide({
       return;
     }
     if (v) {
-      v.defaultPlaybackRate = 0.5;
-      v.playbackRate = 0.5;
-      v.preservesPitch = true;
+      v.defaultPlaybackRate = PLAYBACK_RATE;
+      v.playbackRate = PLAYBACK_RATE;
       v.play().catch(() => {});
     }
     let advancing = false;
     const timer = setInterval(() => {
       if (document.hidden) return;
-      if (v && !v.error && src) {
-        tick(v.currentTime);
-        return;
-      }
-      // Still / no-video dwell clock (only while this slide is active).
       tick((t) => {
-        const result = stepNoVideoDwell({
-          src,
-          advancing,
-          listLen: total,
-          nextId: total > 1 ? "next" : "",
-          time: t,
-          duration,
-        });
+        const result = stepNoVideoDwell(
+          {
+            src: "",
+            advancing,
+            listLen: total,
+            nextId: total > 1 ? "next" : "",
+            time: t,
+            duration,
+          },
+          0.1,
+        );
         advancing = result.advancing;
-        if (result.action === "advance") {
-          queueMicrotask(() => onEnded());
-        } else if (result.action === "loop") {
+        if (result.action === "advance") queueMicrotask(() => onEnded());
+        else if (result.action === "loop") {
           queueMicrotask(() => {
-            setStillSeek(0);
             setStillRestartKey((k) => k + 1);
+            if (video.current) {
+              video.current.currentTime = 0;
+              video.current.play().catch(() => {});
+            }
           });
         }
         return result.time;
@@ -147,10 +140,19 @@ export function FeedSlide({
       clearInterval(timer);
       v?.pause();
     };
-  }, [playing, src, duration, total, onEnded]);
+  }, [playing, duration, total, onEnded]);
+
+  function clearHold() {
+    if (holdTimer.current != null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  }
+
+  const progress = duration > 0 ? Math.min(1, time / duration) : 0;
 
   return (
-    <article className="snapArticle">
+    <article className="snapArticle themeMedia">
       <Art item={item} />
       {src ? (
         <video
@@ -160,25 +162,15 @@ export function FeedSlide({
           onPlaying={(e) => {
             e.currentTarget.dataset.shown = "true";
           }}
-          loop={total === 1}
+          loop
           onLoadedMetadata={(e) => {
             const el = e.currentTarget;
-            el.defaultPlaybackRate = 0.5;
-            el.playbackRate = 0.5;
-            el.preservesPitch = true;
+            el.defaultPlaybackRate = PLAYBACK_RATE;
+            el.playbackRate = PLAYBACK_RATE;
             const seconds = el.duration;
-            if (Number.isFinite(seconds) && seconds > 0) setDuration(seconds);
+            if (Number.isFinite(seconds) && seconds > 0) setMediaSeconds(seconds);
           }}
-          onPlay={(e) => {
-            const el = e.currentTarget;
-            el.defaultPlaybackRate = 0.5;
-            el.playbackRate = 0.5;
-            el.preservesPitch = true;
-          }}
-          onEnded={() => {
-            if (playing && total > 1) onEnded();
-          }}
-          muted={muted}
+          muted
           playsInline
           preload="auto"
           ref={video}
@@ -193,7 +185,7 @@ export function FeedSlide({
           src={stillSrc}
           duration={duration}
           playing={playing}
-          seekProgress={stillSeek}
+          seekProgress={progress}
           restartKey={stillRestartKey}
           onError={() => {}}
         />
@@ -201,9 +193,47 @@ export function FeedSlide({
       <button
         className="surface"
         aria-label={globalPaused ? "Play" : "Pause"}
-        onClick={onTogglePause}
+        onClick={() => {
+          if (held.current) {
+            held.current = false;
+            return;
+          }
+          onTogglePause();
+        }}
+        onPointerDown={() => {
+          held.current = false;
+          clearHold();
+          holdTimer.current = window.setTimeout(() => {
+            held.current = true;
+            onHold(true);
+          }, 280);
+        }}
+        onPointerUp={() => {
+          clearHold();
+          if (held.current) onHold(false);
+        }}
+        onPointerCancel={() => {
+          clearHold();
+          if (held.current) {
+            held.current = false;
+            onHold(false);
+          }
+        }}
+        onPointerLeave={() => {
+          clearHold();
+        }}
       />
       <div className="overlay">
+        <div
+          className="reelProgress"
+          role="progressbar"
+          aria-label="Reel progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+        >
+          <i style={{ width: progress * 100 + "%" }} />
+        </div>
         <div className="top">
           <span className="count">
             {index + 1} / {total}
@@ -211,20 +241,11 @@ export function FeedSlide({
           {sample ? <span className="sample">Sample</span> : null}
           {globalPaused ? (
             <span className="snPaused" aria-hidden>
-              <Play fill="white" />
+              <Play fill="currentColor" />
             </span>
           ) : null}
         </div>
-        {index === 0 && total > 1 ? (
-          <span className="swipe">
-            <ChevronUp size={15} />
-            Swipe up for more
-          </span>
-        ) : null}
-        <ReelStory
-          item={item}
-          progress={duration > 0 ? time / duration : 0}
-        />
+        <ReelStory item={item} time={time} duration={duration} />
         <aside className="rfRail" aria-label="Reel actions">
           <button
             type="button"
@@ -251,10 +272,20 @@ export function FeedSlide({
             type="button"
             className={"rfRailBtn" + (saved ? " on" : "")}
             aria-pressed={saved}
-            aria-label={
-              saved ? "Unmark heard this before" : "Heard this before"
-            }
+            aria-label={saved ? "Remove save" : "Save"}
             onClick={onToggleSave}
+          >
+            <span className="rfRailIcon" aria-hidden>
+              <Bookmark size={22} fill={saved ? "currentColor" : "none"} />
+            </span>
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            className={"rfRailBtn" + (heard ? " on" : "")}
+            aria-pressed={heard}
+            aria-label={heard ? "Undo heard this before" : "Heard this before"}
+            onClick={onToggleHeard}
           >
             <span className="rfRailIcon" aria-hidden>
               <Ear size={22} />
@@ -267,55 +298,19 @@ export function FeedSlide({
             {item.study.trim() || item.topic.trim() || "Insight"}
           </p>
           <button className="detail rfCta" onClick={onOpenDetail}>
-            View insight <ArrowRight size={16} />
+            Read the evidence <ArrowRight size={16} />
           </button>
         </div>
-        <div className="transport">
-          {movie ? (
-            src ? (
-              <button
-                aria-label={muted ? "Unmute" : "Mute"}
-                onClick={() => onMute(!muted)}
-              >
-                {muted ? <VolumeX /> : <Volume2 />}
-              </button>
-            ) : (
-              <small style={{ color: "white" }}>Loading…</small>
-            )
-          ) : null}
+        {globalPaused ? (
           <button
-            aria-label={globalPaused ? "Resume playback" : "Pause playback"}
+            type="button"
+            className="pauseChip"
+            aria-label="Resume playback"
             onClick={onTogglePause}
           >
-            {globalPaused ? <Play fill="white" /> : <Pause fill="white" />}
+            <Pause size={16} /> Paused
           </button>
-          <input
-            type="range"
-            aria-label="Seek"
-            max={duration}
-            value={time}
-            step=".01"
-            style={{
-              background:
-                "linear-gradient(to right,white " +
-                (duration > 0 ? (time / duration) * 100 : 0) +
-                "%,#ffffff50 0)",
-            }}
-            onChange={(e) => {
-              const n = +e.target.value;
-              tick(n);
-              if (video.current) video.current.currentTime = n;
-              else if (stillSrc) {
-                setStillSeek(
-                  duration > 0 ? Math.min(1, Math.max(0, n / duration)) : 0,
-                );
-              }
-            }}
-          />
-          <span>
-            {clock(time)} / {clock(duration)}
-          </span>
-        </div>
+        ) : null}
       </div>
     </article>
   );

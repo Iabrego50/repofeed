@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import "@fontsource-variable/instrument-sans";
-import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/source-sans-3";
+import "./tokens.css";
 import "./style.css";
 import { db, native, incomplete, load, type Snack } from "./data";
 import Feed from "./Feed";
