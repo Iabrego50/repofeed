@@ -351,7 +351,7 @@ aside.discussion {
   }
 }
 :root {
-  --filters: 76px;
+  --filters: 0px;
   --foot: 0px;
 }
 .segmentBar {
@@ -383,8 +383,8 @@ aside.discussion {
   max-width: 135px;
 }
 main.feed {
-  height: calc(100dvh - var(--bar) - var(--filters) - var(--foot));
-  padding-bottom: 24px;
+  height: calc(100dvh - var(--bar));
+  padding-bottom: 0;
 }
 .feed .stage {
   position: relative;
@@ -433,10 +433,11 @@ main.feed {
 }
 @media (max-width: 830px) {
   :root {
-    --filters: 54px;
-    --foot: calc(58px + env(safe-area-inset-bottom));
+    --filters: 0px;
+    --foot: 0px;
   }
   main.feed {
+    height: 100dvh;
     padding-bottom: 0;
   }
   .segmentBar {

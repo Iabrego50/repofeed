@@ -28,7 +28,7 @@ test("stillTransform stays zoomed so pan cannot reveal edges", () => {
   expect(end).toContain(`translate(${motion.dx}%, ${motion.dy}%)`);
 });
 
-test("stillWallSeconds matches half-speed video wall clock", () => {
-  expect(stillWallSeconds(5)).toBe(10);
-  expect(stillWallSeconds(12)).toBe(24);
+test("stillWallSeconds matches 1x playback", () => {
+  expect(stillWallSeconds(5)).toBe(5);
+  expect(stillWallSeconds(12)).toBe(12);
 });

@@ -1,6 +1,12 @@
-type Item = { title: string; topic: string; study: string; detail: string };
+type Item = {
+  title: string;
+  topic: string;
+  study: string;
+  detail: string;
+  speaker_type?: string | null;
+};
 
-/** Insight occupies the first half; quote (when present) the second half. */
+/** @deprecated Beat timing now lives in reading.ts. Kept so older imports compile. */
 export const HEADLINE_UNTIL = 0.5;
 
 const FILLER = new Set(
@@ -56,12 +62,12 @@ export function cleanInsight(title: string, max = 72) {
 }
 
 /**
- * Who said the quote. Prefer topic/segment from the reel; otherwise a neutral
- * "Participant" fallback (documented in the PR).
+ * Who said the quote. Uses speaker_type when a researcher set it.
+ * Topic is a filter, not a speaker, so the fallback is the neutral "Participant".
  */
 export function speakerFor(item: Item): { label: string; fallback: boolean } {
-  const topic = item.topic.trim();
-  if (topic) return { label: topic, fallback: false };
+  const typed = item.speaker_type?.trim();
+  if (typed) return { label: typed, fallback: false };
   return { label: "Participant", fallback: true };
 }
 
@@ -101,12 +107,17 @@ export function story(r: Item): StoryBeats {
   };
 }
 
-/** Which overlay beat is showing for a given progress (0–1 through the clip). */
+/**
+ * Which overlay beat is showing.
+ * `progress` is 0–1 through the reading window. Insight holds the first
+ * portion; see reading.ts for the 4s / 5s minimums.
+ */
 export function storyBeat(
   progress: number,
   support: string,
 ): "insight" | "quote" {
-  return support && progress >= HEADLINE_UNTIL ? "quote" : "insight";
+  if (!support) return "insight";
+  return progress >= 4 / 9 ? "quote" : "insight";
 }
 
 /** Size class for a beat; longer copy starts smaller. */
@@ -184,15 +195,9 @@ export function isPersonTopic(topic: string) {
   return /(?:ERS|ISTS|ANTS|EES)$/.test(last);
 }
 
-/**
- * Uppercase speaker chip. Append "CUSTOMER" only when the topic is a product
- * area (e.g. Checkout → CHECKOUT CUSTOMER). Person/group topics stay alone
- * (e.g. Users → USERS).
- */
+/** Speaker label shown on the quote. Does not append CUSTOMER or the topic. */
 export function speakerChip(speaker: string) {
-  const base = speaker.trim().toUpperCase() || "PARTICIPANT";
-  if (isPersonTopic(base)) return base;
-  return base + " CUSTOMER";
+  return speaker.trim() || "Participant";
 }
 
 export const MIN_FIT_SCALE = 0.6;

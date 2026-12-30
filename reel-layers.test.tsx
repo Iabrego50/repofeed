@@ -119,7 +119,7 @@ test("every reel shows the insight/quote story layer", () => {
   for (const item of items) {
     const { insight, quote } = story(item);
     expect(repeats(insight, quote)).toBe(false);
-    const view = render(<ReelStory item={item} progress={0} />);
+    const view = render(<ReelStory item={item} time={0} duration={9} />);
     expect(count(view.container, ".reelStory")).toBe(1);
     expect(view.container.querySelector(".rsHeadline")?.textContent).toBe(
       insight,

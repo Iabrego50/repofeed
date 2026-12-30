@@ -18,10 +18,10 @@ export function CaughtUp({
       </span>
       <div>
         <p className="caughtUpEyebrow">End of feed</p>
-        <h2>All caught up</h2>
+        <h2>You&apos;re caught up</h2>
         <p>
-          That&apos;s all {total} reel{total === 1 ? "" : "s"}. New research
-          will show up here when it&apos;s published.
+          That&apos;s all {total} insight{total === 1 ? "" : "s"}. Saved reels
+          stay in Saved. New research shows up here when it is published.
         </p>
       </div>
       <button type="button" className="primary" onClick={onRestart}>

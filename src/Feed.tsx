@@ -34,6 +34,15 @@ import { useSnapFeedIndex } from "./lib/use-snap-feed-index";
 import { FeedSlide } from "./FeedSlide";
 import { CaughtUp } from "./CaughtUp";
 import { Art } from "./Art";
+import {
+  loadLibrary,
+  persistHeard,
+  persistSave,
+  readHeard,
+  readSaved,
+  writeSavedLocal,
+} from "./lib/library";
+import { story } from "./lib/reel-story";
 
 /** Neighbours kept mounted so the next snap target is warm mid-gesture. */
 const MOUNT_RADIUS = 2;
@@ -85,10 +94,10 @@ export default function Feed({
   onReplay: () => void;
   onMember: (member: Member) => void;
 }) {
-  const key = "saved-" + user;
-  const [saved, save] = useState<string[]>(() =>
-    JSON.parse(localStorage.getItem(key) || "[]"),
-  );
+  const [saved, save] = useState<string[]>(() => readSaved(user));
+  const [heard, setHeard] = useState<string[]>(() => readHeard(user));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [tab, view] = useState(false),
     [query, search] = useState(""),
     [topic, filter] = useState(""),
@@ -131,6 +140,7 @@ export default function Feed({
       const clamped = Math.max(0, Math.min(maxIndex, n));
       pause(false);
       show("");
+      setChromeHidden(false);
       scrollTo(clamped, behavior);
       if (clamped < list.length && list[clamped]) select(list[clamped].id);
     },
@@ -148,7 +158,7 @@ export default function Feed({
 
   async function completeTour(result?: TourResult) {
     if (result) {
-      localStorage.setItem(key, JSON.stringify(result.saved));
+      writeSavedLocal(user, result.saved);
       save(result.saved);
       view(false);
       search("");
@@ -167,11 +177,29 @@ export default function Feed({
   }
   function toggle() {
     if (!r) return;
-    const ids = pinned ? saved.filter((x) => x !== r.id) : [...saved, r.id];
-    save(ids);
-    localStorage.setItem(key, JSON.stringify(ids));
+    const on = !pinned;
+    void persistSave(user, r.id, on).then(save);
   }
-  const [muted, mute] = useState(true);
+  function toggleHeard(reelId: string) {
+    const on = !heard.includes(reelId);
+    void persistHeard(user, reelId, on).then(setHeard);
+  }
+  useEffect(() => {
+    let alive = true;
+    void loadLibrary(user).then((lib) => {
+      if (!alive) return;
+      save(lib.saved);
+      setHeard(lib.heard);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+  useEffect(() => {
+    if (paused || modal || tab) return;
+    const timer = window.setTimeout(() => setChromeHidden(true), 2200);
+    return () => window.clearTimeout(timer);
+  }, [paused, modal, tab, activeIdx]);
   const [clips, setClips] = useState<Record<string, string>>({});
   const [stills, setStills] = useState<Record<string, string>>({});
   /** Session-only likes — not persisted (no server like). */
@@ -277,6 +305,8 @@ export default function Feed({
   // Deep link / external `id` changes only — never re-scroll when we just wrote `id` from snap.
   useEffect(() => {
     if (syncFromScroll.current || scrollingRef.current) return;
+    // Caught-up sits past the last reel; the last reel id must not pull scroll back.
+    if (activeRef.current >= list.length) return;
     if (!id || !list.length) return;
     const idx = list.findIndex((item) => item.id === id);
     if (idx < 0) return;
@@ -357,6 +387,14 @@ export default function Feed({
       if (e.key === "/") {
         e.preventDefault();
         show("search");
+      }
+      if ((e.key === "s" || e.key === "S") && r) {
+        e.preventDefault();
+        toggle();
+      }
+      if ((e.key === "c" || e.key === "C") && r) {
+        e.preventDefault();
+        show("comments");
       }
     }
     window.addEventListener("keydown", keys);
@@ -453,7 +491,11 @@ export default function Feed({
   );
   return (
     <>
-      <header>
+      <header
+        className={
+          chromeHidden && !paused && !modal && !tab ? "chromeHidden" : ""
+        }
+      >
         <Brand />
         <nav>
           {[false, true].map((x) => (
@@ -471,6 +513,14 @@ export default function Feed({
           ))}
         </nav>
         <div className="tools">
+          <button
+            className="topicsBtn"
+            aria-expanded={filtersOpen}
+            aria-label="Topics"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            {topic || (forYou && member.topics.length ? "For you" : "Topics")}
+          </button>
           <button
             className="search"
             aria-label="Search"
@@ -545,7 +595,7 @@ export default function Feed({
           </div>
         </div>
       </header>
-      <div className="segmentBar">{segments}</div>
+      {filtersOpen ? <div className="segmentBar compactFilters">{segments}</div> : null}
       <main className="feed">
         {list.length ? (
           <div className="stage snapStage">
@@ -579,19 +629,15 @@ export default function Feed({
                         sample={!db && item.id.startsWith("sample")}
                         src={clip}
                         stillSrc={still}
-                        muted={muted}
-                        onMute={mute}
                         liked={Boolean(liked[item.id])}
                         onToggleLike={() => toggleLike(item.id)}
                         saved={saved.includes(item.id)}
                         onToggleSave={() => {
-                          const on = saved.includes(item.id);
-                          const ids = on
-                            ? saved.filter((x) => x !== item.id)
-                            : [...saved, item.id];
-                          save(ids);
-                          localStorage.setItem(key, JSON.stringify(ids));
+                          const on = !saved.includes(item.id);
+                          void persistSave(user, item.id, on).then(save);
                         }}
+                        heard={heard.includes(item.id)}
+                        onToggleHeard={() => toggleHeard(item.id)}
                         commentsOpen={modal === "comments" && n === activeIdx}
                         onOpenComments={() => {
                           if (n !== activeIdx) jump(n, "auto");
@@ -611,6 +657,7 @@ export default function Feed({
                         }}
                         globalPaused={paused}
                         onTogglePause={() => pause((p) => !p)}
+                        onHold={(holding) => pause(holding)}
                       />
                     ) : (
                       <div className="snapPlaceholder" aria-hidden />
@@ -658,7 +705,7 @@ export default function Feed({
               {query || topic
                 ? "Try a different topic or search."
                 : tab
-                  ? "Use Heard this before on any reel to save it here."
+                  ? "Tap Save on any reel to keep it here."
                   : "Published research will appear here."}
             </p>
             <button
@@ -685,16 +732,22 @@ export default function Feed({
         <Modal close={() => show("")}>
           {modal === "detail" && r ? (
             <>
-              <small>{r.topic}</small>
+              <small>{r.study}</small>
               <h2>{r.title}</h2>
               <p className="evidence">{r.detail}</p>
+              {story(r).quote ? (
+                <blockquote className="pulledQuote">
+                  “{story(r).quote}”
+                  <cite>{story(r).speaker}</cite>
+                </blockquote>
+              ) : null}
               <div className="source">
                 <BookOpen />
                 {r.study}
               </div>
               <button className="primary" onClick={toggle}>
                 {pinned ? <Check /> : <Bookmark />}
-                {pinned ? "Saved · Remove" : "Save reel"}
+                {pinned ? "Saved" : "Save"}
               </button>
             </>
           ) : (

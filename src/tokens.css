@@ -1,0 +1,87 @@
+/* Snap Snacks design tokens. Documented in DESIGN.md.
+   Light UI theme on :root; dark media theme on .themeMedia / the reel. */
+
+:root {
+  /* Light UI */
+  --paper: #f4f0e8;
+  --paper-raised: #fffcf8;
+  --paper-sunken: #efe8dc;
+  --ink: #1c1915;
+  --ink-muted: #5c564c;
+  --line: #e0d6c8;
+  --accent: #8c3e24;
+  --accent-ink: #fff8f2;
+  --accent-soft: #f3e4d8;
+  --positive: #3f5c4a;
+  --danger: #8f2d2d;
+  --focus: #8c3e24;
+
+  /* Dark media (also used when a surface sits on the reel) */
+  --media: #0b0a09;
+  --media-raised: #1a1612;
+  --media-ink: #f6f1e8;
+  --media-muted: #d9d0c3;
+  --media-line: #ffffff33;
+  --highlight: #e4b07a;
+  --scrim: rgba(11, 10, 9, 0.62);
+
+  /* Type */
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-text: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --display-sm: 1.75rem;
+  --display-md: 2.5rem;
+  --display-lg: 3.25rem;
+  --leading-tight: 1.05;
+  --leading-body: 1.5;
+  --track-display: -0.03em;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --touch: 44px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(28, 25, 21, 0.08);
+  --shadow-2: 0 8px 24px rgba(28, 25, 21, 0.12);
+  --shadow-3: 0 18px 48px rgba(11, 10, 9, 0.28);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 120ms;
+  --dur-med: 240ms;
+  --dur-slow: 320ms;
+
+  font-family: var(--font-text);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.themeMedia {
+  color: var(--media-ink);
+  background: var(--media);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
+}

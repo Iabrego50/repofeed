@@ -33,13 +33,10 @@ export function stillMotionForId(id: string): StillMotion {
   return { variant, ...VARIANTS[variant]! };
 }
 
-/**
- * Wall-clock seconds for a still to finish at the same perceived pace as
- * video at 0.5× (dwell advances 0.5 duration-units per real second).
- */
+/** Wall-clock seconds for a still. Playback is 1×, so this matches duration. */
 export function stillWallSeconds(duration: number): number {
   const d = Number.isFinite(duration) && duration > 0 ? duration : 5;
-  return d * 2;
+  return d;
 }
 
 /** CSS transform for progress in [0, 1]: zoom STILL_ZOOM_START → END plus a slight pan. */
