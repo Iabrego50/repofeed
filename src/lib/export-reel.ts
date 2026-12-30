@@ -1,6 +1,7 @@
 import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 import type { Snack } from "../data";
 import { buildDeckPptx } from "./deck-pptx";
+import type { EngagementScope, ReelStats } from "./deck-engagement";
 import { speakerChip, story } from "./reel-story";
 import { studyColor } from "./study-color";
 
@@ -17,6 +18,9 @@ export type ExportCard = {
   image: string | null;
   studyBg: string;
   studyFg: string;
+  stats?: ReelStats;
+  heardScope?: EngagementScope;
+  saveScope?: EngagementScope;
 };
 
 /** Fields that go on a slide or a digest page. Never invents a quote. */
@@ -106,7 +110,7 @@ function drawLines(
 }
 
 export async function downloadDeckPptx(title: string, cards: ExportCard[]) {
-  const pptx = await buildDeckPptx(title, cards);
+  const pptx = await buildDeckPptx(title, cards.map((card) => ({ ...card, image: null })));
   await pptx.writeFile({
     fileName: safeFilename(title || "research-deck") + ".pptx",
   });

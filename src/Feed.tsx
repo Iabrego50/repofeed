@@ -38,6 +38,7 @@ import {
   posterDataUrl,
   type ExportCard,
 } from "./lib/export-reel";
+import { loadDeckEngagement } from "./lib/deck-engagement";
 import {
   readDeck,
   toggleDeckId,
@@ -464,10 +465,21 @@ export default function Feed({
     return () => window.clearTimeout(timer);
   }, [toast]);
   async function cardsFor(ids: string[]) {
+    const engagement = await loadDeckEngagement(
+      ids,
+      user,
+      member.role === "researcher",
+    );
     const cards: ExportCard[] = [];
     for (const id of ids) {
       const item = items.find((row) => row.id === id);
-      if (item) cards.push(exportCard(item, await stillFor(item)));
+      if (!item) continue;
+      cards.push({
+        ...exportCard(item),
+        stats: engagement.stats[id],
+        heardScope: engagement.heardScope,
+        saveScope: engagement.saveScope,
+      });
     }
     return cards;
   }

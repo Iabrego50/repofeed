@@ -2,15 +2,41 @@ import { expect, test } from "vitest";
 import { seed } from "../data";
 import {
   deckPlan,
-  estimateLines,
+  evidenceTiles,
+  glanceChart,
+  glanceTiles,
   groupCardsByStudy,
   insightNotes,
 } from "./deck-slides";
 import { exportCard } from "./export-reel";
+import type { ReelStats } from "./deck-engagement";
 
 const cards = seed.map((item) => exportCard(item));
 
-test("deck plan groups insights under study dividers and keeps the readout frame", () => {
+function withStats(
+  card: ReturnType<typeof exportCard>,
+  stats: Partial<ReelStats>,
+) {
+  return {
+    ...card,
+    heardScope: "team" as const,
+    saveScope: "account" as const,
+    stats: {
+      saves: 0,
+      heard: 0,
+      comments: 0,
+      agree: 0,
+      surprised: 0,
+      pushBack: 0,
+      questions: 0,
+      actions: 0,
+      notes: 0,
+      ...stats,
+    },
+  };
+}
+
+test("deck plan skips one-reel dividers and adds glance, quotes, and sources", () => {
   const slides = deckPlan(
     "Board readout",
     cards.slice(0, 3),
@@ -19,13 +45,12 @@ test("deck plan groups insights under study dividers and keeps the readout frame
   expect(slides.map((slide) => slide.kind)).toEqual([
     "title",
     "summary",
-    "section",
+    "glance",
     "insight",
-    "section",
     "insight",
-    "section",
     "insight",
     "quotes",
+    "themes",
     "next",
     "appendix",
   ]);
@@ -41,16 +66,32 @@ test("deck plan groups insights under study dividers and keeps the readout frame
   });
 });
 
-test("one reel still produces the full professional frame", () => {
-  const slides = deckPlan(
-    "One finding",
-    cards.slice(0, 1),
-    "December 30, 2026",
-  );
-  expect(slides.map((slide) => slide.kind)).toEqual([
+test("a study with two reels gets a divider, and one reel skips themes", () => {
+  const pair = [
+    exportCard({ ...seed[0], id: "a", study: "Checkout interviews" }),
+    exportCard({ ...seed[2], id: "c", study: "Checkout interviews" }),
+  ];
+  expect(deckPlan("Pair", pair).map((slide) => slide.kind)).toEqual([
     "title",
     "summary",
+    "glance",
     "section",
+    "insight",
+    "insight",
+    "quotes",
+    "next",
+    "appendix",
+  ]);
+  const divider = deckPlan("Pair", pair).find((slide) => slide.kind === "section");
+  expect(divider).toMatchObject({
+    kind: "section",
+    headlines: pair.map((card) => card.headline),
+    quotes: pair.map((card) => card.quote),
+  });
+  expect(deckPlan("One", cards.slice(0, 1)).map((slide) => slide.kind)).toEqual([
+    "title",
+    "summary",
+    "glance",
     "insight",
     "quotes",
     "next",
@@ -74,15 +115,71 @@ test("study grouping keeps first-seen order", () => {
   ]);
 });
 
-test("long headlines wrap onto more than one estimated line", () => {
-  expect(estimateLines("Short headline", 7, 36)).toBe(1);
-  expect(
-    estimateLines(
-      "Customers still cannot tell the full repayment total until the very last checkout step",
-      7,
-      28,
-    ),
-  ).toBeGreaterThan(1);
+test("zero engagement is omitted and a real count is kept", () => {
+  const quiet = withStats(cards[0], {});
+  expect(evidenceTiles(quiet)).toEqual([]);
+  expect(glanceTiles([quiet]).map((tile) => tile.key)).toEqual([
+    "reels",
+    "studies",
+    "quotes",
+    "speakers",
+  ]);
+  const lively = withStats(cards[0], { heard: 4, saves: 2, agree: 3 });
+  expect(evidenceTiles(lively).map((tile) => tile.key)).toEqual([
+    "heard",
+    "saves",
+    "agree",
+  ]);
+  expect(glanceChart([lively])?.labels).toEqual([
+    "Heard this before",
+    "Your saves",
+    "Agree",
+  ]);
+  expect(glanceChart([lively])?.series[0]?.values).toEqual([4, 2, 3]);
+});
+
+test("comment type charts omit missing sources and zero counts", () => {
+  const partial = withStats(cards[0], { questions: 2, notes: 1 });
+  partial.stats.actions = null;
+  expect(glanceChart([partial, withStats(cards[1], { questions: 1 })])).toEqual(
+    expect.objectContaining({ title: "Reels by study" }),
+  );
+  const typed = [
+    withStats(cards[0], { questions: 2, actions: 0, notes: 1 }),
+    withStats(cards[1], { questions: 1, actions: 0, notes: 0 }),
+  ];
+  expect(glanceChart(typed)).toMatchObject({
+    title: "Comment types",
+    labels: ["Question", "Note"],
+    series: [{ name: "Comments", values: [3, 1] }],
+  });
+});
+
+test("a sparse saves chart uses deck totals instead of zero bars", () => {
+  const sparse = [
+    withStats(cards[0], { comments: 2, agree: 1 }),
+    withStats(cards[1], { saves: 1 }),
+    withStats(cards[2], {}),
+  ];
+  expect(glanceChart(sparse)).toMatchObject({
+    title: "Engagement across these reels",
+    labels: ["Your saves", "Comments", "Agree"],
+    series: [{ name: "Count", values: [1, 2, 1] }],
+  });
+});
+
+test("complete heard and save counts still chart by insight", () => {
+  const full = [
+    withStats(cards[0], { heard: 4, saves: 2 }),
+    withStats(cards[1], { heard: 3, saves: 1 }),
+  ];
+  expect(glanceChart(full)).toMatchObject({
+    title: "Engagement by insight",
+    series: [
+      { name: "Heard this before", values: [4, 3] },
+      { name: "Your saves", values: [2, 1] },
+    ],
+  });
 });
 
 test("insight notes keep the full detail and quote", () => {
