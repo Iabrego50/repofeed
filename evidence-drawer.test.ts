@@ -79,6 +79,39 @@ for (const [width, height] of [
       await drawer.waitFor({ state: "visible" });
       expect(await drawer.isVisible()).toBe(true);
       expect(await drawer.getByRole("button", { name: "Add to PPT" }).isVisible()).toBe(true);
+      await page.waitForTimeout(280);
+      const stack = await page.evaluate(() => {
+        const panel = document.querySelector(".evidenceDrawer");
+        const style = getComputedStyle(panel!);
+        const rect = panel!.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + Math.min(140, rect.height / 2),
+        );
+        const close = panel!.querySelector(".close")!.getBoundingClientRect();
+        return {
+          opacity: style.opacity,
+          filter: style.filter,
+          hitInDrawer: Boolean(hit && panel!.contains(hit)),
+          width: rect.width,
+          viewport: window.innerWidth,
+          closeLeft: close.left,
+          closeRight: close.right,
+          closeTop: close.top,
+          closeBottom: close.bottom,
+          height: window.innerHeight,
+        };
+      });
+      expect(stack.opacity).toBe("1");
+      expect(stack.filter === "none" || stack.filter === "").toBe(true);
+      expect(stack.hitInDrawer).toBe(true);
+      if (width <= 430) {
+        expect(stack.width).toBe(stack.viewport);
+        expect(stack.closeLeft).toBeGreaterThanOrEqual(0);
+        expect(stack.closeRight).toBeLessThanOrEqual(stack.viewport);
+        expect(stack.closeTop).toBeGreaterThanOrEqual(0);
+        expect(stack.closeBottom).toBeLessThanOrEqual(stack.height);
+      }
       await drawer.getByRole("button", { name: "Close" }).click();
       await drawer.waitFor({ state: "hidden" });
       expect(await page.locator(".evidenceDrawer").count()).toBe(0);
