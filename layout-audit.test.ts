@@ -127,6 +127,7 @@ test("reel text, rail, and top bar do not overlap", async () => {
               .slice(0, 24),
             box: box(el),
           }));
+        const headline = document.querySelector("article.snapArticle .rsHeadline");
         return {
           text,
           rail,
@@ -134,9 +135,23 @@ test("reel text, rail, and top bar do not overlap", async () => {
           header: box(document.querySelector("header")),
           progress: box(document.querySelector("article.snapArticle .reelProgress")),
           study: document.querySelector("article.snapArticle .studyChip")?.textContent || "",
+          headline: headline?.textContent || "",
+          headlineSize: headline ? parseFloat(getComputedStyle(headline).fontSize) : 0,
+          counterVisible: [...document.querySelectorAll("article.snapArticle .count, article.snapArticle .sample")].some(
+            (el) => {
+              const style = getComputedStyle(el);
+              const r = el.getBoundingClientRect();
+              return style.clip === "auto" && r.width > 2 && r.height > 2 && style.position !== "absolute";
+            },
+          ),
         };
       });
       expect(report.study.length).toBeGreaterThan(20);
+      expect(report.headline.length).toBeGreaterThan(40);
+      expect(report.counterVisible, `${width}x${height} counter pill`).toBe(false);
+      if (width <= 430) {
+        expect(report.progress?.y ?? 99, `${width}x${height} progress top`).toBeLessThanOrEqual(8);
+      }
       expect(report.progress && report.header).toBeTruthy();
       if (report.progress && report.header) {
         expect(overlaps(report.progress, report.header), `${width}x${height} progress/header`).toBe(
@@ -173,7 +188,12 @@ test("reel text, rail, and top bar do not overlap", async () => {
         }
       }
       await page.locator("article.snapArticle .rfRailBtn[aria-label='Save']").click();
-      await page.getByRole("navigation").getByRole("button", { name: "Saved" }).click();
+      const savedNav = page.getByRole("navigation").getByRole("button", { name: "Saved" });
+      if (await savedNav.isVisible()) await savedNav.click();
+      else {
+        await page.getByRole("button", { name: "Profile menu" }).click();
+        await page.getByRole("menuitem", { name: "Saved" }).click();
+      }
       const savedChrome = await page.evaluate(() =>
         [...document.querySelectorAll("header button, header a, header .brand")]
           .filter((el) => {
@@ -211,3 +231,45 @@ test("reel text, rail, and top bar do not overlap", async () => {
     await browser.close();
   }
 }, 120000);
+
+test("a short headline stays large and clear of the rail", async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "member-preview",
+        JSON.stringify({
+          id: "preview",
+          role: "viewer",
+          display_name: "Preview",
+          onboarded_at: "2026-01-01",
+          topics: [],
+        }),
+      );
+    });
+    await page.goto(origin + "/", { waitUntil: "networkidle" });
+    const skip = page.getByRole("button", { name: /skip/i });
+    if (await skip.count()) await skip.first().click();
+    await page.locator(".studyChip").first().waitFor();
+    const report = await page.evaluate(() => {
+      const headline = document.querySelector("article.snapArticle .rsHeadline");
+      const rail = document.querySelector("article.snapArticle .rfRail");
+      const h = headline?.getBoundingClientRect();
+      const r = rail?.getBoundingClientRect();
+      return {
+        size: headline ? parseFloat(getComputedStyle(headline).fontSize) : 0,
+        headlineRight: h ? h.right : 0,
+        railLeft: r ? r.left : 0,
+        text: headline?.textContent || "",
+      };
+    });
+    expect(report.text.length).toBeGreaterThan(10);
+    expect(report.size).toBeGreaterThanOrEqual(44);
+    expect(report.size).toBeLessThanOrEqual(52);
+    expect(report.headlineRight).toBeLessThanOrEqual(report.railLeft - 8);
+    await page.close();
+  } finally {
+    await browser.close();
+  }
+}, 60000);

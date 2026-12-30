@@ -556,7 +556,8 @@ export default function Feed({
         }
       >
         <Brand />
-        <nav>
+        {tab ? <span className="savedMark">Saved</span> : null}
+        <nav className="deskNav">
           {[false, true].map((x) => (
             <button
               key={String(x)}
@@ -581,7 +582,7 @@ export default function Feed({
             {topic || (forYou && member.topics.length ? "For you" : "Topics")}
           </button>
           <button
-            className="search"
+            className="search deskOnly"
             aria-label="Search"
             onClick={() => show("search")}
           >
@@ -592,22 +593,15 @@ export default function Feed({
           {tab && saved.length ? (
             <button
               type="button"
-              className="exportSaved"
+              className="exportSaved deskOnly"
               onClick={() => void exportSaved()}
               disabled={exporting}
             >
-              {exporting ? (
-                "Preparing PDF…"
-              ) : (
-                <>
-                  <span className="exportSavedFull">PDF of saved</span>
-                  <span className="exportSavedShort">PDF</span>
-                </>
-              )}
+              {exporting ? "Preparing PDF…" : "PDF of saved"}
             </button>
           ) : null}
           <button
-            className="icon tourInfo"
+            className="icon tourInfo deskOnly"
             aria-label="How Snap Snacks works"
             onClick={() => {
               setMenu(false);
@@ -633,6 +627,60 @@ export default function Feed({
             </button>
             {menu && (
               <div className="profileCard" role="menu">
+                <div className="mobileMenu">
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      view(false);
+                      reset();
+                      setMenu(false);
+                    }}
+                  >
+                    Feed
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      view(true);
+                      reset();
+                      setMenu(false);
+                    }}
+                  >
+                    Saved
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(false);
+                      show("search");
+                    }}
+                  >
+                    Search
+                  </button>
+                  <button
+                    role="menuitem"
+                    aria-label="How Snap Snacks works"
+                    onClick={() => {
+                      setMenu(false);
+                      show("tour");
+                      onReplay();
+                    }}
+                  >
+                    How it works
+                  </button>
+                  {tab && saved.length ? (
+                    <button
+                      role="menuitem"
+                      disabled={exporting}
+                      onClick={() => {
+                        setMenu(false);
+                        void exportSaved();
+                      }}
+                    >
+                      {exporting ? "Preparing PDF…" : "PDF of saved"}
+                    </button>
+                  ) : null}
+                </div>
                 <strong>{member.display_name || "Team member"}</strong>
                 {member.role === "viewer" && (
                   <button
@@ -672,7 +720,13 @@ export default function Feed({
         </div>
       </header>
       {filtersOpen ? <div className="segmentBar compactFilters">{segments}</div> : null}
-      <main className={"feed" + (desk ? " deskFeed" : "")}>
+      <main
+        className={
+          "feed" +
+          (desk ? " deskFeed" : "") +
+          (chromeHidden && !paused && !modal && !tab ? " chromeHidden" : "")
+        }
+      >
         {list.length ? (
           <>
           <div className="stage snapStage">
@@ -744,7 +798,11 @@ export default function Feed({
                           jump(n + 1);
                         }}
                         globalPaused={paused}
-                        onTogglePause={() => pause((p) => !p)}
+                        onTogglePause={() => {
+                          setChromeHidden(false);
+                          pause((p) => !p);
+                        }}
+                        onRevealChrome={() => setChromeHidden(false)}
                         onHold={(holding) => pause(holding)}
                       />
                     ) : (

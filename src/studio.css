@@ -136,6 +136,11 @@ dialog:has(.phonePreview) section {
   font-size: 16px;
   line-height: 1.15;
 }
+.phoneFrame .rsStage {
+  top: 46%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
 .phoneFrame .rsAnchor .rsHeadline {
   font-size: 11px;
 }

@@ -12,7 +12,7 @@ Linear and Vercel keep a neutral canvas and let type carry the hierarchy ([Linea
 
 ## Type
 
-Geist Sans, SIL Open Font License 1.1, self-hosted. One family for display and UI. Headlines are weight 720, tracking −3.5%. Body is 16px / 1.5.
+Geist Sans, SIL Open Font License 1.1, self-hosted. One family for display and UI. Reel headlines are weight 780, about 44–52px on a 390-wide phone, leading 0.96, tracking −4%. Body is 16px / 1.5.
 
 Satoshi and General Sans were rejected because their ITF license restricts redistribution. Bricolage was the previous pairing and is not used here.
 
@@ -42,7 +42,9 @@ Each study gets a stable chip color from an editorial palette. Researchers can o
 
 ## Reel rules
 
-- One progress bar, placed below the top bar.
+- One thin progress bar at the top of the reel. The mobile top bar keeps the wordmark, Topics, and the profile menu. Search, Saved, and the tour live in that menu.
+- The top bar and progress fade while a reel plays, and a tap brings them back.
+- A bottom-up scrim keeps white type readable on any frame.
 - Insight holds at least 4 seconds; a quote holds at least 5 seconds. Playback is 1×.
 - Save and Heard this before stay separate.
 - Desktop is the reel and the evidence panel. There is no studies column.
