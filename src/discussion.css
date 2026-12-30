@@ -5,27 +5,28 @@ aside.discussion {
 .talk {
   display: flex;
   flex-direction: column;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  overflow: hidden;
-  height: 100%;
-  box-shadow: 0 6px 24px #062d4e06;
-  --pad: clamp(17px, 1.65vw, 25px);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  height: auto;
+  box-shadow: none;
+  --pad: 0px;
 }
 .talk h2 {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 25px;
-  margin: var(--pad) var(--pad) 16px;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: var(--ink);
 }
 .talk h2 span {
-  background: #ebeffe;
-  color: var(--blue);
-  font: 700 14px "Instrument Sans Variable";
-  padding: 4px 9px;
-  border-radius: 20px;
+  background: none;
+  color: var(--ink-muted);
+  font: 650 13px var(--font-text);
+  padding: 0;
 }
 .reactions,
 .types,
@@ -37,17 +38,28 @@ aside.discussion {
   align-items: center;
 }
 .reactions {
-  gap: 7px;
-  padding: 0 var(--pad) 18px;
+  gap: 6px;
+  padding: 0 0 14px;
   border-bottom: 1px solid var(--line);
 }
 .reactions button {
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  flex: 1 0 auto;
-  gap: 6px;
-  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 8px;
   font-size: 13px;
+  color: var(--ink-muted);
+  background: transparent;
+}
+.reactions button span {
+  display: none;
+}
+.reactions button:hover span,
+.reactions button:focus-visible span,
+.reactions button[aria-pressed="true"] span {
+  display: inline;
 }
 .reactions button[aria-pressed="true"] {
   border-color: #9ab1f4;
@@ -71,33 +83,43 @@ aside.discussion {
 }
 .thread {
   flex: 1;
-  overflow: auto;
+  overflow: visible;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding: 0 var(--pad);
+  padding: 4px 0 8px;
   min-height: 0;
 }
-.thread > div + div {
-  border-top: 1px solid #edf0f5;
+.threadItem + .threadItem {
+  margin-top: 18px;
 }
 .post {
   display: grid;
-  grid-template-columns: 35px minmax(0, 1fr);
-  gap: 11px;
-  padding: 20px 0 16px;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
   overflow-wrap: anywhere;
 }
-.initials,
-.tag {
+.initials {
   display: inline-grid;
   place-items: center;
-  font-size: 12px;
-  background: #e5edff;
-  color: #3757b2;
+  font-size: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 700;
   border-radius: 50%;
-  width: 35px;
-  height: 35px;
+  width: 28px;
+  height: 28px;
+}
+.kindLabel {
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.kindLabel.action {
+  background: #e5f6ec;
+  color: #146c43;
+  border-radius: 999px;
+  padding: 1px 7px;
 }
 .tag {
   height: auto;
@@ -123,47 +145,66 @@ aside.discussion {
   font-size: 12px;
 }
 .post p {
-  margin: 5px 0 6px;
+  margin: 4px 0 2px;
   font-size: 15px;
-  line-height: 1.42;
+  line-height: 1.45;
   white-space: pre-wrap;
-  color: #334961;
+  color: var(--ink);
 }
 .postActions {
   gap: 14px;
 }
 .postActions button {
   font-size: 13px;
-  color: #526782;
+  color: #6b7280;
   padding: 3px 0;
   gap: 5px;
+  min-height: 32px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .replyBtn {
+    opacity: 0;
+  }
+  .post:hover .replyBtn,
+  .post:focus-within .replyBtn {
+    opacity: 1;
+  }
 }
 .postActions button:hover {
   color: var(--blue);
 }
-.nested {
-  margin-left: 17px;
-  border-left: 2px solid #e0e7f2;
-  padding: 0 0 0 22px;
-  margin-bottom: 18px;
-  grid-template-columns: 29px minmax(0, 1fr);
+.replyBtn {
+  margin-left: 2px;
+  padding: 0;
+  min-height: 0;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 650;
 }
-.nested .initials {
-  width: 29px;
-  height: 29px;
-  font-size: 11px;
+.nested {
+  margin: 8px 0 0 14px;
+  border-left: 1px solid var(--line);
+  padding: 0 0 0 14px;
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.moreReplies {
+  margin: 8px 0 0 42px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 32px;
 }
 .first {
-  height: 100%;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 10px;
-  color: #586b87;
+  margin: 8px 0 4px;
+  color: var(--ink-muted);
+  font-size: 14px;
 }
 .composer {
+  position: sticky;
+  bottom: 0;
   border-top: 1px solid var(--line);
-  padding: 15px var(--pad) var(--pad);
+  padding: 12px 0 4px;
+  background: #fff;
 }
 .types,
 .answer {
@@ -186,29 +227,38 @@ aside.discussion {
 }
 .write {
   gap: 8px;
-  background: #f6f8fc;
-  border-radius: 15px;
-  padding: 10px 12px;
+  align-items: flex-end;
+  background: #f6f7f9;
+  border-radius: 14px;
+  padding: 6px 8px;
   border: 1px solid var(--line);
+}
+.kindPick select {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  min-height: 32px;
+  padding: 0 4px;
 }
 .write:focus-within {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px #eaf0ff;
 }
 .write textarea {
-  min-height: 0;
-  padding: 3px 0;
+  flex: 1;
+  min-height: 24px;
+  max-height: 120px;
+  padding: 6px 0;
   margin: 0;
   background: none;
   resize: none;
-  font:
-    500 15px/1.4 "Instrument Sans Variable",
-    sans-serif;
+  font: 500 15px/1.45 var(--font-text);
   outline: none;
   border: 0;
 }
 .send {
-  background: var(--blue);
+  background: var(--accent);
   color: white;
   border-radius: 50%;
   width: 36px;
@@ -228,7 +278,12 @@ aside.discussion {
 .sheet .talk {
   border: 0;
   border-radius: 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  height: 100%;
+  overflow: hidden;
+  padding: 18px 18px env(safe-area-inset-bottom);
+}
+.sheet .thread {
+  overflow: auto;
 }
 .sheet .close {
   top: 10px;
@@ -254,6 +309,14 @@ aside.discussion {
   }
 }
 @media (max-width: 830px) {
+  .reactions button,
+  .postActions button,
+  .moreReplies,
+  .kindPick select,
+  .send {
+    min-height: 44px;
+    min-width: 44px;
+  }
   .feed .discuss.mobile {
     display: flex;
     position: fixed;

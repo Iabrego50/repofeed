@@ -9,7 +9,6 @@ import {
   X,
   Trash2,
   CornerDownRight,
-  CheckCheck,
 } from "lucide-react";
 import { db } from "./data";
 import { demoTalk, talkKey, type TalkEntry } from "./lib/talk";
@@ -37,7 +36,6 @@ export default function Discussion({
   onOpen,
   onClose,
   open,
-  title,
   layout = "pill",
 }: {
   reel: string;
@@ -45,7 +43,7 @@ export default function Discussion({
   onOpen: () => void;
   onClose: () => void;
   open: boolean;
-  title: string;
+  title?: string;
   /** "rail" = vertical target-feed action; "pill" = legacy bottom pill; "panel" = desktop evidence column. */
   layout?: "pill" | "rail" | "panel";
 }) {
@@ -59,6 +57,7 @@ export default function Discussion({
     [parent, reply] = useState<string | null>(null);
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const box = useRef<HTMLTextAreaElement>(null),
     thread = useRef<HTMLDivElement>(null),
     panel = useRef<HTMLDialogElement>(null);
@@ -173,7 +172,7 @@ export default function Discussion({
         data-entry={x.id}
         className={"post " + (x.parent ? "nested" : "")}
       >
-        <span aria-hidden className={"initials " + x.kind}>
+        <span aria-hidden className="initials">
           {mine && user === "preview"
             ? "IA"
             : x.name
@@ -188,13 +187,14 @@ export default function Discussion({
             <b>{mine ? "You" : x.name}</b>
             <small>{age(x.created_at)}</small>
             {!x.parent && x.kind !== "Note" && (
-              <span className={"tag " + x.kind}>{x.kind}</span>
+              <span className={"kindLabel" + (x.kind === "Action" ? " action" : "")}>
+                {x.kind}
+              </span>
             )}
-          </div>
-          <p>{x.body}</p>
-          <div className="postActions">
             {!x.parent && (
               <button
+                type="button"
+                className="replyBtn"
                 onClick={() => {
                   reply(x.id);
                   box.current?.focus();
@@ -203,6 +203,10 @@ export default function Discussion({
                 Reply
               </button>
             )}
+          </div>
+          <p>{x.body}</p>
+          {mine ? (
+          <div className="postActions">
             {mine && (
               <button
                 disabled={busy}
@@ -220,16 +224,16 @@ export default function Discussion({
               </button>
             )}
           </div>
+          ) : null}
         </div>
       </div>
     );
   }
-  const content = (
+  const threadBlock = (
     <div className="talk">
       <h2>
         Comments <span>{comments.length}</span>
       </h2>
-      <div className="subject">{title}</div>
       <div className="reactions">
         {reactions.map(([label, Icon]) => {
           const votes = entries.filter((e) => e.kind === label),
@@ -239,32 +243,50 @@ export default function Discussion({
               key={label}
               disabled={busy}
               aria-pressed={!!own}
+              aria-label={label + ", " + votes.length}
               onClick={() => change(label, own)}
             >
-              <Icon size={16} />
-              {label} <b>{votes.length}</b>
+              <Icon size={15} />
+              <span>{label}</span>
+              <b>{votes.length}</b>
             </button>
           );
         })}
       </div>
       <div className="thread" ref={thread} aria-label="Reel discussion">
         {comments.length === 0 ? (
-          <div className="first">
-            <MessageCircle />
-            Start the conversation
-          </div>
+          <p className="first">No comments yet. Start the conversation.</p>
         ) : (
           comments
             .filter((x) => !x.parent)
-            .map((x) => (
-              <div key={x.id}>
-                {post(x)}
-                {comments.filter((a) => a.parent === x.id).map(post)}
-              </div>
-            ))
+            .map((x) => {
+              const replies = comments.filter((a) => a.parent === x.id);
+              const collapsed = replies.length > 2 && !expanded[x.id];
+              const visible = collapsed ? replies.slice(0, 2) : replies;
+              return (
+                <div className="threadItem" key={x.id}>
+                  {post(x)}
+                  {visible.map(post)}
+                  {collapsed ? (
+                    <button
+                      type="button"
+                      className="moreReplies"
+                      onClick={() =>
+                        setExpanded((current) => ({ ...current, [x.id]: true }))
+                      }
+                    >
+                      View {replies.length} replies
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })
         )}
       </div>
       {error && <small role="alert">{error}</small>}
+    </div>
+  );
+  const composer = (
       <form
         className="composer"
         onSubmit={(e) => {
@@ -284,29 +306,26 @@ export default function Discussion({
               <X size={16} />
             </button>
           </div>
-        ) : (
-          <div className="types">
-            {["Note", "Question", "Action"].map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kind === k}
-                onClick={() => {
-                  pick(k);
-                  box.current?.focus();
-                }}
-              >
-                {k === "Action" && <CheckCheck size={14} />}
-                {k}
-              </button>
-            ))}
-          </div>
-        )}
+        ) : null}
         <div className="write">
+          {!target ? (
+            <label className="kindPick">
+              <span className="visuallyHidden">Comment type</span>
+              <select
+                aria-label="Comment type"
+                value={kind}
+                onChange={(e) => pick(e.target.value)}
+              >
+                <option>Note</option>
+                <option>Question</option>
+                <option>Action</option>
+              </select>
+            </label>
+          ) : null}
           <textarea
             aria-label="Comment"
             ref={box}
-            rows={2}
+            rows={1}
             maxLength={1200}
             placeholder={
               target
@@ -318,7 +337,11 @@ export default function Discussion({
                     : "Add a comment…"
             }
             value={body}
-            onChange={(e) => draft(e.target.value)}
+            onChange={(e) => {
+              draft(e.target.value);
+              e.target.style.height = "auto";
+              e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+            }}
             onKeyDown={(e) => {
               if (
                 e.key === "Enter" &&
@@ -339,10 +362,15 @@ export default function Discussion({
           </button>
         </div>
       </form>
-    </div>
+  );
+  const content = (
+    <>
+      {threadBlock}
+      {composer}
+    </>
   );
   if (layout === "panel") {
-    return <div className="talk panelTalk">{content}</div>;
+    return content;
   }
   return (
     <>

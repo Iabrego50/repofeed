@@ -134,18 +134,18 @@ export function EvidenceDrawer({
               {inDeck ? "In deck" : "Add to PPT"}
             </button>
           </div>
-          <div ref={comments} className="evidenceComments">
-            <Discussion
-              key={item.id}
-              title={item.title}
-              reel={item.id}
-              user={user}
-              layout="panel"
-              open
-              onOpen={() => {}}
-              onClose={() => {}}
-            />
-          </div>
+        </div>
+        <div ref={comments} className="evidenceComments">
+          <Discussion
+            key={item.id}
+            title={item.title}
+            reel={item.id}
+            user={user}
+            layout="panel"
+            open
+            onOpen={() => {}}
+            onClose={() => {}}
+          />
         </div>
       </aside>
     </div>

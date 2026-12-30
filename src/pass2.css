@@ -289,17 +289,25 @@ article:has(.reelStory) .copy {
 .evidenceScrim {
   position: absolute;
   inset: 0;
+  z-index: 0;
   border: 0;
   background: #0b0d12aa;
   pointer-events: auto;
 }
 .evidenceDrawer {
   position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  background: var(--paper-raised);
+  width: auto;
+  max-width: none;
+  max-height: none;
+  background: #ffffff;
   color: var(--ink);
+  opacity: 1;
+  filter: none;
   outline: none;
 }
 .evidenceHandle {
@@ -308,8 +316,9 @@ article:has(.reelStory) .copy {
 .evidenceScroll {
   overflow: auto;
   min-height: 0;
-  flex: 1;
-  padding: 22px 20px 24px;
+  flex: 0 1 auto;
+  max-height: 58%;
+  padding: 22px 20px 16px;
 }
 .evidenceDrawer .close {
   position: absolute;
@@ -330,6 +339,40 @@ article:has(.reelStory) .copy {
   margin-top: 18px;
   border-top: 1px solid var(--line);
 }
+.evidenceDrawer .talk {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  height: auto;
+}
+.evidenceComments {
+  flex: 1 1 46%;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px 0;
+  border-top: 1px solid var(--line);
+}
+.evidenceDrawer .talk {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.evidenceDrawer .thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.evidenceDrawer .composer {
+  flex: 0 0 auto;
+  position: static;
+  margin: 0 -20px 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+}
 @media (min-width: 831px) {
   .evidenceDrawer {
     top: var(--bar);
@@ -346,10 +389,17 @@ article:has(.reelStory) .copy {
     left: 0;
     right: 0;
     bottom: 0;
+    width: 100%;
+    max-width: none;
     max-height: min(86dvh, calc(100dvh - env(safe-area-inset-top) - 12px));
     border-radius: 22px 22px 0 0;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
     animation: evidenceUp 220ms ease;
+  }
+  .evidenceDrawer .close {
+    right: calc(12px + env(safe-area-inset-right));
   }
   .evidenceHandle {
     display: grid;
@@ -366,11 +416,13 @@ article:has(.reelStory) .copy {
   }
   .evidenceScroll {
     padding-top: 8px;
+    max-height: none;
+    flex: 0 0 auto;
   }
 }
 @keyframes evidenceIn {
-  from { transform: translateX(24px); opacity: 0.4; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateX(24px); }
+  to { transform: none; }
 }
 @keyframes evidenceUp {
   from { transform: translateY(24px); }
