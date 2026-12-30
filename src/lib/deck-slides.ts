@@ -1,4 +1,9 @@
 import type { EngagementScope, ReelStats } from "./deck-engagement";
+import {
+  photoForReel,
+  titlePhoto,
+  type DeckPhoto,
+} from "./deck-photos";
 import type { ExportCard } from "./export-reel";
 import { highlightParts } from "./reel-story";
 
@@ -70,6 +75,7 @@ export type TitleSlide = {
   subtitle: string;
   date: string;
   studies: StudyRef[];
+  photo: DeckPhoto;
 };
 
 export type SummarySlide = {
@@ -104,6 +110,7 @@ export type SectionSlide = {
   sectionCount: number;
   headlines: string[];
   quotes: string[];
+  photo: DeckPhoto;
 };
 
 export type InsightSlide = {
@@ -113,6 +120,7 @@ export type InsightSlide = {
   insightIndex: number;
   layout: 0 | 1 | 2;
   evidence: EvidenceTile[];
+  photo: DeckPhoto;
 };
 
 export type QuoteWallSlide = {
@@ -148,6 +156,7 @@ export type AppendixSlide = {
   sources: { headline: string; quote: string; study: string; studyBg: string }[];
   heardScope: EngagementScope;
   saveScope: EngagementScope;
+  photoIds: string[];
 };
 
 export type DeckSlide =
@@ -575,6 +584,7 @@ export function deckPlan(
     subtitle: "UX research readout",
     date,
     studies,
+    photo: titlePhoto(),
   });
   push({
     kind: "summary",
@@ -590,8 +600,11 @@ export function deckPlan(
 
   const multi = groups.filter((group) => group.cards.length >= 2);
   let insightIndex = 0;
+  const photoIds = [titlePhoto().id];
   groups.forEach((group) => {
     if (group.cards.length >= 2) {
+      const sectionPhoto = photoForReel(group.cards[0], 0);
+      photoIds.push(sectionPhoto.id);
       push({
         kind: "section",
         number: 0,
@@ -603,9 +616,12 @@ export function deckPlan(
         sectionCount: multi.length,
         headlines: group.cards.map((card) => card.headline),
         quotes: group.cards.map((card) => card.quote),
+        photo: sectionPhoto,
       });
     }
     for (const card of group.cards) {
+      const reelPhoto = photoForReel(card, insightIndex);
+      photoIds.push(reelPhoto.id);
       push({
         kind: "insight",
         number: 0,
@@ -613,6 +629,7 @@ export function deckPlan(
         insightIndex: insightIndex + 1,
         layout: (insightIndex % 3) as 0 | 1 | 2,
         evidence: evidenceTiles(card),
+        photo: reelPhoto,
       });
       insightIndex += 1;
     }
@@ -651,6 +668,7 @@ export function deckPlan(
     })),
     heardScope: cards[0]?.heardScope ?? "account",
     saveScope: cards[0]?.saveScope ?? "account",
+    photoIds,
   });
 
   return slides.map((slide, index) => ({ ...slide, number: index + 1 }));

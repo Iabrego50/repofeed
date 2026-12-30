@@ -23,6 +23,8 @@ import {
   type ThemesSlide,
   type TitleSlide,
 } from "./deck-slides";
+import { deckPhotoData } from "./deck-photo-data";
+import { photoCreditNotes, type DeckPhoto } from "./deck-photos";
 import type { ExportCard } from "./export-reel";
 
 const FONT = DECK_FONT;
@@ -40,6 +42,29 @@ const H = DECK_LAYOUT.height;
 
 type Slide = PptxGenJS.Slide;
 type Pres = PptxGenJS;
+type PhotoBank = Map<string, string>;
+
+function coverPhoto(
+  slide: Slide,
+  photos: PhotoBank,
+  photo: DeckPhoto,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const data = photos.get(photo.id);
+  if (!data) return false;
+  slide.addImage({
+    data,
+    x,
+    y,
+    w,
+    h,
+    sizing: { type: "cover", w, h },
+  });
+  return true;
+}
 
 export type DeckBuildOptions = {
   sample?: boolean;
@@ -105,8 +130,25 @@ function headlineRuns(text: string) {
   );
 }
 
-function addTitleSlide(pptx: Pres, spec: TitleSlide) {
+function addTitleSlide(pptx: Pres, spec: TitleSlide, photos: PhotoBank) {
   const slide = pptx.addSlide({ masterName: "SNAP_TITLE" });
+  const hasPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, W, H);
+  if (hasPhoto) {
+    slide.addShape("rect", {
+      x: 0,
+      y: 0,
+      w: W,
+      h: H,
+      fill: { color: NAVY, transparency: 46 },
+    });
+    slide.addShape("rect", {
+      x: 0,
+      y: 0,
+      w: 8.35,
+      h: H,
+      fill: { color: NAVY, transparency: 28 },
+    });
+  }
   slide.addShape("rect", {
     x: 0,
     y: 0,
@@ -114,35 +156,37 @@ function addTitleSlide(pptx: Pres, spec: TitleSlide) {
     h: H,
     fill: { color: BLUE },
   });
-  slide.addShape("ellipse", {
-    x: 9.15,
-    y: -1.55,
-    w: 5.4,
-    h: 5.4,
-    fill: { color: BLUE },
-  });
-  slide.addShape("ellipse", {
-    x: 10.55,
-    y: 3.15,
-    w: 3.6,
-    h: 3.6,
-    fill: { color: ICE },
-  });
-  slide.addShape("ellipse", {
-    x: 8.55,
-    y: 5.35,
-    w: 1.7,
-    h: 1.7,
-    fill: { color: "0B3E68" },
-  });
-  slide.addShape("arc", {
-    x: 8.7,
-    y: 1.55,
-    w: 2.4,
-    h: 2.4,
-    fill: { color: NAVY },
-    line: { color: ICE, width: 1.5 },
-  });
+  if (!hasPhoto) {
+    slide.addShape("ellipse", {
+      x: 9.15,
+      y: -1.55,
+      w: 5.4,
+      h: 5.4,
+      fill: { color: BLUE },
+    });
+    slide.addShape("ellipse", {
+      x: 10.55,
+      y: 3.15,
+      w: 3.6,
+      h: 3.6,
+      fill: { color: ICE },
+    });
+    slide.addShape("ellipse", {
+      x: 8.55,
+      y: 5.35,
+      w: 1.7,
+      h: 1.7,
+      fill: { color: "0B3E68" },
+    });
+    slide.addShape("arc", {
+      x: 8.7,
+      y: 1.55,
+      w: 2.4,
+      h: 2.4,
+      fill: { color: NAVY },
+      line: { color: ICE, width: 1.5 },
+    });
+  }
   for (let row = 0; row < 7; row++) {
     for (let col = 0; col < 5; col++) {
       slide.addShape("ellipse", {
@@ -934,16 +978,26 @@ function addGlanceSlide(pptx: Pres, spec: GlanceSlide) {
   footer(slide, spec.number);
 }
 
-function addSectionSlide(pptx: Pres, spec: SectionSlide) {
+function addSectionSlide(pptx: Pres, spec: SectionSlide, photos: PhotoBank) {
   const slide = pptx.addSlide({ masterName: "SNAP_SECTION" });
   const accent = hexColor(spec.studyBg);
+  const hasPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, W, H);
   slide.addShape("rect", {
     x: 0,
     y: 0,
     w: W,
     h: H,
-    fill: { color: accent },
+      fill: { color: hasPhoto ? NAVY : accent, transparency: hasPhoto ? 42 : 0 },
   });
+  if (hasPhoto) {
+    slide.addShape("rect", {
+      x: 0,
+      y: 0,
+      w: W,
+      h: H,
+      fill: { color: accent, transparency: 58 },
+    });
+  }
   slide.addShape("ellipse", {
     x: 11.55,
     y: -1.7,
@@ -1367,6 +1421,7 @@ function addInsightSlide(
   pptx: Pres,
   spec: InsightSlide,
   sample: boolean,
+  photos: PhotoBank,
 ) {
   const card = spec.card;
   const slide = pptx.addSlide({ masterName: "SNAP_INSIGHT" });
@@ -1374,12 +1429,13 @@ function addInsightSlide(
   const support = quote || card.insight.trim();
 
   if (spec.layout === 0) {
+    const photoPanel = coverPhoto(slide, photos, spec.photo, 0, 0, 5.15, H);
     slide.addShape("rect", {
       x: 0,
       y: 0,
       w: 5.15,
       h: H,
-      fill: { color: NAVY },
+      fill: { color: NAVY, transparency: photoPanel ? 36 : 0 },
     });
     slide.addShape("ellipse", {
       x: -1.05,
@@ -1682,16 +1738,21 @@ function addInsightSlide(
     });
     const bodyTop = headY + headH + 0.14;
     const bodyH = 6.95 - bodyTop;
-    const quoteW = spec.evidence.length ? 7.55 : W - M * 2;
+    const photoW = 3.55;
+    const photoPanel = coverPhoto(slide, photos, spec.photo, M, bodyTop, photoW, bodyH);
+    const quoteX = photoPanel ? M + photoW + 0.14 : M;
+    const quoteW = spec.evidence.length
+      ? (photoPanel ? 4.55 : 7.55)
+      : W - M - quoteX;
     slide.addShape("rect", {
-      x: M,
+      x: quoteX,
       y: bodyTop,
       w: quoteW,
       h: bodyH,
       fill: { color: NAVY },
     });
     slide.addText("“", {
-      x: 0.72,
+      x: quoteX + 0.22,
       y: bodyTop + 0.12,
       w: 0.8,
       h: 0.55,
@@ -1702,22 +1763,28 @@ function addInsightSlide(
     });
     if (support) {
       slide.addText(quote ? "“" + quote + "”" : support, {
-        x: 0.78,
+        x: quoteX + 0.28,
         y: bodyTop + 0.7,
         w: quoteW - 0.5,
         h: Math.max(1.4, bodyH - 1.7),
         fontFace: FONT,
-        fontSize: spec.evidence.length
-          ? quote && quote.length > 140
-            ? 20
-            : quote && quote.length > 90
-              ? 24
-              : 32
-          : quote && quote.length > 140
-            ? 26
-            : quote && quote.length > 90
-              ? 32
-              : 40,
+        fontSize: photoPanel
+          ? quote && quote.length > 120
+            ? 16
+            : quote && quote.length > 80
+              ? 18
+              : 22
+          : spec.evidence.length
+            ? quote && quote.length > 140
+              ? 20
+              : quote && quote.length > 90
+                ? 24
+                : 32
+            : quote && quote.length > 140
+              ? 26
+              : quote && quote.length > 90
+                ? 32
+                : 40,
         italic: Boolean(quote),
         color: WHITE,
         margin: 0,
@@ -1725,11 +1792,11 @@ function addInsightSlide(
         valign: "middle",
       });
     }
-    speakerBadge(slide, card, 0.78, bodyTop + bodyH - 0.7, quoteW - 0.6, true);
+    speakerBadge(slide, card, quoteX + 0.28, bodyTop + bodyH - 0.7, quoteW - 0.6, true);
     if (spec.evidence.length) {
       const tiles = spec.evidence.slice(0, 6);
       const gap = 0.1;
-      const gridLeft = M + quoteW + 0.16;
+      const gridLeft = quoteX + quoteW + 0.16;
       const gridWidth = W - M - gridLeft;
       const tileH =
         tiles.length === 1
@@ -1828,13 +1895,23 @@ function addInsightSlide(
   } else {
     const rail = hexColor(card.studyBg);
     const railW = 4.85;
+    const railPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, railW, H);
     slide.addShape("rect", {
       x: 0,
       y: 0,
       w: railW,
       h: H,
-      fill: { color: rail },
+      fill: { color: railPhoto ? NAVY : rail, transparency: railPhoto ? 48 : 0 },
     });
+    if (railPhoto) {
+      slide.addShape("rect", {
+        x: 0,
+        y: 0,
+        w: railW,
+        h: H,
+        fill: { color: rail, transparency: 58 },
+      });
+    }
     slide.addText(String(spec.insightIndex).padStart(2, "0"), {
       x: 0.36,
       y: 0.32,
@@ -2008,7 +2085,17 @@ function addInsightSlide(
     align: "right",
     margin: 0,
   });
-  slide.addNotes(insightNotes(card, sample));
+  slide.addNotes(
+    insightNotes(card, sample) +
+      "\n\nPhoto\n" +
+      spec.photo.alt +
+      "\n" +
+      spec.photo.photographer +
+      " · " +
+      spec.photo.license +
+      "\n" +
+      spec.photo.source,
+  );
 }
 
 function supportingDetail(card: ExportCard) {
@@ -3017,6 +3104,8 @@ function slideNotes(slide: DeckSlide, sample: boolean) {
       slide.subtitle,
       slide.date,
       slide.studies.map((study) => study.name).join(" · "),
+      "",
+      photoCreditNotes([slide.photo.id]),
     );
   } else if (slide.kind === "summary") {
     for (const insight of slide.insights) {
@@ -3030,7 +3119,7 @@ function slideNotes(slide: DeckSlide, sample: boolean) {
     );
     if (slide.chart) lines.push(slide.chart.title);
   } else if (slide.kind === "section") {
-    lines.push(slide.study, slide.reelCount + " reels");
+    lines.push(slide.study, slide.reelCount + " reels", photoCreditNotes([slide.photo.id]));
     slide.headlines.forEach((headline, index) => {
       lines.push(headline);
       const quote = slide.quotes[index]?.trim();
@@ -3056,18 +3145,20 @@ function slideNotes(slide: DeckSlide, sample: boolean) {
       "Exported " + slide.date,
       slide.studies.map((study) => study.name + " · " + study.count).join("\n"),
       slide.sources.map((source, index) => index + 1 + ". " + source.headline).join("\n"),
+      "",
+      photoCreditNotes(slide.photoIds),
     );
   }
   if (sample) lines.push("", "Sample engagement figures for this artifact deck.");
   return lines.filter((line, index, all) => line || all[index - 1]).join("\n").trim();
 }
 
-function addSlide(pptx: Pres, slide: DeckSlide, sample: boolean) {
-  if (slide.kind === "title") addTitleSlide(pptx, slide);
+function addSlide(pptx: Pres, slide: DeckSlide, sample: boolean, photos: PhotoBank) {
+  if (slide.kind === "title") addTitleSlide(pptx, slide, photos);
   else if (slide.kind === "summary") addSummarySlide(pptx, slide);
   else if (slide.kind === "glance") addGlanceSlide(pptx, slide);
-  else if (slide.kind === "section") addSectionSlide(pptx, slide);
-  else if (slide.kind === "insight") addInsightSlide(pptx, slide, sample);
+  else if (slide.kind === "section") addSectionSlide(pptx, slide, photos);
+  else if (slide.kind === "insight") addInsightSlide(pptx, slide, sample, photos);
   else if (slide.kind === "quotes") addQuoteWall(pptx, slide);
   else if (slide.kind === "themes") addThemesSlide(pptx, slide);
   else if (slide.kind === "next") addNextSlide(pptx, slide.number);
@@ -3078,7 +3169,20 @@ function addSlide(pptx: Pres, slide: DeckSlide, sample: boolean) {
   }
 }
 
-/** Client-side readout with no reel photographs. */
+async function loadPhotoBank(plan: DeckSlide[]): Promise<PhotoBank> {
+  const photos: PhotoBank = new Map();
+  for (const slide of plan) {
+    if (slide.kind !== "title" && slide.kind !== "section" && slide.kind !== "insight") {
+      continue;
+    }
+    if (photos.has(slide.photo.id)) continue;
+    const data = await deckPhotoData(slide.photo.file);
+    if (data) photos.set(slide.photo.id, data);
+  }
+  return photos;
+}
+
+/** Client-side readout. Photographs are the curated license-free set, never reel stills. */
 export async function buildDeckPptx(
   title: string,
   cards: ExportCard[],
@@ -3100,7 +3204,8 @@ export async function buildDeckPptx(
   pptx.theme = { headFontFace: FONT, bodyFontFace: FONT };
   defineMasters(pptx);
   const plan = deckPlan(title, cards, formatDeckDate(date));
-  for (const slide of plan) addSlide(pptx, slide, Boolean(options.sample));
+  const photos = await loadPhotoBank(plan);
+  for (const slide of plan) addSlide(pptx, slide, Boolean(options.sample), photos);
   return pptx;
 }
 

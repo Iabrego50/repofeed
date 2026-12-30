@@ -110,7 +110,10 @@ function drawLines(
 }
 
 export async function downloadDeckPptx(title: string, cards: ExportCard[]) {
-  const pptx = await buildDeckPptx(title, cards.map((card) => ({ ...card, image: null })));
+  const pptx = await buildDeckPptx(
+    title,
+    cards.map((card) => ({ ...card, image: null })),
+  );
   await pptx.writeFile({
     fileName: safeFilename(title || "research-deck") + ".pptx",
   });

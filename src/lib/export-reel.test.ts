@@ -40,7 +40,7 @@ test("filenames stay short and safe", () => {
   );
 });
 
-test("deck export is a PowerPoint file without reel photographs", async () => {
+test("deck export is a PowerPoint file with curated photos and no reel stills", async () => {
   const bytes = await deckPptxBytes(
     "Board readout",
     [
@@ -68,8 +68,16 @@ test("deck export is a PowerPoint file without reel photographs", async () => {
   expect(bytes.byteLength).toBeGreaterThan(2000);
   const zip = await JSZip.loadAsync(bytes);
   const names = Object.keys(zip.files);
-  expect(
-    names.some((name) => /^ppt\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(name)),
-  ).toBe(false);
+  const media = names.filter((name) =>
+    /^ppt\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(name),
+  );
+  expect(media.length).toBeGreaterThan(0);
+  const packed = await Promise.all(
+    media.map(async (name) => zip.files[name].async("uint8array")),
+  );
+  expect(packed.some((bytes) => bytes.byteLength < 80)).toBe(false);
+  const notes = await zip.files["ppt/notesSlides/notesSlide1.xml"]?.async("string");
+  expect(notes).toContain("Cristian Pedroso");
+  expect(notes).toContain("pexels.com");
   expect(names.some((name) => name.includes("ppt/charts/chart"))).toBe(true);
 });

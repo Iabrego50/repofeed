@@ -703,6 +703,63 @@ article:has(.reelStory) .rfCta {
 .deckTitle {
   box-shadow: inset 10px 0 0 #3d5ccf;
 }
+.deckPhotoFill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.deckPhotoScrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 45, 78, 0.62);
+  z-index: 0;
+}
+.deckPhotoScrimStudy {
+  opacity: 0.58;
+}
+.deckTitle .deckPhotoScrim {
+  background: linear-gradient(
+    90deg,
+    rgba(6, 45, 78, 0.9) 0%,
+    rgba(6, 45, 78, 0.72) 54%,
+    rgba(6, 45, 78, 0.34) 100%
+  );
+}
+.deckLayout0 .deckPhotoScrim {
+  background: rgba(6, 45, 78, 0.48);
+}
+.deckLayout2 .deckPhotoScrimStudy {
+  opacity: 0.46;
+}
+.deckSection .deckPhotoScrim {
+  background: rgba(6, 45, 78, 0.28);
+}
+.deckSection .deckPhotoScrimStudy {
+  opacity: 0.5;
+}
+.deckLayout0 aside,
+.deckLayout2 aside {
+  position: relative;
+  overflow: hidden;
+}
+.deckSection {
+  overflow: hidden;
+}
+.deckLayout0 aside > :not(.deckPhotoFill):not(.deckPhotoScrim),
+.deckLayout2 aside > :not(.deckPhotoFill):not(.deckPhotoScrim),
+.deckSection > :not(.deckPhotoFill):not(.deckPhotoScrim) {
+  position: relative;
+  z-index: 1;
+}
+.deckPhotoPanel {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
 .deckMotif {
   position: absolute;
   inset: 0;
@@ -1485,13 +1542,13 @@ article:has(.reelStory) .rfCta {
 }
 .deckLayout1Body {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(180px, 0.9fr);
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.25fr) minmax(150px, 0.85fr);
   gap: 12px;
   min-height: 0;
   flex: 1;
 }
 .deckLayout1Body.isSolo {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 1.4fr);
 }
 .deckLayout1Body.isSolo blockquote {
   font-size: 40px;

@@ -8,6 +8,7 @@ import {
   groupCardsByStudy,
   insightNotes,
 } from "./deck-slides";
+import { photoForReel } from "./deck-photos";
 import { exportCard } from "./export-reel";
 import type { ReelStats } from "./deck-engagement";
 
@@ -180,6 +181,48 @@ test("complete heard and save counts still chart by insight", () => {
       { name: "Your saves", values: [2, 1] },
     ],
   });
+});
+
+test("reel photos follow study keywords and stay stable", () => {
+  const checkout = photoForReel({
+    id: "sample0",
+    topic: "Checkout",
+    study: "Checkout interviews",
+    headline: "Customers want to see the total cost earlier",
+  });
+  const again = photoForReel({
+    id: "sample0",
+    topic: "Checkout",
+    study: "Checkout interviews",
+    headline: "Customers want to see the total cost earlier",
+  });
+  expect(checkout.id).toBe(again.id);
+  expect(["checkout-counter", "furniture-shop", "living-room"]).toContain(
+    checkout.id,
+  );
+  expect(
+    photoForReel({
+      id: "sample1",
+      topic: "Payments",
+      study: "Payment preferences",
+      headline: "Payday shapes the payment schedule",
+    }).id,
+  ).toMatch(/receipts|card-terminal/);
+  const plan = deckPlan("Board readout", cards.slice(0, 3));
+  expect(plan[0]).toMatchObject({ kind: "title", photo: { id: "workshop-table" } });
+  expect(
+    photoForReel({
+      id: "long-1",
+      topic: "Checkout interviews",
+      study: "Checkout interviews",
+      headline:
+        "Customers still cannot tell the full repayment total until the very last checkout step",
+    }).id,
+  ).toMatch(/checkout-counter|furniture-shop|living-room/);
+  const insight = plan.find((slide) => slide.kind === "insight");
+  expect(insight?.kind === "insight" && insight.photo.src.startsWith("/deck-photos/")).toBe(
+    true,
+  );
 });
 
 test("insight notes keep the full detail and quote", () => {

@@ -82,10 +82,9 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
     return (
       <Frame>
         <div className="deckSlide deckTitle" aria-label={slide.title}>
+          <img className="deckPhotoFill" src={slide.photo.src} alt="" />
+          <div className="deckPhotoScrim" aria-hidden="true" />
           <div className="deckMotif" aria-hidden="true">
-            <span className="deckOrb deckOrbA" />
-            <span className="deckOrb deckOrbB" />
-            <span className="deckOrb deckOrbC" />
             <span className="deckDots" />
           </div>
           <p className="deckKicker">Snap Snacks</p>
@@ -312,6 +311,12 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
           aria-label={slide.study}
           style={{ background: slide.studyBg, color: slide.studyFg }}
         >
+          <img className="deckPhotoFill" src={slide.photo.src} alt="" />
+          <div
+            className="deckPhotoScrim deckPhotoScrimStudy"
+            style={{ background: slide.studyBg }}
+            aria-hidden="true"
+          />
           <p className="deckKicker">
             Study {String(slide.sectionIndex).padStart(2, "0")} /{" "}
             {String(slide.sectionCount).padStart(2, "0")}
@@ -347,6 +352,8 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
           {slide.layout === 0 ? (
             <>
               <aside>
+                <img className="deckPhotoFill" src={slide.photo.src} alt="" />
+                <div className="deckPhotoScrim" aria-hidden="true" />
                 <span className="deckQuoteMark">“</span>
                 {quote ? <blockquote>“{quote}”</blockquote> : null}
                 <Speaker speaker={card.speaker} study={card.study} />
@@ -399,6 +406,11 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
                   (slide.evidence.length ? "" : " isSolo")
                 }
               >
+                <img
+                  className="deckPhotoPanel"
+                  src={slide.photo.src}
+                  alt=""
+                />
                 {quote ? (
                   <blockquote>
                     <span className="deckQuoteMark">“</span>
@@ -431,6 +443,12 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
           {slide.layout === 2 ? (
             <>
               <aside style={{ background: card.studyBg, color: card.studyFg }}>
+                <img className="deckPhotoFill" src={slide.photo.src} alt="" />
+                <div
+                  className="deckPhotoScrim deckPhotoScrimStudy"
+                  style={{ background: card.studyBg }}
+                  aria-hidden="true"
+                />
                 <strong>{String(slide.insightIndex).padStart(2, "0")}</strong>
                 <p>{card.study}</p>
                 <span className="deckQuoteMark">“</span>
