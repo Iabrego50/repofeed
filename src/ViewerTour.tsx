@@ -16,24 +16,20 @@ import type { Snack } from "./data";
 import "./viewer-tour.css";
 
 export type TourResult = {
-  topic: string;
   id: string;
   saved: string[];
   destination: string;
 };
 export function ViewerTour({
   items,
-  initial,
   saved,
   finish,
 }: {
   items: Snack[];
-  initial: string;
   saved: string[];
   finish: (result?: TourResult) => void;
 }) {
   const [step, go] = useState(0),
-    [choice, choose] = useState(initial),
     [index, setIndex] = useState(0);
   const [bookmarks, pin] = useState(saved);
   const [destination, setDestination] = useState("");
@@ -41,9 +37,7 @@ export function ViewerTour({
     heading = useRef<HTMLHeadingElement>(null),
     touch = useRef(0),
     lastWheel = useRef(0);
-  const topics = [...new Set(items.map((r) => r.topic))];
-  const topic = topics.includes(choice) ? choice : "";
-  const matches = items.filter((r) => !topic || r.topic === topic);
+  const matches = items;
   const current = matches[index] ?? matches[0];
   const pos = matches.indexOf(current);
   const kept = current && bookmarks.includes(current.id);
@@ -109,7 +103,7 @@ export function ViewerTour({
               <div className="tourCover" />
               {current && (
                 <div className="tourCaption" aria-live="polite">
-                  <span>{current.topic}</span>
+                  <span>{current.study || current.topic}</span>
                   <strong>{current.title}</strong>
                 </div>
               )}
@@ -186,31 +180,9 @@ export function ViewerTour({
                 <p>
                   Each reel names the study, then the insight, then who said the quote.{" "}
                   {items.length
-                    ? "Choose a segment to start with."
+                    ? "The feed shows every published reel."
                     : "Your feed will fill up as researchers publish findings."}
                 </p>
-                <div
-                  className="tourChoices"
-                  role="group"
-                  aria-label="Starting segment"
-                >
-                  {["", ...topics].map((t) => (
-                    <button
-                      key={t}
-                      aria-pressed={topic === t}
-                      onClick={() => {
-                        choose(t);
-                        setIndex(0);
-                      }}
-                    >
-                      {topic === t && <Check size={15} />}
-                      {t || "All segments"}
-                    </button>
-                  ))}
-                </div>
-                <small>
-                  Switch topics anytime from Topics in the top bar.
-                </small>
               </>
             ) : practice ? (
               <>
@@ -291,7 +263,6 @@ export function ViewerTour({
                 if (step < 2) go(step + 1);
                 else
                   finish({
-                    topic,
                     id: current?.id ?? "",
                     saved: bookmarks,
                     destination: current ? destination : "",

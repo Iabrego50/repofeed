@@ -118,7 +118,7 @@
     align-content: start;
   }
   main.feed.deskFeed .rfCta {
-    display: none;
+    display: inline-flex;
   }
   .studyGroup {
     margin: 10px 4px 4px;

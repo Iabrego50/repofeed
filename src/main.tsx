@@ -11,7 +11,6 @@ import {
   loadMember,
   saveMemberProfile,
   shouldShowViewerTour,
-  topicsFromTourResult,
   type Member,
 } from "./lib/member";
 import { Brand } from "./Brand";
@@ -199,18 +198,11 @@ export default function App() {
   const showTour = shouldShowViewerTour(profile, { studio, replay });
   async function finishTour(result?: TourResult) {
     const onboarded_at = profile.onboarded_at ?? new Date().toISOString();
-    const topics = result
-      ? topicsFromTourResult(result.topic)
-      : profile.topics;
     const next: Member = {
       ...profile,
       onboarded_at,
-      topics,
     };
-    await saveMemberProfile(profile.id, {
-      onboarded_at,
-      ...(result ? { topics } : {}),
-    });
+    await saveMemberProfile(profile.id, { onboarded_at });
     setMember(next);
     setReplay(false);
   }

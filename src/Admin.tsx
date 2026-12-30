@@ -25,6 +25,7 @@ import {
   splitVisualFeedback,
 } from "./lib/studio";
 import { Brand } from "./Brand";
+import { INSIGHT_MIN_S, QUOTE_MIN_S } from "./lib/reading";
 import { Art } from "./Art";
 import { Modal } from "./Feed";
 import Responses from "./Responses";
@@ -598,7 +599,8 @@ export default function Admin({
 
 function PhonePreview({ item }: { item: Snack }) {
   const [beat, setBeat] = useState<"insight" | "quote">("insight");
-  const time = beat === "quote" ? 6 : 0;
+  const duration = INSIGHT_MIN_S + QUOTE_MIN_S;
+  const time = beat === "quote" ? INSIGHT_MIN_S + 1 : 0;
   return (
     <div className="phonePreview">
       <div className="phonePreviewBar">
@@ -620,7 +622,7 @@ function PhonePreview({ item }: { item: Snack }) {
       </div>
       <div className="phoneFrame themeMedia">
         <Art item={item} />
-        <ReelStory item={item} time={time} duration={9} />
+        <ReelStory item={item} time={time} duration={duration} />
       </div>
     </div>
   );

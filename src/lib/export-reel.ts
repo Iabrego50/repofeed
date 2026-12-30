@@ -102,14 +102,7 @@ function drawLines(
   return cursor;
 }
 
-/** Client-side slide: headline, quote, speaker type, study, and the still. */
-export async function buildPptx(card: ExportCard) {
-  const { default: PptxGenJS } = await import("pptxgenjs");
-  const pptx = new PptxGenJS();
-  pptx.defineLayout({ name: "WIDE", width: 13.333, height: 7.5 });
-  pptx.layout = "WIDE";
-  pptx.author = "Snap Snacks";
-  pptx.title = card.headline;
+function addReelSlide(pptx: import("pptxgenjs").default, card: ExportCard) {
   const slide = pptx.addSlide();
   slide.background = { color: "F5F6F8" };
   if (card.image) {
@@ -179,12 +172,45 @@ export async function buildPptx(card: ExportCard) {
     color: "4E5563",
     margin: 0,
   });
+}
+
+/** Client-side deck: a title slide, then one slide per reel. */
+export async function buildDeckPptx(title: string, cards: ExportCard[]) {
+  const { default: PptxGenJS } = await import("pptxgenjs");
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({ name: "WIDE", width: 13.333, height: 7.5 });
+  pptx.layout = "WIDE";
+  pptx.author = "Snap Snacks";
+  pptx.title = title || "Research deck";
+  const cover = pptx.addSlide();
+  cover.background = { color: "F5F6F8" };
+  cover.addText("Snap Snacks", {
+    x: 0.7,
+    y: 2.4,
+    w: 12,
+    h: 0.4,
+    fontFace: "Calibri",
+    fontSize: 16,
+    color: "3D5CCF",
+    margin: 0,
+  });
+  cover.addText(title || "Research deck", {
+    x: 0.7,
+    y: 2.9,
+    w: 12,
+    h: 1.2,
+    fontFace: "Calibri",
+    fontSize: 36,
+    color: "12141A",
+    margin: 0,
+  });
+  for (const card of cards) addReelSlide(pptx, card);
   return pptx;
 }
 
-export async function downloadPptx(card: ExportCard) {
-  const pptx = await buildPptx(card);
-  await pptx.writeFile({ fileName: safeFilename(card.headline) + ".pptx" });
+export async function downloadDeckPptx(title: string, cards: ExportCard[]) {
+  const pptx = await buildDeckPptx(title, cards);
+  await pptx.writeFile({ fileName: safeFilename(title || "research-deck") + ".pptx" });
 }
 
 /** Clean PDF digest of the saved set. One reel per page after a short cover. */
