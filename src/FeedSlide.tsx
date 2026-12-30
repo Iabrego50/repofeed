@@ -294,9 +294,6 @@ export function FeedSlide({
           </button>
         </aside>
         <div className="copy">
-          <p className="rfSub">
-            {item.study.trim() || item.topic.trim() || "Insight"}
-          </p>
           <button className="detail rfCta" onClick={onOpenDetail}>
             Read the evidence <ArrowRight size={16} />
           </button>

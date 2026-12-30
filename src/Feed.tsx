@@ -668,11 +668,6 @@ export default function Feed({
       <main className={"feed" + (desk ? " deskFeed" : "")}>
         {list.length ? (
           <>
-          <aside className="studyRail" aria-label="Studies and topics">
-            <h2>Studies</h2>
-            {segments}
-            {queue}
-          </aside>
           <div className="stage snapStage">
             <div
               ref={scrollerRef}

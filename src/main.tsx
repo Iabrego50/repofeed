@@ -1,7 +1,5 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/source-sans-3";
 import "./tokens.css";
 import "./style.css";
 import { db, native, incomplete, load, type Snack } from "./data";
@@ -17,6 +15,7 @@ import {
   type Member,
 } from "./lib/member";
 import { Brand } from "./Brand";
+import "./pass2.css";
 
 const admin =
   import.meta.env.MODE !== "mobile" &&

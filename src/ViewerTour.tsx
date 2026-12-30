@@ -184,7 +184,7 @@ export function ViewerTour({
             {step === 0 ? (
               <>
                 <p>
-                  Catch up on research one insight at a time. Each reel shows the finding, then what someone said.{" "}
+                  Each reel names the study, then the insight, then who said the quote.{" "}
                   {items.length
                     ? "Choose a segment to start with."
                     : "Your feed will fill up as researchers publish findings."}

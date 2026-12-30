@@ -106,7 +106,7 @@ export async function buildPptx(card: ExportCard) {
   pptx.author = "Snap Snacks";
   pptx.title = card.headline;
   const slide = pptx.addSlide();
-  slide.background = { color: "F4F0E8" };
+  slide.background = { color: "F5F6F8" };
   if (card.image) {
     slide.addImage({
       data: card.image,
@@ -124,7 +124,7 @@ export async function buildPptx(card: ExportCard) {
     h: 0.32,
     fontFace: "Calibri",
     fontSize: 12,
-    color: "8C3E24",
+    color: "3D4FD6",
     margin: 0,
   });
   slide.addText(card.headline, {
@@ -132,9 +132,9 @@ export async function buildPptx(card: ExportCard) {
     y: 1.05,
     w: 7.6,
     h: 2.1,
-    fontFace: "Georgia",
+    fontFace: "Calibri",
     fontSize: 28,
-    color: "1C1915",
+    color: "12141A",
     margin: 0,
   });
   if (card.quote) {
@@ -143,10 +143,10 @@ export async function buildPptx(card: ExportCard) {
       y: 3.35,
       w: 7.6,
       h: 1.8,
-      fontFace: "Georgia",
+      fontFace: "Calibri",
       fontSize: 18,
       italic: true,
-      color: "1C1915",
+      color: "12141A",
       margin: 0,
     });
     slide.addText([card.speaker, card.study].filter(Boolean).join("  ·  "), {
@@ -156,7 +156,7 @@ export async function buildPptx(card: ExportCard) {
       h: 0.4,
       fontFace: "Calibri",
       fontSize: 14,
-      color: "5C564C",
+      color: "4E5563",
       margin: 0,
     });
   }
@@ -167,7 +167,7 @@ export async function buildPptx(card: ExportCard) {
     h: 0.28,
     fontFace: "Calibri",
     fontSize: 11,
-    color: "5C564C",
+    color: "4E5563",
     margin: 0,
   });
   return pptx;

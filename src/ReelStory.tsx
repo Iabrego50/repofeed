@@ -47,6 +47,7 @@ export function ReelStory({
       data-beat={phase}
     >
       <div className="rsStage">
+        <p className="rsStudy">{beats.study || beats.topic || "Study"}</p>
         <div
           className={
             "rsBeat rsInsight " +

@@ -1,0 +1,230 @@
+/* Pass 2: neutral system, study-first reel, reel + evidence on desktop. */
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-text);
+}
+
+header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand,
+.studio h1,
+.evidencePanel h2,
+.rsHeadline,
+.rsQuote {
+  font-family: var(--font-display);
+}
+
+.primary,
+.evidenceActions .primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Reel chrome */
+.reelProgress {
+  top: calc(var(--bar) + 8px);
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: #ffffff38;
+}
+.reelProgress i {
+  background: var(--media-ink);
+}
+
+article:has(.reelStory) .top {
+  margin-top: calc(var(--bar) + 18px);
+}
+
+.rsStage {
+  top: auto;
+  bottom: 108px;
+  left: 16px;
+  right: calc(var(--rail) + 20px);
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rsStudy {
+  margin: 0;
+  max-width: 100%;
+  color: var(--media-ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+
+.rsHeadline {
+  font-weight: 650;
+  font-size: clamp(28px, 8.2cqw, 40px);
+  line-height: 1.05;
+  letter-spacing: var(--track-display);
+  overflow-wrap: anywhere;
+}
+.rsBeat.snLong .rsHeadline,
+.rsBeat.snDense .rsHeadline,
+.rsBeat.snXDense .rsHeadline {
+  font-size: clamp(22px, 6.4cqw, 30px);
+}
+
+.rsHit {
+  color: var(--highlight);
+}
+
+.rsQuoteBeat .rsQuote {
+  font-weight: 560;
+  font-size: clamp(20px, 5.6cqw, 26px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.rsSpeaker {
+  color: var(--highlight);
+  letter-spacing: 0.08em;
+}
+
+.rsBeat.rsAnchor .rsHeadline {
+  font-size: 15px;
+  font-weight: 560;
+  color: var(--media-muted);
+}
+
+.rfRail {
+  right: 8px;
+  bottom: 108px;
+  width: var(--rail);
+  gap: 12px;
+}
+
+.rfRailBtn {
+  width: var(--rail);
+  min-height: var(--touch);
+}
+
+.rfRailBtn span:last-child,
+.rfRailBtn.discuss > span:not(.rfRailIcon) {
+  max-width: var(--rail);
+  overflow-wrap: anywhere;
+}
+
+article:has(.reelStory) .copy {
+  position: absolute;
+  left: 16px;
+  right: calc(var(--rail) + 20px);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: none;
+  margin: 0;
+}
+
+.rfCta {
+  min-height: var(--touch);
+}
+
+.pauseChip {
+  left: 16px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+/* Desktop: reel and evidence, centered. No studies column. */
+.studyRail {
+  display: none !important;
+}
+
+@media (min-width: 831px) {
+  .reelProgress {
+    top: 12px;
+  }
+  article:has(.reelStory) .top {
+    margin-top: 22px;
+  }
+  main.feed.deskFeed {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 24px;
+    padding: 16px 24px 20px;
+    height: calc(100dvh - var(--bar));
+    overflow: hidden;
+  }
+  main.feed.deskFeed .stage,
+  main.feed.deskFeed .stage.snapStage {
+    height: 100%;
+    width: auto;
+    flex: 0 0 auto;
+  }
+  main.feed.deskFeed .snapFeed {
+    height: 100%;
+    width: min(430px, calc((100dvh - var(--bar) - 36px) * 9 / 16));
+    border-radius: 20px;
+  }
+  main.feed.deskFeed .evidencePanel {
+    display: flex;
+    flex-direction: column;
+    width: min(420px, 34vw);
+    height: 100%;
+    min-height: 0;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  main.feed.deskFeed .rfCta {
+    display: inline-flex;
+  }
+  .rsStage {
+    bottom: 84px;
+  }
+  .rfRail {
+    bottom: 84px;
+  }
+  article:has(.reelStory) .copy {
+    bottom: 16px;
+  }
+}
+
+.evidencePanel .eyebrow,
+.evidenceSheet .eyebrow {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.evidenceSheet {
+  max-height: calc(100dvh - var(--bar) - 8px);
+  margin: auto auto 0;
+}
+
+@media (max-width: 830px) {
+  header {
+    background: linear-gradient(180deg, rgba(8, 9, 12, 0.78), transparent);
+  }
+}
+
+.phoneFrame .rsStage {
+  left: 12px;
+  right: 12px;
+  bottom: 16px;
+}
+.phoneFrame .rsStudy {
+  font-size: 11px;
+}
+.phoneFrame .rsHeadline,
+.phoneFrame .rsQuote {
+  font-size: 16px;
+}
