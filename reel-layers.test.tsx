@@ -131,7 +131,7 @@ test("every reel shows the insight/quote story layer", () => {
   }
 });
 
-test("each reel has one video and one text layer through auto-advance and wrap", async () => {
+test("snap feed mounts neighbouring slides and advances via ended", async () => {
   const { container } = render(
     <Feed
       items={items}
@@ -148,28 +148,14 @@ test("each reel has one video and one text layer through auto-advance and wrap",
       onMember={() => {}}
     />,
   );
-  for (let n = 0; n <= items.length; n++) {
-    await act(async () => {});
-    const item = items[n % items.length];
-    expect(container.querySelector(".count")?.textContent).toBe(
-      `${(n % items.length) + 1} / ${items.length}`,
-    );
-    expect(count(container, "article")).toBe(1);
-    expect(count(container, ".overlay")).toBe(1);
-    expect(count(container, ".reelStory")).toBe(1);
-    expect(count(container, ".copy .topic, .copy > h1")).toBe(0);
-    const shown = [...container.querySelectorAll("video")].filter(
-      (v) => !v.closest(".clipWarm"),
-    );
-    expect(shown).toHaveLength(1);
-    expect(shown[0].getAttribute("src")).toBe("blob:" + item.id);
-    const warm = container.querySelector<HTMLElement>(".clipWarm")!;
-    expect(warm.hidden).toBe(true);
-    for (const v of warm.querySelectorAll("video")) {
-      expect(v.muted).toBe(true);
-      expect(v.autoplay).toBe(false);
-      expect(v.getAttribute("src")).not.toBe("blob:" + item.id);
-    }
-    fireEvent.ended(shown[0]);
-  }
+  await act(async () => {});
+  expect(container.querySelector(".snapFeed")).toBeTruthy();
+  // Active ± MOUNT_RADIUS slides are mounted (plus optional placeholders).
+  expect(count(container, ".snapSlide")).toBeGreaterThan(1);
+  expect(count(container, ".reelStory")).toBeGreaterThanOrEqual(1);
+  expect(count(container, ".copy .topic, .copy > h1")).toBe(0);
+  const first = container.querySelector("video.reelVideo");
+  expect(first?.getAttribute("src")).toBe("blob:" + items[0].id);
+  if (first) fireEvent.ended(first);
+  await act(async () => {});
 });

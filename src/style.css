@@ -219,6 +219,93 @@ kbd {
   gap: 20px;
   touch-action: none;
 }
+/* RepoFeed-style vertical snap scroller (replaces jump-swap gestures). */
+.stage.snapStage {
+  touch-action: pan-y;
+  position: relative;
+}
+.snapFeed {
+  height: 100%;
+  width: min(100%, calc(var(--height) * 9 / 16));
+  max-width: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  border-radius: 26px;
+  background: var(--navy);
+}
+.snapFeed::-webkit-scrollbar {
+  display: none;
+}
+.snapSlide {
+  height: 100%;
+  width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  flex-shrink: 0;
+  position: relative;
+}
+.snapArticle {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--navy);
+  color: white;
+  animation: none;
+  container-type: size;
+  box-shadow: none;
+}
+.snapPlaceholder {
+  height: 100%;
+  width: 100%;
+  background: var(--navy);
+}
+.caughtUp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  height: 100%;
+  width: 100%;
+  padding: 32px;
+  text-align: center;
+  color: white;
+  background: #061428;
+  scroll-snap-align: start;
+}
+.caughtUpIcon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #cafca7;
+  color: #102410;
+}
+.caughtUpEyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.caughtUp h2 {
+  margin: 8px 0 0;
+  font-size: 28px;
+}
+.caughtUp p {
+  margin: 8px auto 0;
+  max-width: 280px;
+  font-size: 14px;
+  opacity: 0.7;
+}
 article {
   position: relative;
   isolation: isolate;
@@ -930,10 +1017,18 @@ textarea {
     width: min(100%, 60dvh);
     display: block;
   }
+  .snapFeed {
+    width: 100%;
+    border-radius: 18px;
+  }
   article {
     width: 100%;
     aspect-ratio: auto;
     border-radius: 18px;
+    container-type: size;
+  }
+  .snapArticle {
+    border-radius: 0;
     container-type: size;
   }
   .overlay {

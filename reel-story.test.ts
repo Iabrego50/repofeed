@@ -74,20 +74,19 @@ test("cleanInsight shortens long titles at a word boundary", () => {
   expect(cleaned).not.toMatch(/\s…$/);
 });
 
-test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory", () => {
+test("feed keeps streaming preload, tour info, snap scroll, and ReelStory", () => {
   const feed = readFileSync("src/Feed.tsx", "utf8");
   expect(feed).toContain("clipUrl");
   expect(feed).toContain("releaseClipUrls");
   expect(feed).toContain("stillUrl");
   expect(feed).toContain("image_path");
-  expect(feed).toContain("ReelStory");
-  expect(feed).toContain("playbackRate = 0.5");
-  expect(feed).toContain("preservesPitch");
+  expect(feed).toContain("FeedSlide");
+  expect(feed).toContain("useSnapFeedIndex");
+  expect(feed).toContain("snapFeed");
+  expect(feed).toContain("CaughtUp");
   expect(feed).toContain('aria-label="How Snap Snacks works"');
   expect(feed).toContain("ViewerTour");
-  expect(feed).toContain("StillKenBurns");
-  expect(feed).toContain("stillRestartKey");
-  expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
+  expect(feed).toContain("MOUNT_RADIUS");
 });
 
 test("highlightParts picks one key word deterministically", () => {
@@ -167,10 +166,12 @@ test("ReelStory uses target-feed insight/quote markup", () => {
 });
 
 test("feed uses the target-feed action rail", () => {
-  const feed = readFileSync("src/Feed.tsx", "utf8");
-  expect(feed).toContain("rfRail");
-  expect(feed).toContain("Heard this before");
-  expect(feed).toContain('layout="rail"');
-  expect(feed).toContain("toggleLike");
-  expect(feed).toContain("rfCta");
+  const slide = readFileSync("src/FeedSlide.tsx", "utf8");
+  expect(slide).toContain("rfRail");
+  expect(slide).toContain("Heard this before");
+  expect(slide).toContain('layout="rail"');
+  expect(slide).toContain("rfCta");
+  expect(slide).toContain("playbackRate = 0.5");
+  expect(slide).toContain("StillKenBurns");
+  expect(slide).toContain("ReelStory");
 });

@@ -76,13 +76,13 @@ test("summarizeVisualResult surfaces skips and failures", async () => {
   expect(split.alert).not.toContain("Generated");
 });
 
-test("feed restarts Ken Burns on loop and clears seek on every reel change", async () => {
+test("feed slide restarts Ken Burns on loop and clears seek on activate", async () => {
   const { readFileSync } = await import("node:fs");
-  const feed = readFileSync("src/Feed.tsx", "utf8");
-  expect(feed).toContain("setStillRestartKey");
-  expect(feed).toContain("restartKey={stillRestartKey}");
-  expect(feed).toMatch(/action === "loop"[\s\S]*setStillRestartKey/);
-  expect(feed).toMatch(/\[r\?\.id\][\s\S]*setStillSeekProgress\(0\)/);
+  const slide = readFileSync("src/FeedSlide.tsx", "utf8");
+  expect(slide).toContain("setStillRestartKey");
+  expect(slide).toContain("restartKey={stillRestartKey}");
+  expect(slide).toMatch(/action === "loop"[\s\S]*setStillRestartKey/);
+  expect(slide).toContain("setStillSeek(0)");
 });
 
 test("studio surfaces visual results once and closes editor after save", async () => {
