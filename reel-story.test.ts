@@ -74,39 +74,43 @@ test("cleanInsight shortens long titles at a word boundary", () => {
   expect(cleaned).not.toMatch(/\s…$/);
 });
 
-test("feed keeps streaming preload, tour info, half-speed, stills, and ReelStory", () => {
+test("feed keeps streaming preload, tour info, snap scroll, and ReelStory", () => {
   const feed = readFileSync("src/Feed.tsx", "utf8");
   expect(feed).toContain("clipUrl");
   expect(feed).toContain("releaseClipUrls");
   expect(feed).toContain("stillUrl");
   expect(feed).toContain("image_path");
-  expect(feed).toContain("ReelStory");
-  expect(feed).toContain("playbackRate = 0.5");
-  expect(feed).toContain("preservesPitch");
+  expect(feed).toContain("FeedSlide");
+  expect(feed).toContain("useSnapFeedIndex");
+  expect(feed).toContain("snapFeed");
+  expect(feed).toContain("CaughtUp");
   expect(feed).toContain('aria-label="How Snap Snacks works"');
   expect(feed).toContain("ViewerTour");
-  expect(feed).toContain("StillKenBurns");
-  expect(feed).toContain("stillRestartKey");
-  expect(feed).toMatch(/jump\(\(i \+ 1\) % list\.length\)/);
+  expect(feed).toContain("MOUNT_RADIUS");
 });
 
-test("highlightParts picks the last 2–3 words deterministically", () => {
+test("highlightParts picks one key word deterministically", () => {
   expect(highlightParts("Customers want to see the total cost earlier")).toEqual(
     {
-      before: "Customers want to see the ",
-      highlight: "total cost earlier",
-      after: "",
+      before: "",
+      highlight: "Customers",
+      after: " want to see the total cost earlier",
     },
   );
   expect(highlightParts("Payday shapes the payment schedule")).toEqual({
-    before: "Payday shapes the ",
-    highlight: "payment schedule",
+    before: "Payday shapes the payment ",
+    highlight: "schedule",
     after: "",
+  });
+  expect(highlightParts("Why do subscribers actually cancel?")).toEqual({
+    before: "Why do ",
+    highlight: "subscribers",
+    after: " actually cancel?",
   });
   expect(highlightParts("Safety first")).toEqual({
     before: "",
-    highlight: "Safety first",
-    after: "",
+    highlight: "Safety",
+    after: " first",
   });
 });
 
@@ -148,15 +152,26 @@ test("speakerChip treats -ers/-ists/-ants/-ees endings as person topics", () => 
   expect(speakerChip("First-time users")).toBe("FIRST-TIME USERS");
 });
 
-test("ReelStory uses centered insight/quote markup", () => {
+test("ReelStory uses target-feed insight/quote markup", () => {
   const src = readFileSync("src/ReelStory.tsx", "utf8");
   expect(src).toContain("rsHeadline");
   expect(src).toContain("rsQuote");
   expect(src).toContain("rsSpeaker");
-  expect(src).toContain("rsLabel");
+  expect(src).toContain("rsBeats");
   expect(src).toContain("rsHit");
-  expect(src).toContain("rsQuoteMark");
-  expect(src).toContain("rsDot");
+  expect(src).toContain("rsDash");
+  expect(src).not.toContain("rsQuoteMark");
   expect(src).not.toContain("kinInk");
   expect(src).not.toContain("kinStroke");
+});
+
+test("feed uses the target-feed action rail", () => {
+  const slide = readFileSync("src/FeedSlide.tsx", "utf8");
+  expect(slide).toContain("rfRail");
+  expect(slide).toContain("Heard this before");
+  expect(slide).toContain('layout="rail"');
+  expect(slide).toContain("rfCta");
+  expect(slide).toContain("playbackRate = 0.5");
+  expect(slide).toContain("StillKenBurns");
+  expect(slide).toContain("ReelStory");
 });

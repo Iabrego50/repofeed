@@ -38,6 +38,7 @@ export default function Discussion({
   onClose,
   open,
   title,
+  layout = "pill",
 }: {
   reel: string;
   user: string;
@@ -45,6 +46,8 @@ export default function Discussion({
   onClose: () => void;
   open: boolean;
   title: string;
+  /** "rail" = vertical target-feed action; "pill" = legacy bottom pill. */
+  layout?: "pill" | "rail";
 }) {
   const key = talkKey(reel),
     draftKey = key + ":draft:" + user;
@@ -340,15 +343,26 @@ export default function Discussion({
   return (
     <>
       <button
-        className="discuss"
+        className={layout === "rail" ? "rfRailBtn discuss" : "discuss"}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Open comments"
         onClick={onOpen}
       >
-        <MessageCircle size={21} />
-        <span>Comments</span>
-        <b>{comments.length}</b>
+        {layout === "rail" ? (
+          <>
+            <span className="rfRailIcon" aria-hidden>
+              <MessageCircle size={22} />
+            </span>
+            <span>Comment</span>
+          </>
+        ) : (
+          <>
+            <MessageCircle size={21} />
+            <span>Comments</span>
+            <b>{comments.length}</b>
+          </>
+        )}
       </button>
       {createPortal(
         <dialog

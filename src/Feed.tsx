@@ -1,10 +1,6 @@
-import { ReelStory } from "./ReelStory";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import Discussion from "./Discussion";
 import { clipUrl, releaseClipUrls, stillUrl } from "./media";
-import { stepNoVideoDwell } from "./lib/reel-advance";
-import { StillKenBurns } from "./StillKenBurns";
 import {
   useCallback,
   useEffect,
@@ -13,17 +9,12 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Volume2,
-  VolumeX,
   Bookmark,
   ChevronDown,
   ChevronUp,
   Search,
-  Play,
-  Pause,
   X,
   Clapperboard,
-  ArrowRight,
   LogOut,
   Check,
   BookOpen,
@@ -33,13 +24,19 @@ import {
 } from "lucide-react";
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
-import { Art } from "./Art";
 import { ViewerTour, type TourResult } from "./ViewerTour";
 import {
   prioritizeSnacks,
   resetPreviewOnboarding,
   type Member,
 } from "./lib/member";
+import { useSnapFeedIndex } from "./lib/use-snap-feed-index";
+import { FeedSlide } from "./FeedSlide";
+import { CaughtUp } from "./CaughtUp";
+import { Art } from "./Art";
+
+/** Neighbours kept mounted so the next snap target is warm mid-gesture. */
+const MOUNT_RADIUS = 2;
 
 export function Modal({
   close,
@@ -104,13 +101,7 @@ export default function Feed({
     [paused, pause] = useState(
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
-  const [time, tick] = useState(0);
-  const video = useRef<HTMLVideoElement>(null),
-    touch = useRef(0),
-    wheel = useRef(0),
-    row = useRef<HTMLButtonElement>(null);
-  const [stillSeekProgress, setStillSeekProgress] = useState(0);
-  const [stillRestartKey, setStillRestartKey] = useState(0);
+  const row = useRef<HTMLButtonElement>(null);
   const ranked = prioritizeSnacks(items, member.topics);
   const list = ranked.filter(
     (r) =>
@@ -122,31 +113,39 @@ export default function Feed({
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
-  const i = Math.max(
-      0,
-      list.findIndex((r) => r.id === id),
-    ),
-    r = list[i];
-  const [metadata, setMetadata] = useState<{ url: string; seconds: number }>();
+  // Caught-up card sits at index === list.length (when there is more than one reel).
+  const maxIndex = list.length > 1 ? list.length : Math.max(list.length - 1, 0);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const { activeIdx, setActiveIdx, scrollingRef, scrollTo, activeRef } =
+    useSnapFeedIndex(scrollerRef, maxIndex);
+  const onCaughtUp = list.length > 1 && activeIdx >= list.length;
+  const i = onCaughtUp
+    ? Math.max(0, list.length - 1)
+    : Math.min(activeIdx, Math.max(list.length - 1, 0));
+  const r = list[i];
+  const pinned = Boolean(r && saved.includes(r.id));
 
-  const pinned = r && saved.includes(r.id);
-  function jump(n: number) {
-    if (list[n]) {
-      select(list[n].id);
-      tick(0);
-      setStillSeekProgress(0);
-      setStillRestartKey(0);
+  const jump = useCallback(
+    (n: number, behavior: ScrollBehavior = "smooth") => {
+      if (!list.length) return;
+      const clamped = Math.max(0, Math.min(maxIndex, n));
       pause(false);
       show("");
-    }
-  }
+      scrollTo(clamped, behavior);
+      if (clamped < list.length && list[clamped]) select(list[clamped].id);
+    },
+    [list, maxIndex, scrollTo],
+  );
+
   const reset = useCallback(() => {
     filter("");
     setForYou(member.topics.length > 0);
     search("");
     select("");
-    tick(0);
-  }, [member.topics.length]);
+    scrollTo(0, "auto");
+    setActiveIdx(0);
+  }, [member.topics.length, scrollTo, setActiveIdx]);
+
   async function completeTour(result?: TourResult) {
     if (result) {
       localStorage.setItem(key, JSON.stringify(result.saved));
@@ -156,8 +155,12 @@ export default function Feed({
       setForYou(false);
       filter(result.topic);
       select(result.id);
-      tick(0);
       pause(false);
+      const idx = Math.max(
+        0,
+        prioritizeSnacks(items, member.topics).findIndex((x) => x.id === result.id),
+      );
+      requestAnimationFrame(() => jump(idx, "auto"));
     }
     await onTourFinish(result);
     show(result?.destination ?? "");
@@ -171,25 +174,29 @@ export default function Feed({
   const [muted, mute] = useState(true);
   const [clips, setClips] = useState<Record<string, string>>({});
   const [stills, setStills] = useState<Record<string, string>>({});
-  const movie = r?.media ? r.id : "";
-  const stillId =
-    !movie && r?.image_path ? r.id : "";
-  const src = movie
-    ? (clips[movie] ?? "")
-    : r?.clip
-      ? "/story/reel-" + r.clip + ".mp4"
-      : "";
-  const stillSrc = stillId ? stills[stillId] ?? "" : "";
+  /** Session-only likes — not persisted (no server like). */
+  const [liked, setLiked] = useState<Record<string, true>>({});
+  function toggleLike(reelId: string) {
+    setLiked((prev) => {
+      const next = { ...prev };
+      if (next[reelId]) delete next[reelId];
+      else next[reelId] = true;
+      return next;
+    });
+  }
+
+  // Warm media for the active slide ± mount radius.
+  const warmStart = Math.max(0, activeIdx - MOUNT_RADIUS);
+  const warmEnd = Math.min(list.length, activeIdx + MOUNT_RADIUS + 1);
   const warm = list
-    .slice(Math.max(0, i), i + 3)
+    .slice(warmStart, warmEnd)
     .filter((item) => item.media)
     .map((item) => item.id);
   const warmStills = list
-    .slice(Math.max(0, i), i + 3)
+    .slice(warmStart, warmEnd)
     .filter((item) => item.image_path && !item.media)
     .map((item) => item.id);
   const warmKey = warm.join("|");
-  // Include image_path so local public paths resolve without storage.
   const warmStillKey = warmStills
     .map((id) => {
       const path = list.find((item) => item.id === id)?.image_path ?? "";
@@ -197,7 +204,7 @@ export default function Feed({
     })
     .join("|");
   useEffect(() => {
-    let active = true;
+    let alive = true;
     const ids = warmKey ? warmKey.split("|") : [];
     const stillEntries = warmStillKey
       ? warmStillKey.split("|").map((entry) => {
@@ -220,13 +227,12 @@ export default function Feed({
         }
       }),
     ).then((entries) => {
-      if (!active) return;
-      setClips(Object.fromEntries(entries));
+      if (!alive) return;
+      setClips((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
     });
     void Promise.all(
       stillEntries.map(async ({ id, path }) => {
         try {
-          // Local preview: public image_path (e.g. /story/reel-1.jpg) needs no storage.
           if (path.startsWith("/")) return [id, path] as const;
           const url = await stillUrl(id);
           return [id, url] as const;
@@ -235,13 +241,70 @@ export default function Feed({
         }
       }),
     ).then((entries) => {
-      if (!active) return;
-      setStills(Object.fromEntries(entries));
+      if (!alive) return;
+      setStills((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
     });
     return () => {
-      active = false;
+      alive = false;
     };
   }, [warmKey, warmStillKey]);
+
+  const listKey = list.map((item) => item.id).join("|");
+  const [lastListKey, setLastListKey] = useState(listKey);
+  if (listKey !== lastListKey) {
+    setLastListKey(listKey);
+    if (!id) setActiveIdx(0);
+  }
+
+  // When the snap index settles, mirror it into `id` — but mark the update so the
+  // deep-link effect does not fight the scroller (that caused 0↔1 flip-flop).
+  const syncFromScroll = useRef(false);
+  useEffect(() => {
+    if (onCaughtUp || !list[activeIdx]) return;
+    const next = list[activeIdx].id;
+    row.current?.scrollIntoView({ block: "nearest" });
+    if (next === id) return;
+    syncFromScroll.current = true;
+    queueMicrotask(() => {
+      select(next);
+      // Clear after the deep-link effect has had a chance to see the flag.
+      queueMicrotask(() => {
+        syncFromScroll.current = false;
+      });
+    });
+  }, [activeIdx, listKey, onCaughtUp, id, list]);
+
+  // Deep link / external `id` changes only — never re-scroll when we just wrote `id` from snap.
+  useEffect(() => {
+    if (syncFromScroll.current || scrollingRef.current) return;
+    if (!id || !list.length) return;
+    const idx = list.findIndex((item) => item.id === id);
+    if (idx < 0) return;
+    if (activeRef.current === idx) return;
+    const el = scrollerRef.current;
+    if (!el || el.clientHeight < 1) return;
+    const target = idx * el.clientHeight;
+    // Already on the right slide — don't touch scrollTop (resets fight snap).
+    if (Math.abs(el.scrollTop - target) < 2) {
+      setActiveIdx(idx);
+      return;
+    }
+    requestAnimationFrame(() => {
+      if (syncFromScroll.current || scrollingRef.current) return;
+      el.scrollTop = target;
+      setActiveIdx(idx);
+    });
+  }, [id, listKey, setActiveIdx, activeRef, list, scrollingRef]);
+
+  // Reset snap position when filters clear the deep link.
+  useEffect(() => {
+    if (id) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    if (typeof el.scrollTo === "function") el.scrollTo({ top: 0 });
+    else el.scrollTop = 0;
+  }, [listKey, id]);
+
   useEffect(() => {
     if (Capacitor.getPlatform() !== "android") return;
     const listener = NativeApp.addListener("backButton", () => {
@@ -270,94 +333,7 @@ export default function Feed({
       void listener.then((handle) => handle.remove());
     };
   }, [modal, query, topic, tab, reset]);
-  const [foreground, setForeground] = useState(!document.hidden);
-  useEffect(() => {
-    const update = () => setForeground(!document.hidden);
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
-  const duration =
-    src && metadata?.url === src ? metadata.seconds : r?.duration || 5;
-  const playing = !paused && !modal && foreground;
-  const advanceAt = useRef({ i, listLen: list.length, nextId: list[(i + 1) % Math.max(list.length, 1)]?.id || "", src, playing });
-  useEffect(() => {
-    advanceAt.current = {
-      i,
-      listLen: list.length,
-      nextId: list[(i + 1) % Math.max(list.length, 1)]?.id || "",
-      src,
-      playing,
-    };
-  }, [i, list, src, playing]);
-  useEffect(() => {
-    // Any reel change (jump, auto-advance, topic filter, search) resets still motion.
-    const frame = requestAnimationFrame(() => {
-      tick(0);
-      setStillSeekProgress(0);
-      setStillRestartKey(0);
-    });
-    row.current?.scrollIntoView({ block: "nearest" });
-    return () => cancelAnimationFrame(frame);
-  }, [r?.id]);
-  useEffect(() => {
-    const v = video.current;
-    if (!playing || !r) {
-      v?.pause();
-      return;
-    }
-    if (v) {
-      v.defaultPlaybackRate = 0.5;
-      v.playbackRate = 0.5;
-      v.preservesPitch = true;
-      v.play().catch(() => {
-        if (video.current === v && v.paused && !v.error) pause(true);
-      });
-    }
-    let advancing = false;
-    const timer = setInterval(() => {
-      if (document.hidden) return;
-      if (v && !v.error) {
-        tick(v.currentTime);
-        return;
-      }
-      tick((t) => {
-        const state = advanceAt.current;
-        const result = stepNoVideoDwell({
-          src: state.src,
-          advancing,
-          listLen: state.listLen,
-          nextId: state.nextId,
-          time: t,
-          duration,
-        });
-        advancing = result.advancing;
-        if (result.action === "advance") {
-          queueMicrotask(() => {
-            const { nextId } = advanceAt.current;
-            if (!nextId) return;
-            // Clear seek so the next still's Ken Burns starts at the beginning.
-            setStillSeekProgress(0);
-            setStillRestartKey(0);
-            select(nextId);
-            tick(0);
-            pause(false);
-            show("");
-          });
-        } else if (result.action === "loop") {
-          queueMicrotask(() => {
-            setStillSeekProgress(0);
-            // Remount StillKenBurns so CSS animation restarts on the same reel.
-            setStillRestartKey((key) => key + 1);
-          });
-        }
-        return result.time;
-      });
-    }, 100);
-    return () => {
-      clearInterval(timer);
-      if (v && !v.isConnected) v.pause();
-    };
-  }, [playing, r, src, duration]);
+
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
@@ -367,13 +343,16 @@ export default function Feed({
         e.target instanceof HTMLSelectElement
       )
         return;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (e.key === "ArrowDown" || e.key === "j") {
         e.preventDefault();
-        jump(i + (e.key === "ArrowUp" ? -1 : 1));
+        jump(activeRef.current + 1);
+      } else if (e.key === "ArrowUp" || e.key === "k") {
+        e.preventDefault();
+        jump(activeRef.current - 1);
       }
       if (e.key === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
-        pause(!paused);
+        pause((p) => !p);
       }
       if (e.key === "/") {
         e.preventDefault();
@@ -412,7 +391,6 @@ export default function Feed({
             filter("");
             select("");
             search("");
-            tick(0);
           }}
         >
           For you
@@ -428,7 +406,6 @@ export default function Feed({
             filter(t);
             select("");
             search("");
-            tick(0);
           }}
         >
           {t || "All"}
@@ -456,8 +433,8 @@ export default function Feed({
         >
           <span className="thumb">
             <Art item={a} />
-            {n === i && (
-              <span className={"eq " + (playing ? "" : "still")}>
+            {n === i && !onCaughtUp && (
+              <span className={"eq " + (paused || modal ? "still" : "")}>
                 <b />
                 <b />
                 <b />
@@ -570,207 +547,98 @@ export default function Feed({
       </header>
       <div className="segmentBar">{segments}</div>
       <main className="feed">
-        {r ? (
-          <div
-            className="stage"
-            onWheel={(e) => {
-              if (Math.abs(e.deltaY) < 10) return;
-              const now = Date.now();
-              if (now - wheel.current > 380) jump(i + Math.sign(e.deltaY));
-              wheel.current = now;
-            }}
-            onTouchStart={(e) => (touch.current = e.touches[0].clientY)}
-            onTouchEnd={(e) => {
-              const d = touch.current - e.changedTouches[0].clientY;
-              if (Math.abs(d) > 40) jump(i + Math.sign(d));
-            }}
-          >
-            <div className="clipWarm" aria-hidden hidden>
-              {warm
-                .filter((id) => id !== movie)
-                .map((id) =>
-                  clips[id] ? (
-                    <video
-                      key={id}
-                      src={clips[id]}
-                      preload="auto"
-                      muted
-                      playsInline
-                      tabIndex={-1}
-                      disablePictureInPicture
-                      disableRemotePlayback
-                      onPlay={(e) => e.currentTarget.pause()}
-                    />
-                  ) : null,
-                )}
-            </div>
-            <article key={r.id}>
-              <Art item={r} />
-              {src && (
-                <video
-                  key={src}
-                  className="reelVideo"
-                  disablePictureInPicture
-                  onPlaying={(e) => {
-                    e.currentTarget.dataset.shown = "true";
-                  }}
-                  loop={list.length === 1}
-                  onLoadedMetadata={(e) => {
-                    const el = e.currentTarget;
-                    el.defaultPlaybackRate = 0.5;
-                    el.playbackRate = 0.5;
-                    el.preservesPitch = true;
-                    const seconds = el.duration;
-                    if (Number.isFinite(seconds) && seconds > 0)
-                      setMetadata({ url: src, seconds });
-                  }}
-                  onPlay={(e) => {
-                    const el = e.currentTarget;
-                    el.defaultPlaybackRate = 0.5;
-                    el.playbackRate = 0.5;
-                    el.preservesPitch = true;
-                  }}
-                  onEnded={() => {
-                    if (playing && list.length > 1) jump((i + 1) % list.length);
-                  }}
-                  muted={muted}
-                  playsInline
-                  preload="auto"
-                  ref={video}
-                  onError={() => {
-                    if (movie) setClips((prev) => ({ ...prev, [movie]: "" }));
-                  }}
-                  src={src}
-                  poster={r.clip ? "/story/reel-" + r.clip + ".jpg" : undefined}
-                />
-              )}
-              {!src && stillSrc && (
-                <StillKenBurns
-                  key={r.id + ":" + stillRestartKey}
-                  id={r.id}
-                  src={stillSrc}
-                  duration={duration}
-                  playing={playing}
-                  seekProgress={stillSeekProgress}
-                  restartKey={stillRestartKey}
-                  onError={() => {
-                    if (stillId)
-                      setStills((prev) => ({ ...prev, [stillId]: "" }));
-                  }}
-                />
-              )}
-              <button
-                className="surface"
-                aria-label={paused ? "Play" : "Pause"}
-                onClick={() => pause(!paused)}
-              >
-              </button>
-              <div className="overlay">
-                <div className="top">
-                  <span className="count">
-                    {i + 1} / {list.length}
-                  </span>
-                  {!db && r.id.startsWith("sample") && (
-                    <span className="sample">Sample</span>
-                  )}
-                  {paused && (
-                    <span className="snPaused" aria-hidden>
-                      <Play fill="white" />
-                    </span>
-                  )}
-                  <button
-                    className="icon"
-                    aria-label={pinned ? "Unsave" : "Save reel"}
-                    onClick={toggle}
-                  >
-                    <Bookmark fill={pinned ? "white" : "none"} />
-                  </button>
-                </div>
-                {i === 0 && list.length > 1 && (
-                  <span className="swipe">
-                    <ChevronUp size={15} />
-                    Swipe up for more
-                  </span>
-                )}
-                <ReelStory item={r} progress={time / duration} />
-                <div className="copy">
-                  <div className="reelActions">
-                    {" "}
-                    <button className="detail" onClick={() => show("detail")}>
-                      View insight <ArrowRight size={17} />
-                    </button>
-                    <Discussion
-                      title={r.title}
-                      key={r.id}
-                      reel={r.id}
-                      user={user}
-                      open={modal === "comments"}
-                      onOpen={() => show("comments")}
-                      onClose={() => show("")}
-                    />
-                  </div>
-                </div>
-                <div className="transport">
-                  {movie &&
-                    (src ? (
-                      <button
-                        aria-label={muted ? "Unmute" : "Mute"}
-                        onClick={() => mute(!muted)}
-                      >
-                        {muted ? <VolumeX /> : <Volume2 />}
-                      </button>
+        {list.length ? (
+          <div className="stage snapStage">
+            <div
+              ref={scrollerRef}
+              className="snapFeed"
+              aria-label="Reel feed. Swipe or use arrow keys to move."
+            >
+              {list.map((item, n) => {
+                const mounted = Math.abs(n - activeIdx) <= MOUNT_RADIUS;
+                const clip =
+                  item.media
+                    ? clips[item.id] ?? ""
+                    : item.clip
+                      ? "/story/reel-" + item.clip + ".mp4"
+                      : "";
+                const still =
+                  !item.media && item.image_path
+                    ? item.image_path.startsWith("/")
+                      ? item.image_path
+                      : stills[item.id] ?? ""
+                    : "";
+                return (
+                  <div key={item.id} className="snapSlide">
+                    {mounted ? (
+                      <FeedSlide
+                        item={item}
+                        index={n}
+                        total={list.length}
+                        active={n === activeIdx && !modal}
+                        sample={!db && item.id.startsWith("sample")}
+                        src={clip}
+                        stillSrc={still}
+                        muted={muted}
+                        onMute={mute}
+                        liked={Boolean(liked[item.id])}
+                        onToggleLike={() => toggleLike(item.id)}
+                        saved={saved.includes(item.id)}
+                        onToggleSave={() => {
+                          const on = saved.includes(item.id);
+                          const ids = on
+                            ? saved.filter((x) => x !== item.id)
+                            : [...saved, item.id];
+                          save(ids);
+                          localStorage.setItem(key, JSON.stringify(ids));
+                        }}
+                        commentsOpen={modal === "comments" && n === activeIdx}
+                        onOpenComments={() => {
+                          if (n !== activeIdx) jump(n, "auto");
+                          show("comments");
+                        }}
+                        onCloseComments={() => show("")}
+                        user={user}
+                        onOpenDetail={() => {
+                          if (n !== activeIdx) jump(n, "auto");
+                          show("detail");
+                        }}
+                        onEnded={() => {
+                          // Ignore auto-advance mid-gesture or if user already moved on.
+                          if (scrollingRef.current || activeRef.current !== n)
+                            return;
+                          jump(n + 1);
+                        }}
+                        globalPaused={paused}
+                        onTogglePause={() => pause((p) => !p)}
+                      />
                     ) : (
-                      <small style={{ color: "white" }}>
-                        {movie in clips ? "Unavailable" : "Loading…"}
-                      </small>
-                    ))}
-                  <button
-                    aria-label={paused ? "Resume playback" : "Pause playback"}
-                    onClick={() => pause(!paused)}
-                  >
-                    {paused ? <Play fill="white" /> : <Pause fill="white" />}
-                  </button>
-                  <input
-                    type="range"
-                    aria-label="Seek"
-                    max={duration}
-                    value={time}
-                    step=".01"
-                    style={{
-                      background:
-                        "linear-gradient(to right,white " +
-                        (time / duration) * 100 +
-                        "%,#ffffff50 0)",
-                    }}
-                    onChange={(e) => {
-                      const n = +e.target.value;
-                      tick(n);
-                      if (video.current) video.current.currentTime = n;
-                      else if (stillSrc) {
-                        setStillSeekProgress(
-                          duration > 0 ? Math.min(1, Math.max(0, n / duration)) : 0,
-                        );
-                      }
-                    }}
+                      <div className="snapPlaceholder" aria-hidden />
+                    )}
+                  </div>
+                );
+              })}
+              {list.length > 1 ? (
+                <div className="snapSlide">
+                  <CaughtUp
+                    total={list.length}
+                    onRestart={() => jump(0)}
                   />
-                  <span>
-                    {clock(time)} / {clock(duration)}
-                  </span>
                 </div>
-              </div>
-            </article>
+              ) : null}
+            </div>
             <div className="arrows">
               <button
-                disabled={!i}
+                disabled={activeIdx <= 0}
                 aria-label="Previous reel"
-                onClick={() => jump(i - 1)}
+                onClick={() => jump(activeIdx - 1)}
               >
                 <ChevronUp />
               </button>
               <button
-                disabled={i === list.length - 1}
+                disabled={activeIdx >= maxIndex}
                 aria-label="Next reel"
-                onClick={() => jump(i + 1)}
+                onClick={() => jump(activeIdx + 1)}
               >
                 <ChevronDown />
               </button>
@@ -790,7 +658,7 @@ export default function Feed({
               {query || topic
                 ? "Try a different topic or search."
                 : tab
-                  ? "Use the bookmark on any reel to save it here."
+                  ? "Use Heard this before on any reel to save it here."
                   : "Published research will appear here."}
             </p>
             <button

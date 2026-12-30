@@ -55,7 +55,7 @@ test("multi-reel no-video dwell advances once and stays gated until remount", ()
   expect(stuck.advancing).toBe(true);
 });
 
-test("feed uses stepNoVideoDwell for the no-video loop", () => {
-  const feed = readFileSync("src/Feed.tsx", "utf8");
-  expect(feed).toContain("stepNoVideoDwell");
+test("feed slide uses stepNoVideoDwell for the no-video loop", () => {
+  const slide = readFileSync("src/FeedSlide.tsx", "utf8");
+  expect(slide).toContain("stepNoVideoDwell");
 });

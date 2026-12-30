@@ -116,8 +116,8 @@ export function fitClass(line: string) {
 }
 
 /**
- * Split an insight into plain + highlighted parts. Deterministic: last 2 words
- * when the line has ≤5 words, otherwise the last 3.
+ * Split an insight so ONE key word is highlighted. Deterministic: longest
+ * non-filler word; ties prefer the later word (matches a mid-line accent).
  */
 export function highlightParts(insight: string): {
   before: string;
@@ -126,12 +126,24 @@ export function highlightParts(insight: string): {
 } {
   const words = insight.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return { before: "", highlight: "", after: "" };
-  if (words.length <= 2)
-    return { before: "", highlight: words.join(" "), after: "" };
-  const take = words.length <= 5 ? 2 : 3;
-  const highlight = words.slice(-take).join(" ");
-  const before = words.slice(0, -take).join(" ");
-  return { before: before ? before + " " : "", highlight, after: "" };
+  if (words.length === 1)
+    return { before: "", highlight: words[0], after: "" };
+  let best = -1;
+  let bestLen = -1;
+  for (let i = 0; i < words.length; i++) {
+    const raw = words[i].replace(/[^\p{L}\p{N}’']/gu, "");
+    if (!raw || FILLER.has(raw.toLowerCase())) continue;
+    if (raw.length >= bestLen) {
+      bestLen = raw.length;
+      best = i;
+    }
+  }
+  if (best < 0) best = words.length - 1;
+  return {
+    before: best ? words.slice(0, best).join(" ") + " " : "",
+    highlight: words[best],
+    after: best < words.length - 1 ? " " + words.slice(best + 1).join(" ") : "",
+  };
 }
 
 /** Topics that already name a person or group — show alone, no "CUSTOMER". */

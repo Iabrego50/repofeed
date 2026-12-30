@@ -11,8 +11,8 @@ import {
 type Item = { title: string; topic: string; study: string; detail: string };
 
 /**
- * Centered insight → quote overlay. Follows the media/still clock via
- * `progress` so pause and seek stay in sync. Actions stay at the bottom.
+ * Target-feed overlay copy: huge left-aligned insight → quote over a dark
+ * scrim. Beat segments live at the top of the reel; actions stay outside.
  */
 export function ReelStory({
   item,
@@ -25,9 +25,8 @@ export function ReelStory({
   const beats = story(item);
   const hasQuote = Boolean(beats.quote);
   const phase = storyBeat(progress, beats.quote);
-  const labelTopic = (beats.topic || "USERS").toUpperCase();
   const hit = highlightParts(beats.insight);
-  const chip = beats.speaker ? speakerChip(beats.speaker) : "";
+  const who = beats.speaker ? speakerChip(beats.speaker) : "";
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -44,9 +43,10 @@ export function ReelStory({
       aria-label={item.title}
       data-beat={phase}
     >
-      <div className="rsLabel">
-        <span className="rsDot" aria-hidden />
-        <span className="rsTopic">{labelTopic}</span>
+      <div className="rsBeats" aria-hidden>
+        <i className={phase === "insight" ? "on" : ""} />
+        {hasQuote ? <i className={phase === "quote" ? "on" : ""} /> : null}
+        <span className="rsDash" />
       </div>
 
       <div className="rsStage">
@@ -73,26 +73,11 @@ export function ReelStory({
             }
             aria-hidden={phase !== "quote"}
           >
-            <span className="rsQuoteMark" aria-hidden>
-              <svg viewBox="0 0 80 56" width="64" height="44" focusable="false">
-                <path
-                  fill="currentColor"
-                  d="M10 56V32C10 16 20 6 36 4v12c-8 2-12 8-12 16h14v24H10zm34 0V32c0-16 10-26 26-28v12c-8 2-12 8-12 16h14v24H44z"
-                />
-              </svg>
-            </span>
-            <blockquote className="rsQuote">{beats.quote}</blockquote>
-            {chip ? <cite className="rsSpeaker">{chip}</cite> : null}
+            <blockquote className="rsQuote">“{beats.quote}”</blockquote>
+            {who ? <cite className="rsSpeaker">{who}</cite> : null}
           </div>
         ) : null}
       </div>
-
-      {hasQuote ? (
-        <div className="rsSegments" aria-hidden>
-          <i className={phase === "insight" ? "on" : ""} />
-          <i className={phase === "quote" ? "on" : ""} />
-        </div>
-      ) : null}
     </div>
   );
 }
