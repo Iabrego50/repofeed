@@ -191,11 +191,10 @@ export default function Discussion({
                 {x.kind}
               </span>
             )}
-          </div>
-          <p>{x.body}</p>
-          <div className="postActions">
             {!x.parent && (
               <button
+                type="button"
+                className="replyBtn"
                 onClick={() => {
                   reply(x.id);
                   box.current?.focus();
@@ -204,6 +203,10 @@ export default function Discussion({
                 Reply
               </button>
             )}
+          </div>
+          <p>{x.body}</p>
+          {mine ? (
+          <div className="postActions">
             {mine && (
               <button
                 disabled={busy}
@@ -221,6 +224,7 @@ export default function Discussion({
               </button>
             )}
           </div>
+          ) : null}
         </div>
       </div>
     );

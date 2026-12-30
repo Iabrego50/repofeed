@@ -162,20 +162,27 @@ aside.discussion {
   min-height: 32px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .postActions .replyBtn,
-  .post .postActions button:first-child {
+  .replyBtn {
     opacity: 0;
   }
-  .post:hover .postActions button,
-  .post:focus-within .postActions button {
+  .post:hover .replyBtn,
+  .post:focus-within .replyBtn {
     opacity: 1;
   }
 }
 .postActions button:hover {
   color: var(--blue);
 }
+.replyBtn {
+  margin-left: 2px;
+  padding: 0;
+  min-height: 0;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 650;
+}
 .nested {
-  margin: 12px 0 0 14px;
+  margin: 8px 0 0 14px;
   border-left: 1px solid var(--line);
   padding: 0 0 0 14px;
   grid-template-columns: 28px minmax(0, 1fr);
