@@ -46,8 +46,8 @@ export default function Discussion({
   onClose: () => void;
   open: boolean;
   title: string;
-  /** "rail" = vertical target-feed action; "pill" = legacy bottom pill. */
-  layout?: "pill" | "rail";
+  /** "rail" = vertical target-feed action; "pill" = legacy bottom pill; "panel" = desktop evidence column. */
+  layout?: "pill" | "rail" | "panel";
 }) {
   const key = talkKey(reel),
     draftKey = key + ":draft:" + user;
@@ -97,10 +97,11 @@ export default function Discussion({
     };
   }, [key, reel]);
   useEffect(() => {
+    if (layout === "panel") return;
     const el = panel.current;
     if (open) el?.showModal();
     else el?.close();
-  }, [open]);
+  }, [open, layout]);
   function draft(s: string) {
     type(s);
     if (s) sessionStorage.setItem(draftKey, s);
@@ -340,6 +341,9 @@ export default function Discussion({
       </form>
     </div>
   );
+  if (layout === "panel") {
+    return <div className="talk panelTalk">{content}</div>;
+  }
   return (
     <>
       <button
