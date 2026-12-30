@@ -350,6 +350,195 @@ article:has(.reelStory) .copy {
   }
 }
 
+.deckBtn {
+  position: relative;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+}
+.deckBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+}
+.deckToast {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(132px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #12141a;
+  color: #fff;
+  box-shadow: 0 8px 24px #0004;
+}
+.deckToast button {
+  color: #9ec1ff;
+  font-weight: 700;
+}
+.deckView {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+}
+.deckBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-raised);
+}
+.deckBar label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.deckBar input {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+.deckBar .primary {
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .deckBar label {
+    flex: 1 1 100%;
+    order: 3;
+  }
+  .deckBar .primary {
+    margin-left: auto;
+  }
+}
+.deckBody {
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+.deckRow {
+  display: grid;
+  gap: 8px;
+}
+.deckRowActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deckRowActions button {
+  min-height: 40px;
+  min-width: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper-raised);
+}
+.deckSlide {
+  aspect-ratio: 16 / 9;
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f5f6f8;
+  color: #12141a;
+}
+.deckSlide.hasImage {
+  grid-template-columns: 32% 1fr;
+}
+.deckSlide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.deckSlideCopy,
+.deckCover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.deckCover p {
+  margin: 0;
+  color: #3d5ccf;
+  font-weight: 700;
+}
+.deckCover h3,
+.deckSlide h3 {
+  margin: 0;
+  font-size: clamp(16px, 2.4vw, 28px);
+  line-height: 1.15;
+}
+.deckChip {
+  align-self: start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.deckSlide blockquote {
+  margin: 0;
+  font-size: clamp(12px, 1.5vw, 16px);
+  font-style: italic;
+}
+.deckSpeaker,
+.deckSlide small,
+.deckEmpty {
+  margin: 0;
+  color: #4e5563;
+  font-size: 12px;
+}
+.savedPage {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.savedPage img {
+  width: min(220px, 100%);
+  margin: 8px 0;
+}
+.savedPage h3,
+.savedPage blockquote {
+  margin: 8px 0;
+}
+
 .phoneFrame::after {
   content: "";
   position: absolute;

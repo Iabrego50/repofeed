@@ -23,22 +23,27 @@ import {
 import { db, type Snack } from "./data";
 import { Brand } from "./Brand";
 import { ViewerTour, type TourResult } from "./ViewerTour";
-import {
-  prioritizeSnacks,
-  resetPreviewOnboarding,
-  type Member,
-} from "./lib/member";
+import { resetPreviewOnboarding, type Member } from "./lib/member";
 import { useSnapFeedIndex } from "./lib/use-snap-feed-index";
 import { FeedSlide } from "./FeedSlide";
 import { CaughtUp } from "./CaughtUp";
 import { Art } from "./Art";
 import { EvidencePanel, EvidenceSheet } from "./EvidencePanel";
+import { DeckView } from "./DeckView";
+import { SavedPreview } from "./SavedPreview";
 import {
-  downloadPptx,
+  downloadDeckPptx,
   downloadSavedPdf,
   exportCard,
   posterDataUrl,
+  type ExportCard,
 } from "./lib/export-reel";
+import {
+  readDeck,
+  toggleDeckId,
+  writeDeck,
+  type DeckState,
+} from "./lib/deck";
 import "./desktop.css";
 import {
   loadLibrary,
@@ -102,8 +107,12 @@ export default function Feed({
 }) {
   const [saved, save] = useState<string[]>(() => readSaved(user));
   const [heard, setHeard] = useState<string[]>(() => readHeard(user));
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+  const [deck, setDeck] = useState<DeckState>(() => readDeck(user));
+  const [deckOpen, setDeckOpen] = useState(false);
+  const [deckCards, setDeckCards] = useState<ExportCard[]>([]);
+  const [toast, setToast] = useState(false);
+  const [savedPreview, setSavedPreview] = useState<ExportCard[] | null>(null);
   const [desk, setDesk] = useState(
     () => matchMedia("(min-width: 831px)").matches,
   );
@@ -111,8 +120,6 @@ export default function Feed({
   const [insightOpen, setInsightOpen] = useState(false);
   const [tab, view] = useState(false),
     [query, search] = useState(""),
-    [topic, filter] = useState(""),
-    [forYou, setForYou] = useState(() => member.topics.length > 0),
     [menu, setMenu] = useState(false),
     [id, select] = useState(
       () => new URLSearchParams(location.search).get("reel") || "",
@@ -122,12 +129,9 @@ export default function Feed({
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   const row = useRef<HTMLButtonElement>(null);
-  const ranked = prioritizeSnacks(items, member.topics);
-  const list = ranked.filter(
+  const list = items.filter(
     (r) =>
       (!tab || saved.includes(r.id)) &&
-      (!forYou || !member.topics.length || member.topics.includes(r.topic)) &&
-      (!topic || topic === r.topic) &&
       [r.title, r.topic, r.study, r.detail]
         .join(" ")
         .toLowerCase()
@@ -159,13 +163,11 @@ export default function Feed({
   );
 
   const reset = useCallback(() => {
-    filter("");
-    setForYou(member.topics.length > 0);
     search("");
     select("");
     scrollTo(0, "auto");
     setActiveIdx(0);
-  }, [member.topics.length, scrollTo, setActiveIdx]);
+  }, [scrollTo, setActiveIdx]);
 
   async function completeTour(result?: TourResult) {
     if (result) {
@@ -173,13 +175,11 @@ export default function Feed({
       save(result.saved);
       view(false);
       search("");
-      setForYou(false);
-      filter(result.topic);
       select(result.id);
       pause(false);
       const idx = Math.max(
         0,
-        prioritizeSnacks(items, member.topics).findIndex((x) => x.id === result.id),
+        items.findIndex((x) => x.id === result.id),
       );
       requestAnimationFrame(() => jump(idx, "auto"));
     }
@@ -367,7 +367,7 @@ export default function Feed({
         show("");
         return;
       }
-      if (query || topic) {
+      if (query) {
         reset();
         return;
       }
@@ -381,7 +381,7 @@ export default function Feed({
     return () => {
       void listener.then((handle) => handle.remove());
     };
-  }, [modal, query, topic, tab, reset]);
+  }, [modal, query, tab, reset]);
 
   useEffect(() => {
     function keys(e: KeyboardEvent) {
@@ -423,65 +423,6 @@ export default function Feed({
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   });
-  const topics = [...new Set(items.map((x) => x.topic))];
-  const activePill = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!modal)
-      activePill.current?.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-  }, [topic, modal]);
-  const segments = (
-    <div className="segments" role="group" aria-label="Browse segments">
-      {query && (
-        <button
-          className="queryChip"
-          onClick={() => search("")}
-          aria-label="Clear search"
-        >
-          <span>{query}</span>
-          <X size={14} />
-        </button>
-      )}
-      {member.topics.length > 0 && (
-        <button
-          aria-pressed={forYou && !topic}
-          onClick={() => {
-            setForYou(true);
-            filter("");
-            select("");
-            search("");
-          }}
-        >
-          For you
-        </button>
-      )}
-      {["", ...topics].map((t) => (
-        <button
-          key={t}
-          aria-pressed={!forYou && t === topic}
-          ref={!forYou && t === topic ? activePill : null}
-          onClick={() => {
-            setForYou(false);
-            filter(t);
-            select("");
-            search("");
-          }}
-        >
-          {t || "All"}
-        </button>
-      ))}
-    </div>
-  );
-  const options = (
-    <>
-      <option value="">All segments</option>
-      {topics.map((t) => (
-        <option key={t}>{t}</option>
-      ))}
-    </>
-  );
   async function stillFor(item: Snack) {
     const still =
       item.image_path && !item.media
@@ -495,25 +436,65 @@ export default function Feed({
       posterSrc: item.clip ? "/story/reel-" + item.clip + ".jpg" : "",
     });
   }
-  async function exportSlide() {
-    if (!r || exporting) return;
+  function saveDeck(next: DeckState) {
+    setDeck(next);
+    writeDeck(user, next);
+  }
+  function toggleDeck() {
+    if (!r) return;
+    const adding = !deck.ids.includes(r.id);
+    saveDeck(toggleDeckId(deck, r.id));
+    setToast(adding);
+  }
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(false), 4200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+  async function cardsFor(ids: string[]) {
+    const cards: ExportCard[] = [];
+    for (const id of ids) {
+      const item = items.find((row) => row.id === id);
+      if (item) cards.push(exportCard(item, await stillFor(item)));
+    }
+    return cards;
+  }
+  async function openDeck() {
+    setMenu(false);
+    setToast(false);
+    setDeckCards(await cardsFor(deck.ids));
+    setDeckOpen(true);
+  }
+  async function exportDeck() {
+    if (!deck.ids.length || exporting) return;
     setExporting(true);
     try {
-      await downloadPptx(exportCard(r, await stillFor(r)));
+      const cards = await cardsFor(deck.ids);
+      setDeckCards(cards);
+      await downloadDeckPptx(deck.title, cards);
+    } finally {
+      setExporting(false);
+    }
+  }
+  async function previewSaved() {
+    const savedItems = items.filter((item) => saved.includes(item.id));
+    if (!savedItems.length || exporting) return;
+    setExporting(true);
+    try {
+      const cards: ExportCard[] = [];
+      for (const item of savedItems) {
+        cards.push(exportCard(item, await stillFor(item)));
+      }
+      setSavedPreview(cards);
     } finally {
       setExporting(false);
     }
   }
   async function exportSaved() {
-    const savedItems = items.filter((item) => saved.includes(item.id));
-    if (!savedItems.length || exporting) return;
+    if (!savedPreview?.length || exporting) return;
     setExporting(true);
     try {
-      const cards = [];
-      for (const item of savedItems) {
-        cards.push(exportCard(item, await stillFor(item)));
-      }
-      await downloadSavedPdf(cards);
+      await downloadSavedPdf(savedPreview);
     } finally {
       setExporting(false);
     }
@@ -574,12 +555,12 @@ export default function Feed({
         </nav>
         <div className="tools">
           <button
-            className="topicsBtn"
-            aria-expanded={filtersOpen}
-            aria-label="Topics"
-            onClick={() => setFiltersOpen((open) => !open)}
+            className="deckBtn deskOnly"
+            aria-label={"Deck, " + deck.ids.length + " slides"}
+            onClick={() => void openDeck()}
           >
-            {topic || (forYou && member.topics.length ? "For you" : "Topics")}
+            Deck
+            {deck.ids.length ? <b className="deckBadge">{deck.ids.length}</b> : null}
           </button>
           <button
             className="search deskOnly"
@@ -594,7 +575,7 @@ export default function Feed({
             <button
               type="button"
               className="exportSaved deskOnly"
-              onClick={() => void exportSaved()}
+              onClick={() => void previewSaved()}
               disabled={exporting}
             >
               {exporting ? "Preparing PDF…" : "PDF of saved"}
@@ -659,6 +640,12 @@ export default function Feed({
                   </button>
                   <button
                     role="menuitem"
+                    onClick={() => void openDeck()}
+                  >
+                    Deck{deck.ids.length ? " · " + deck.ids.length : ""}
+                  </button>
+                  <button
+                    role="menuitem"
                     aria-label="How Snap Snacks works"
                     onClick={() => {
                       setMenu(false);
@@ -674,7 +661,7 @@ export default function Feed({
                       disabled={exporting}
                       onClick={() => {
                         setMenu(false);
-                        void exportSaved();
+                        void previewSaved();
                       }}
                     >
                       {exporting ? "Preparing PDF…" : "PDF of saved"}
@@ -719,7 +706,6 @@ export default function Feed({
           </div>
         </div>
       </header>
-      {filtersOpen ? <div className="segmentBar compactFilters">{segments}</div> : null}
       <main
         className={
           "feed" +
@@ -843,8 +829,8 @@ export default function Feed({
               user={user}
               saved={pinned}
               onSave={toggle}
-              onExport={() => void exportSlide()}
-              exporting={exporting}
+              onExport={toggleDeck}
+              inDeck={deck.ids.includes(r.id)}
             />
           ) : null}
           </>
@@ -852,15 +838,15 @@ export default function Feed({
           <div className="empty">
             <Bookmark />
             <h2>
-              {query || topic
+              {query
                 ? "No matching reels"
                 : tab
                   ? "No saved reels yet"
                   : "No reels yet"}
             </h2>
             <p>
-              {query || topic
-                ? "Try a different topic or search."
+              {query
+                ? "Try a different search."
                 : tab
                   ? "Tap Save on any reel to keep it here."
                   : "Published research will appear here."}
@@ -878,20 +864,15 @@ export default function Feed({
         )}
       </main>
       {modal === "tour" && (
-        <ViewerTour
-          items={items}
-          initial={topic || member.topics[0] || ""}
-          saved={saved}
-          finish={completeTour}
-        />
+        <ViewerTour items={items} saved={saved} finish={completeTour} />
       )}
       {modal === "detail" && r ? (
         <EvidenceSheet
           item={r}
           expanded={insightOpen}
           onExpand={() => setInsightOpen((open) => !open)}
-          onExport={() => void exportSlide()}
-          exporting={exporting}
+          onExport={toggleDeck}
+          inDeck={deck.ids.includes(r.id)}
           close={() => show("")}
         />
       ) : null}
@@ -910,27 +891,50 @@ export default function Feed({
                   select("");
                 }}
               />
-              <select
-                aria-label="Filter segments"
-                value={topic}
-                onChange={(e) => {
-                  filter(e.target.value);
-                  select("");
-                }}
-              >
-                {options}
-              </select>
-              {(query || topic) && (
+              {query ? (
                 <button className="clear" onClick={reset}>
                   <RotateCcw size={14} />
-                  Clear filters
+                  Clear search
                 </button>
-              )}
+              ) : null}
               {list.length ? queue : <p>No matching reels</p>}
             </>
           )}
         </Modal>
       )}
+      {toast ? (
+        <div className="deckToast" role="status">
+          <span>Added to deck</span>
+          <button type="button" onClick={() => void openDeck()}>
+            View deck
+          </button>
+        </div>
+      ) : null}
+      {deckOpen ? (
+        <DeckView
+          deck={deck}
+          cards={deckCards}
+          exporting={exporting}
+          onChange={(next) => {
+            saveDeck(next);
+            setDeckCards((cards) =>
+              next.ids
+                .map((id) => cards.find((card) => card.id === id))
+                .filter((card): card is ExportCard => Boolean(card)),
+            );
+          }}
+          onExport={() => void exportDeck()}
+          close={() => setDeckOpen(false)}
+        />
+      ) : null}
+      {savedPreview ? (
+        <SavedPreview
+          cards={savedPreview}
+          exporting={exporting}
+          onExport={() => void exportSaved()}
+          close={() => setSavedPreview(null)}
+        />
+      ) : null}
     </>
   );
 }

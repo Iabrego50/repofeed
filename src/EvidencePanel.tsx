@@ -11,14 +11,14 @@ export function EvidencePanel({
   saved,
   onSave,
   onExport,
-  exporting,
+  inDeck,
 }: {
   item: Snack;
   user: string;
   saved: boolean;
   onSave: () => void;
   onExport: () => void;
-  exporting: boolean;
+  inDeck: boolean;
 }) {
   const beats = story(item);
   return (
@@ -42,8 +42,8 @@ export function EvidencePanel({
           <button type="button" className="primary" onClick={onSave}>
             {saved ? "Saved" : "Save"}
           </button>
-          <button type="button" onClick={onExport} disabled={exporting}>
-            {exporting ? "Preparing slide…" : "Add to PPT"}
+          <button type="button" aria-pressed={inDeck} onClick={onExport}>
+            {inDeck ? "In deck" : "Add to PPT"}
           </button>
         </div>
       </div>
@@ -66,14 +66,14 @@ export function EvidenceSheet({
   expanded,
   onExpand,
   onExport,
-  exporting,
+  inDeck,
   close,
 }: {
   item: Snack;
   expanded: boolean;
   onExpand: () => void;
   onExport: () => void;
-  exporting: boolean;
+  inDeck: boolean;
   close: () => void;
 }) {
   const beats = story(item);
@@ -110,8 +110,8 @@ export function EvidenceSheet({
         <button type="button" onClick={onExpand}>
           {expanded ? "Hide full insight" : "View full insight"}
         </button>
-        <button type="button" onClick={onExport} disabled={exporting}>
-          {exporting ? "Preparing slide…" : "Add to PPT"}
+        <button type="button" aria-pressed={inDeck} onClick={onExport}>
+          {inDeck ? "In deck" : "Add to PPT"}
         </button>
       </div>
     </dialog>
