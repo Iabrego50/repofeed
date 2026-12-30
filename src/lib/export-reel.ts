@@ -1,7 +1,10 @@
 import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 import type { Snack } from "../data";
+import { buildDeckPptx } from "./deck-pptx";
 import { speakerChip, story } from "./reel-story";
 import { studyColor } from "./study-color";
+
+export { buildDeckPptx, deckPptxBytes } from "./deck-pptx";
 
 export type ExportCard = {
   id: string;
@@ -17,7 +20,10 @@ export type ExportCard = {
 };
 
 /** Fields that go on a slide or a digest page. Never invents a quote. */
-export function exportCard(item: Snack, image: string | null = null): ExportCard {
+export function exportCard(
+  item: Snack,
+  image: string | null = null,
+): ExportCard {
   const beats = story(item);
   return {
     id: item.id,
@@ -75,10 +81,7 @@ async function bytesFromDataUrl(dataUrl: string) {
   return bytes;
 }
 
-async function embedImage(
-  doc: PDFDocument,
-  dataUrl: string,
-) {
+async function embedImage(doc: PDFDocument, dataUrl: string) {
   const bytes = await bytesFromDataUrl(dataUrl);
   if (dataUrl.startsWith("data:image/png")) return doc.embedPng(bytes);
   return doc.embedJpg(bytes);
@@ -102,115 +105,11 @@ function drawLines(
   return cursor;
 }
 
-function addReelSlide(pptx: import("pptxgenjs").default, card: ExportCard) {
-  const slide = pptx.addSlide();
-  slide.background = { color: "F5F6F8" };
-  if (card.image) {
-    slide.addImage({
-      data: card.image,
-      x: 0.45,
-      y: 0.45,
-      w: 4.3,
-      h: 6.6,
-    });
-  }
-  const left = card.image ? 5.05 : 0.7;
-  const chipW = Math.min(7.6, Math.max(1.8, card.study.length * 0.11 + 0.36));
-  slide.addText(card.study, {
-    x: left,
-    y: 0.48,
-    w: chipW,
-    h: 0.38,
-    fontFace: "Calibri",
-    fontSize: 13,
-    bold: true,
-    color: card.studyFg.replace("#", ""),
-    fill: { color: card.studyBg.replace("#", "") },
-    margin: 0,
-    valign: "middle",
-  });
-  slide.addText(card.headline, {
-    x: left,
-    y: 1.05,
-    w: 7.6,
-    h: 2.1,
-    fontFace: "Calibri",
-    fontSize: 28,
-    color: "12141A",
-    margin: 0,
-  });
-  if (card.quote) {
-    slide.addText("“" + card.quote + "”", {
-      x: left,
-      y: 3.35,
-      w: 7.6,
-      h: 1.8,
-      fontFace: "Calibri",
-      fontSize: 18,
-      italic: true,
-      color: "12141A",
-      margin: 0,
-    });
-    slide.addText([card.speaker, card.study].filter(Boolean).join("  ·  "), {
-      x: left,
-      y: 5.3,
-      w: 7.6,
-      h: 0.4,
-      fontFace: "Calibri",
-      fontSize: 14,
-      color: "4E5563",
-      margin: 0,
-    });
-  }
-  slide.addText("Snap Snacks", {
-    x: left,
-    y: 6.85,
-    w: 7.6,
-    h: 0.28,
-    fontFace: "Calibri",
-    fontSize: 11,
-    color: "4E5563",
-    margin: 0,
-  });
-}
-
-/** Client-side deck: a title slide, then one slide per reel. */
-export async function buildDeckPptx(title: string, cards: ExportCard[]) {
-  const { default: PptxGenJS } = await import("pptxgenjs");
-  const pptx = new PptxGenJS();
-  pptx.defineLayout({ name: "WIDE", width: 13.333, height: 7.5 });
-  pptx.layout = "WIDE";
-  pptx.author = "Snap Snacks";
-  pptx.title = title || "Research deck";
-  const cover = pptx.addSlide();
-  cover.background = { color: "F5F6F8" };
-  cover.addText("Snap Snacks", {
-    x: 0.7,
-    y: 2.4,
-    w: 12,
-    h: 0.4,
-    fontFace: "Calibri",
-    fontSize: 16,
-    color: "3D5CCF",
-    margin: 0,
-  });
-  cover.addText(title || "Research deck", {
-    x: 0.7,
-    y: 2.9,
-    w: 12,
-    h: 1.2,
-    fontFace: "Calibri",
-    fontSize: 36,
-    color: "12141A",
-    margin: 0,
-  });
-  for (const card of cards) addReelSlide(pptx, card);
-  return pptx;
-}
-
 export async function downloadDeckPptx(title: string, cards: ExportCard[]) {
   const pptx = await buildDeckPptx(title, cards);
-  await pptx.writeFile({ fileName: safeFilename(title || "research-deck") + ".pptx" });
+  await pptx.writeFile({
+    fileName: safeFilename(title || "research-deck") + ".pptx",
+  });
 }
 
 /** Clean PDF digest of the saved set. One reel per page after a short cover. */
@@ -323,13 +222,16 @@ export async function buildSavedPdf(cards: ExportCard[]) {
         ink,
       );
       y -= 6;
-      page.drawText(pdfText([card.speaker, card.study].filter(Boolean).join("  ·  ")), {
-        x: 48,
-        y,
-        size: 11,
-        font: text,
-        color: muted,
-      });
+      page.drawText(
+        pdfText([card.speaker, card.study].filter(Boolean).join("  ·  ")),
+        {
+          x: 48,
+          y,
+          size: 11,
+          font: text,
+          color: muted,
+        },
+      );
       y -= 24;
     }
     const insight = card.insight.replace(/[“”"]/g, "").trim();
@@ -390,7 +292,9 @@ export async function posterDataUrl(opts: {
   clipSrc?: string;
   posterSrc?: string;
 }) {
-  const candidates = [opts.stillSrc, opts.posterSrc].filter(Boolean) as string[];
+  const candidates = [opts.stillSrc, opts.posterSrc].filter(
+    Boolean,
+  ) as string[];
   for (const url of candidates) {
     try {
       if (url.startsWith("data:")) return url;
