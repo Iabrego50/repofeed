@@ -12,7 +12,7 @@ import {
 test("insight beat holds, then the quote beat starts", () => {
   expect(storyBeat(0, "A quote")).toBe("insight");
   expect(storyBeat(0.4, "A quote")).toBe("insight");
-  expect(storyBeat(4 / 9, "A quote")).toBe("quote");
+  expect(storyBeat(5 / 12, "A quote")).toBe("quote");
   expect(storyBeat(1, "A quote")).toBe("quote");
 });
 
@@ -99,7 +99,7 @@ test("ReelStory keeps the insight visible on the quote beat", () => {
   expect(src).not.toContain("rsBeats");
 });
 
-test("feed slide uses Save, Heard this before, and 1x playback", () => {
+test("feed slide uses Save, Heard this before, and the shared reading clock", () => {
   const slide = readFileSync("src/FeedSlide.tsx", "utf8");
   expect(slide).toContain("rfRail");
   expect(slide).toContain(">Save<");
@@ -107,6 +107,9 @@ test("feed slide uses Save, Heard this before, and 1x playback", () => {
   expect(slide).toContain('layout="rail"');
   expect(slide).toContain("rfCta");
   expect(slide).toContain("PLAYBACK_RATE");
+  expect(slide).toContain("readingDuration(mediaSeconds, hasQuote)");
+  expect(slide).toContain("duration={duration}");
+  expect(slide).toContain("time / duration");
   expect(slide).not.toContain("playbackRate = 0.5");
   expect(slide).toContain("reelProgress");
   expect(slide).toContain("StillKenBurns");

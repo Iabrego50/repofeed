@@ -33,7 +33,10 @@ export function stillMotionForId(id: string): StillMotion {
   return { variant, ...VARIANTS[variant]! };
 }
 
-/** Wall-clock seconds for a still. Playback is 1×, so this matches duration. */
+/**
+ * Wall-clock seconds for a still. `duration` is already the reading window
+ * from readingDuration, so Ken Burns finishes with the progress bar.
+ */
 export function stillWallSeconds(duration: number): number {
   const d = Number.isFinite(duration) && duration > 0 ? duration : 5;
   return d;

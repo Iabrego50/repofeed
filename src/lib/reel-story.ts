@@ -110,14 +110,14 @@ export function story(r: Item): StoryBeats {
 /**
  * Which overlay beat is showing.
  * `progress` is 0–1 through the reading window. Insight holds the first
- * portion; see reading.ts for the 4s / 5s minimums.
+ * portion; see reading.ts for the 5s / 7s minimums.
  */
 export function storyBeat(
   progress: number,
   support: string,
 ): "insight" | "quote" {
   if (!support) return "insight";
-  return progress >= 4 / 9 ? "quote" : "insight";
+  return progress >= 5 / 12 ? "quote" : "insight";
 }
 
 /** Size class for a beat; longer copy starts smaller. */
