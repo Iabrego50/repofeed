@@ -1,6 +1,7 @@
 import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 import type { Snack } from "../data";
 import { speakerChip, story } from "./reel-story";
+import { studyColor } from "./study-color";
 
 export type ExportCard = {
   id: string;
@@ -11,6 +12,8 @@ export type ExportCard = {
   topic: string;
   insight: string;
   image: string | null;
+  studyBg: string;
+  studyFg: string;
 };
 
 /** Fields that go on a slide or a digest page. Never invents a quote. */
@@ -25,6 +28,8 @@ export function exportCard(item: Snack, image: string | null = null): ExportCard
     topic: beats.topic,
     insight: item.detail.trim(),
     image,
+    studyBg: studyColor(beats.study || beats.topic).bg,
+    studyFg: studyColor(beats.study || beats.topic).fg,
   };
 }
 
@@ -106,7 +111,7 @@ export async function buildPptx(card: ExportCard) {
   pptx.author = "Snap Snacks";
   pptx.title = card.headline;
   const slide = pptx.addSlide();
-  slide.background = { color: "F4F0E8" };
+  slide.background = { color: "F5F6F8" };
   if (card.image) {
     slide.addImage({
       data: card.image,
@@ -117,24 +122,28 @@ export async function buildPptx(card: ExportCard) {
     });
   }
   const left = card.image ? 5.05 : 0.7;
-  slide.addText(card.study.toUpperCase(), {
+  const chipW = Math.min(7.6, Math.max(1.8, card.study.length * 0.11 + 0.36));
+  slide.addText(card.study, {
     x: left,
-    y: 0.55,
-    w: 7.6,
-    h: 0.32,
+    y: 0.48,
+    w: chipW,
+    h: 0.38,
     fontFace: "Calibri",
-    fontSize: 12,
-    color: "8C3E24",
+    fontSize: 13,
+    bold: true,
+    color: card.studyFg.replace("#", ""),
+    fill: { color: card.studyBg.replace("#", "") },
     margin: 0,
+    valign: "middle",
   });
   slide.addText(card.headline, {
     x: left,
     y: 1.05,
     w: 7.6,
     h: 2.1,
-    fontFace: "Georgia",
+    fontFace: "Calibri",
     fontSize: 28,
-    color: "1C1915",
+    color: "12141A",
     margin: 0,
   });
   if (card.quote) {
@@ -143,10 +152,10 @@ export async function buildPptx(card: ExportCard) {
       y: 3.35,
       w: 7.6,
       h: 1.8,
-      fontFace: "Georgia",
+      fontFace: "Calibri",
       fontSize: 18,
       italic: true,
-      color: "1C1915",
+      color: "12141A",
       margin: 0,
     });
     slide.addText([card.speaker, card.study].filter(Boolean).join("  ·  "), {
@@ -156,7 +165,7 @@ export async function buildPptx(card: ExportCard) {
       h: 0.4,
       fontFace: "Calibri",
       fontSize: 14,
-      color: "5C564C",
+      color: "4E5563",
       margin: 0,
     });
   }
@@ -167,7 +176,7 @@ export async function buildPptx(card: ExportCard) {
     h: 0.28,
     fontFace: "Calibri",
     fontSize: 11,
-    color: "5C564C",
+    color: "4E5563",
     margin: 0,
   });
   return pptx;
@@ -182,11 +191,12 @@ export async function downloadPptx(card: ExportCard) {
 export async function buildSavedPdf(cards: ExportCard[]) {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
-  const display = await doc.embedFont(StandardFonts.TimesRoman);
+  const display = await doc.embedFont(StandardFonts.HelveticaBold);
   const text = await doc.embedFont(StandardFonts.Helvetica);
-  const ink = rgb(0.11, 0.1, 0.08);
-  const muted = rgb(0.36, 0.34, 0.3);
-  const accent = rgb(0.55, 0.24, 0.14);
+  const ink = rgb(0.071, 0.078, 0.102);
+  const muted = rgb(0.306, 0.333, 0.388);
+  const accent = rgb(0.239, 0.361, 0.812);
+  const paper = rgb(0.961, 0.965, 0.973);
 
   const cover = doc.addPage([612, 792]);
   cover.drawRectangle({
@@ -194,7 +204,7 @@ export async function buildSavedPdf(cards: ExportCard[]) {
     y: 0,
     width: 612,
     height: 792,
-    color: rgb(0.957, 0.941, 0.91),
+    color: paper,
   });
   cover.drawText("Snap Snacks", {
     x: 56,
@@ -222,15 +232,32 @@ export async function buildSavedPdf(cards: ExportCard[]) {
       y: 0,
       width: 612,
       height: 792,
-      color: rgb(1, 0.988, 0.973),
+      color: rgb(1, 1, 1),
     });
     let y = 736;
-    page.drawText(pdfText(card.study || card.topic).toUpperCase(), {
+    const chip = pdfText(card.study || card.topic);
+    const chipW = Math.min(516, text.widthOfTextAtSize(chip, 11) + 16);
+    const chipRgb = (hex: string) => {
+      const n = hex.replace("#", "");
+      return rgb(
+        parseInt(n.slice(0, 2), 16) / 255,
+        parseInt(n.slice(2, 4), 16) / 255,
+        parseInt(n.slice(4, 6), 16) / 255,
+      );
+    };
+    page.drawRectangle({
       x: 48,
+      y: y - 4,
+      width: chipW,
+      height: 18,
+      color: chipRgb(card.studyBg),
+    });
+    page.drawText(chip, {
+      x: 56,
       y,
-      size: 10,
+      size: 11,
       font: text,
-      color: accent,
+      color: chipRgb(card.studyFg),
     });
     y -= 28;
     y = drawLines(
@@ -279,16 +306,20 @@ export async function buildSavedPdf(cards: ExportCard[]) {
       });
       y -= 24;
     }
-    drawLines(
-      page,
-      wrap(card.insight, text, 11, 516).slice(0, 12),
-      text,
-      11,
-      48,
-      y,
-      15,
-      muted,
-    );
+    const insight = card.insight.replace(/[“”"]/g, "").trim();
+    const quote = card.quote.replace(/[“”"]/g, "").trim();
+    if (insight && insight !== quote) {
+      drawLines(
+        page,
+        wrap(card.insight, text, 11, 516).slice(0, 12),
+        text,
+        11,
+        48,
+        y,
+        15,
+        muted,
+      );
+    }
   }
   return doc.save();
 }

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import "./reel-story.css";
+import { StudyChip } from "./StudyChip";
 import { fitClass, highlightParts, speakerChip, story } from "./lib/reel-story";
 import { storyBeatAt } from "./lib/reading";
 
@@ -47,6 +48,7 @@ export function ReelStory({
       data-beat={phase}
     >
       <div className="rsStage">
+        <StudyChip study={beats.study || beats.topic || "Study"} />
         <div
           className={
             "rsBeat rsInsight " +

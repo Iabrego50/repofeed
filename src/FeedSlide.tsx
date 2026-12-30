@@ -38,6 +38,7 @@ type Props = {
   onEnded: () => void;
   globalPaused: boolean;
   onTogglePause: () => void;
+  onRevealChrome: () => void;
   onHold: (holding: boolean) => void;
 };
 
@@ -67,6 +68,7 @@ export function FeedSlide({
   onEnded,
   globalPaused,
   onTogglePause,
+  onRevealChrome,
   onHold,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
@@ -201,6 +203,7 @@ export function FeedSlide({
           onTogglePause();
         }}
         onPointerDown={() => {
+          onRevealChrome();
           held.current = false;
           clearHold();
           holdTimer.current = window.setTimeout(() => {
@@ -235,10 +238,10 @@ export function FeedSlide({
           <i style={{ width: progress * 100 + "%" }} />
         </div>
         <div className="top">
-          <span className="count">
+          <span className="count visuallyHidden">
             {index + 1} / {total}
           </span>
-          {sample ? <span className="sample">Sample</span> : null}
+          {sample ? <span className="sample visuallyHidden">Sample</span> : null}
           {globalPaused ? (
             <span className="snPaused" aria-hidden>
               <Play fill="currentColor" />
@@ -294,9 +297,6 @@ export function FeedSlide({
           </button>
         </aside>
         <div className="copy">
-          <p className="rfSub">
-            {item.study.trim() || item.topic.trim() || "Insight"}
-          </p>
           <button className="detail rfCta" onClick={onOpenDetail}>
             Read the evidence <ArrowRight size={16} />
           </button>

@@ -1,46 +1,52 @@
 /* Snap Snacks design tokens. Documented in DESIGN.md.
-   Light UI theme on :root; dark media theme on .themeMedia / the reel. */
+   Geist Sans is self-hosted from the geist package (SIL OFL 1.1). */
+
+@font-face {
+  font-family: "Geist";
+  src: url("../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  /* Light UI */
-  --paper: #f4f0e8;
-  --paper-raised: #fffcf8;
-  --paper-sunken: #efe8dc;
-  --ink: #1c1915;
-  --ink-muted: #5c564c;
-  --line: #e0d6c8;
-  --accent: #8c3e24;
-  --accent-ink: #fff8f2;
-  --accent-soft: #f3e4d8;
-  --positive: #3f5c4a;
-  --danger: #8f2d2d;
-  --focus: #8c3e24;
+  --paper: #f5f6f8;
+  --paper-raised: #ffffff;
+  --paper-sunken: #eceef2;
+  --ink: #12141a;
+  --ink-muted: #4e5563;
+  --line: #e1e4ea;
+  --accent: #3d5ccf;
+  --accent-ink: #ffffff;
+  --accent-soft: #e7ebf8;
+  --navy: #062d4e;
+  --positive: #1b844a;
+  --danger: #b42318;
+  --focus: #3d5ccf;
 
-  /* Dark media (also used when a surface sits on the reel) */
-  --media: #0b0a09;
-  --media-raised: #1a1612;
-  --media-ink: #f6f1e8;
-  --media-muted: #d9d0c3;
+  --media: #08090c;
+  --media-raised: #14161c;
+  --media-ink: #f4f6fa;
+  --media-muted: #c5cad3;
   --media-line: #ffffff33;
-  --highlight: #e4b07a;
-  --scrim: rgba(11, 10, 9, 0.62);
+  --highlight: #5fa4f9;
+  --scrim: rgba(8, 9, 12, 0.62);
 
-  /* Type */
-  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
-  --font-text: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: "Geist", "Segoe UI", sans-serif;
+  --font-text: "Geist", "Segoe UI", sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --display-sm: 1.75rem;
-  --display-md: 2.5rem;
-  --display-lg: 3.25rem;
-  --leading-tight: 1.05;
+  --display-md: 2.25rem;
+  --display-lg: 2.75rem;
+  --leading-tight: 1.08;
   --leading-body: 1.5;
-  --track-display: -0.03em;
+  --track-display: -0.035em;
 
-  /* Space */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -50,23 +56,22 @@
   --space-7: 48px;
   --touch: 44px;
 
-  /* Radius */
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
 
-  /* Elevation */
-  --shadow-1: 0 1px 2px rgba(28, 25, 21, 0.08);
-  --shadow-2: 0 8px 24px rgba(28, 25, 21, 0.12);
-  --shadow-3: 0 18px 48px rgba(11, 10, 9, 0.28);
+  --shadow-1: 0 1px 2px rgba(18, 20, 26, 0.06);
+  --shadow-2: 0 8px 24px rgba(18, 20, 26, 0.1);
+  --shadow-3: 0 18px 48px rgba(8, 9, 12, 0.28);
 
-  /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --dur-fast: 120ms;
   --dur-med: 240ms;
   --dur-slow: 320ms;
+
+  --rail: 76px;
 
   font-family: var(--font-text);
   color: var(--ink);

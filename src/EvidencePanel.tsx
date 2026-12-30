@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import Discussion from "./Discussion";
 import type { Snack } from "./data";
+import { StudyChip } from "./StudyChip";
 import { speakerChip, story } from "./lib/reel-story";
 
 export function EvidencePanel({
@@ -23,7 +24,7 @@ export function EvidencePanel({
   return (
     <aside className="evidencePanel" aria-label="Evidence">
       <div className="evidenceBody">
-        <p className="eyebrow">{item.study || item.topic}</p>
+        <StudyChip study={item.study || item.topic} />
         <h2>{beats.insight}</h2>
         {item.detail.replace(/[“”]/g, "").trim() !== beats.quote ? (
           <p className="insightCopy">{item.detail}</p>
@@ -93,7 +94,8 @@ export function EvidenceSheet({
       <button className="close icon" aria-label="Close" onClick={close}>
         <X />
       </button>
-      <p className="eyebrow">{item.study || item.topic}</p>
+      <StudyChip study={item.study || item.topic} />
+      <h2>{beats.insight}</h2>
       {beats.quote ? (
         <blockquote className="pulledQuote">
           “{beats.quote}”
@@ -102,9 +104,7 @@ export function EvidenceSheet({
             {item.study ? " · " + item.study : ""}
           </cite>
         </blockquote>
-      ) : (
-        <h2>{beats.insight}</h2>
-      )}
+      ) : null}
       {expanded ? <p className="insightCopy">{item.detail}</p> : null}
       <div className="evidenceActions">
         <button type="button" onClick={onExpand}>

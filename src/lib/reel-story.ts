@@ -90,7 +90,7 @@ export type StoryBeats = {
 
 /** Build overlay copy from reel fields only — never invent quotes or headlines. */
 export function story(r: Item): StoryBeats {
-  const insight = cleanInsight(r.title);
+  const insight = r.title.replace(/\s+/g, " ").trim();
   const fresh = (text: string) => !repeats(insight, text);
   const quote = quotes(r.detail).find(fresh) ?? "";
   const speaker = quote ? speakerFor(r) : { label: "", fallback: false };

@@ -2,50 +2,49 @@
 
 An executive research digest in a reel shell. Tokens live in `src/tokens.css`.
 
+## References
+
+The earlier RepoFeed demo (`a7ba73a`, `/demo`) is the reel reference: a full-bleed dark scene, a bold white headline, the study name under it, and a quiet right rail whose baseline lines up with the caption. Desktop there is the reel plus a discussion panel, with no left column.
+
+Short-video apps keep the right rail and the bottom caption out of each other’s way. On a 1080×1920 frame, YouTube Shorts reserves about 192px on the right for actions ([Shotcraft safe zones](https://shotcraft.video/reference/platform-safe-zones/)). This feed uses the same idea: text stops before the rail.
+
+Linear and Vercel keep a neutral canvas and let type carry the hierarchy ([Linear palette notes](https://www.webdesignhot.com/design.md/linear/), [Geist colors](https://vercel.com/geist/colors)). Axios-style brevity is the reading model: study, then the finding, then the quote ([Axios Smart Brevity](https://wan-ifra.org/2022/10/axios-publisher-offers-a-master-class-in-engagement/)).
+
 ## Type
 
-| Role | Face | Notes |
-| --- | --- | --- |
-| Display | Fraunces Variable (OFL, self-hosted) | Insight and quote. Optical size follows the headline. |
-| Text | Source Sans 3 Variable (OFL, self-hosted) | UI, evidence, captions. |
+Geist Sans, SIL Open Font License 1.1, self-hosted. One family for display and UI. Reel headlines are weight 780, about 44–52px on a 390-wide phone, leading 0.96, tracking −4%. Body is 16px / 1.5.
 
-Scale: 12 / 14 / 16 / 18 / 22 px text; display 28 / 40 / 52 px. Display tracking −3%, line-height 1.05. Body line-height 1.5.
+Satoshi and General Sans were rejected because their ITF license restricts redistribution. Bricolage was the previous pairing and is not used here.
 
 ## Color
 
-### Light UI
+Neutral paper and ink. The signature accent is Snap Blue `#3D5CCF`. That value is on [snapfinance.com](https://snapfinance.com), in the [Snap brand guide](https://brandguides.brandfolder.com/snap-brandguide/snap-colors), and on `cursor/oh-snap-branding-9050` (PR #72). Snap Dark Blue is `#062D4E`. Medium Blue `#5FA4F9` is the brand tint used for the highlighted word on dark video.
 
-| Token | Value | Use |
+| Token | Value | Contrast |
 | --- | --- | --- |
-| `--paper` | `#F4F0E8` | App background |
-| `--paper-raised` | `#FFFCF8` | Sheets, cards |
-| `--ink` | `#1C1915` | Primary text. 15.4:1 on paper |
-| `--ink-muted` | `#5C564C` | Secondary text. 6.4:1 on paper |
-| `--accent` | `#8C3E24` | Actions, links. 6.5:1 on paper |
-| `--accent-ink` | `#FFF8F2` | Text on accent. 7.1:1 |
+| `--paper` | `#F5F6F8` | |
+| `--ink` | `#12141A` | 17.0:1 on paper |
+| `--accent` | `#3D5CCF` | white on accent 5.8:1 |
+| `--navy` | `#062D4E` | white on navy 14.1:1 |
+| `--highlight` | `#5FA4F9` | 7.7:1 on media. Snap Blue itself is 3.4:1 on the dark reel, so the highlighted word uses Medium Blue. |
 
-### Dark media
+Each study gets a stable chip color from an editorial palette. Researchers can override a study color in the studio. The override stays in this browser.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--media` | `#0B0A09` | Reel ground |
-| `--media-ink` | `#F6F1E8` | Overlay text. 17.6:1 on media |
-| `--media-muted` | `#D9D0C3` | Secondary overlay. 13.0:1 on media |
-| `--highlight` | `#E4B07A` | One key word. 10.2:1 on media |
+## Reel hierarchy
 
-A scrim (`--scrim`) sits over stills and video so overlay text stays at least 4.5:1 on bright frames.
+1. Study name as a colored chip, prominent and allowed to wrap.
+2. Huge insight headline, with one word in the Snap accent.
+3. Quote, then speaker type.
 
-## Space, radius, elevation, motion
+## Space, radius, motion
 
-- Space: 4, 8, 12, 16, 24, 32, 48. Touch targets are at least 44×44 px.
-- Radius: 8, 14, 22, pill.
-- Elevation: three shadows, used on sheets and menus only.
-- Motion: 120 / 240 / 320 ms. Ease-out for entrances. Reduced motion sets durations to 0 and turns off Ken Burns.
+4/8 grid. Radii 8 / 12 / 20 / pill. Touch targets at least 44px. Reduced motion sets durations to 0.
 
 ## Reel rules
 
-- One progress bar per reel.
-- Insight holds at least 4 seconds; a quote holds at least 5 seconds. Video plays at 1× and loops until that reading window ends.
-- Save and Heard this before are separate actions, each with one name everywhere.
-- Desktop (1100px and up): studies on the left, a larger reel in the center, evidence and comments on the right.
-- Add to PPT exports the current reel. PDF of saved exports the saved set. Both are generated in the browser.
+- One thin progress bar at the top of the reel. The mobile top bar keeps the wordmark, Topics, and the profile menu. Search, Saved, and the tour live in that menu.
+- The top bar and progress fade while a reel plays, and a tap brings them back.
+- A bottom-up scrim keeps white type readable on any frame.
+- Insight holds at least 4 seconds; a quote holds at least 5 seconds. Playback is 1×.
+- Save and Heard this before stay separate.
+- Desktop is the reel and the evidence panel. There is no studies column.
