@@ -17,19 +17,20 @@
   --ink: #12141a;
   --ink-muted: #4e5563;
   --line: #e1e4ea;
-  --accent: #3d4fd6;
+  --accent: #3d5ccf;
   --accent-ink: #ffffff;
-  --accent-soft: #e8ebfb;
-  --positive: #1f7a4d;
+  --accent-soft: #e7ebf8;
+  --navy: #062d4e;
+  --positive: #1b844a;
   --danger: #b42318;
-  --focus: #3d4fd6;
+  --focus: #3d5ccf;
 
   --media: #08090c;
   --media-raised: #14161c;
   --media-ink: #f4f6fa;
   --media-muted: #c5cad3;
   --media-line: #ffffff33;
-  --highlight: #9aabff;
+  --highlight: #5fa4f9;
   --scrim: rgba(8, 9, 12, 0.62);
 
   --font-display: "Geist", "Segoe UI", sans-serif;

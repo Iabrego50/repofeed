@@ -18,22 +18,22 @@ Satoshi and General Sans were rejected because their ITF license restricts redis
 
 ## Color
 
-Neutral paper and ink, one indigo accent.
+Neutral paper and ink. The signature accent is Snap Blue `#3D5CCF` from the [Snap brand guide](https://brandguides.brandfolder.com/snap-brandguide/snap-colors), also used on `cursor/oh-snap-branding-9050`. Snap Dark Blue is `#062D4E`.
 
 | Token | Value | Contrast |
 | --- | --- | --- |
 | `--paper` | `#F5F6F8` | |
 | `--ink` | `#12141A` | 17.0:1 on paper |
-| `--ink-muted` | `#4E5563` | 6.9:1 on paper |
-| `--accent` | `#3D4FD6` | white on accent 6.4:1 |
-| `--media` | `#08090C` | |
-| `--media-ink` | `#F4F6FA` | 18.4:1 on media |
-| `--highlight` | `#9AABFF` | 9.1:1 on media |
+| `--accent` | `#3D5CCF` | white on accent 5.8:1 |
+| `--navy` | `#062D4E` | white on navy 14.1:1 |
+| `--highlight` | `#5FA4F9` | 7.7:1 on media. Snap Blue itself is 3.4:1 on the dark reel, so the highlighted word uses Medium Blue. |
+
+Each study gets a stable chip color from an editorial palette. Researchers can override a study color in the studio. The override stays in this browser.
 
 ## Reel hierarchy
 
-1. Study name, prominent and allowed to wrap.
-2. Insight headline, with one accent word.
+1. Study name as a colored chip, prominent and allowed to wrap.
+2. Huge insight headline, with one word in the Snap accent.
 3. Quote, then speaker type.
 
 ## Space, radius, motion

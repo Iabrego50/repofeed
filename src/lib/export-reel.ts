@@ -1,6 +1,7 @@
 import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 import type { Snack } from "../data";
 import { speakerChip, story } from "./reel-story";
+import { studyColor } from "./study-color";
 
 export type ExportCard = {
   id: string;
@@ -11,6 +12,8 @@ export type ExportCard = {
   topic: string;
   insight: string;
   image: string | null;
+  studyBg: string;
+  studyFg: string;
 };
 
 /** Fields that go on a slide or a digest page. Never invents a quote. */
@@ -25,6 +28,8 @@ export function exportCard(item: Snack, image: string | null = null): ExportCard
     topic: beats.topic,
     insight: item.detail.trim(),
     image,
+    studyBg: studyColor(beats.study || beats.topic).bg,
+    studyFg: studyColor(beats.study || beats.topic).fg,
   };
 }
 
@@ -117,14 +122,16 @@ export async function buildPptx(card: ExportCard) {
     });
   }
   const left = card.image ? 5.05 : 0.7;
-  slide.addText(card.study.toUpperCase(), {
+  slide.addText(card.study, {
     x: left,
-    y: 0.55,
+    y: 0.48,
     w: 7.6,
-    h: 0.32,
+    h: 0.42,
     fontFace: "Calibri",
-    fontSize: 12,
-    color: "3D4FD6",
+    fontSize: 14,
+    bold: true,
+    color: card.studyFg.replace("#", ""),
+    fill: { color: card.studyBg.replace("#", "") },
     margin: 0,
   });
   slide.addText(card.headline, {
@@ -225,12 +232,29 @@ export async function buildSavedPdf(cards: ExportCard[]) {
       color: rgb(1, 0.988, 0.973),
     });
     let y = 736;
-    page.drawText(pdfText(card.study || card.topic).toUpperCase(), {
+    const chip = pdfText(card.study || card.topic);
+    const chipW = Math.min(516, text.widthOfTextAtSize(chip, 11) + 16);
+    const chipRgb = (hex: string) => {
+      const n = hex.replace("#", "");
+      return rgb(
+        parseInt(n.slice(0, 2), 16) / 255,
+        parseInt(n.slice(2, 4), 16) / 255,
+        parseInt(n.slice(4, 6), 16) / 255,
+      );
+    };
+    page.drawRectangle({
       x: 48,
+      y: y - 4,
+      width: chipW,
+      height: 18,
+      color: chipRgb(card.studyBg),
+    });
+    page.drawText(chip, {
+      x: 56,
       y,
-      size: 10,
+      size: 11,
       font: text,
-      color: accent,
+      color: chipRgb(card.studyFg),
     });
     y -= 28;
     y = drawLines(

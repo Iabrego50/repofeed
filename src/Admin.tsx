@@ -30,6 +30,12 @@ import { Modal } from "./Feed";
 import Responses from "./Responses";
 import Invites from "./Invites";
 import { ReelStory } from "./ReelStory";
+import { StudyChip } from "./StudyChip";
+import {
+  STUDY_PALETTE,
+  readStudyOverride,
+  writeStudyOverride,
+} from "./lib/study-color";
 import "./studio.css";
 
 function videoLabel(status?: Snack["video_status"]) {
@@ -299,9 +305,9 @@ export default function Admin({
                   <Art item={r} />
                 </span>
                 <span className="meta">
-                  <small>{r.topic}</small>
+                  <StudyChip study={r.study || r.topic} />
                   <strong>{r.title}</strong>
-                  <span>{r.study}</span>
+                  <span>{r.topic}</span>
                 </span>
                 <span className={r.live ? "badge live" : "badge draft"}>
                   {r.live ? "Published" : "Draft"}
@@ -430,6 +436,23 @@ export default function Admin({
                         {field("study", "Study", 80)}
                         {field("topic", "Topic", 24)}
                       </div>
+                      <label>
+                        Study color
+                        <select
+                          value={readStudyOverride(d.study)}
+                          onChange={(e) => {
+                            writeStudyOverride(d.study, e.target.value);
+                            edit([...drafts]);
+                          }}
+                        >
+                          <option value="">Automatic</option>
+                          {STUDY_PALETTE.map((swatch) => (
+                            <option key={swatch.id} value={swatch.id}>
+                              {swatch.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       <label>
                         Speaker type
                         <input

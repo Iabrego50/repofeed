@@ -84,7 +84,7 @@ async function openFeed(page: Page) {
   await page.goto(origin + "/", { waitUntil: "networkidle" });
   const skip = page.getByRole("button", { name: /skip/i });
   if (await skip.count()) await skip.first().click();
-  await page.locator(".rsStudy").first().waitFor();
+  await page.locator(".studyChip").first().waitFor();
 }
 
 test("reel text, rail, and top bar do not overlap", async () => {
@@ -101,7 +101,7 @@ test("reel text, rail, and top bar do not overlap", async () => {
         };
         const text = [
           ...document.querySelectorAll(
-            "article.snapArticle .rsStudy, article.snapArticle .rsHeadline, article.snapArticle .rsQuote, article.snapArticle .rsSpeaker, article.snapArticle .rfCta",
+            "article.snapArticle .studyChip, article.snapArticle .rsHeadline, article.snapArticle .rsQuote, article.snapArticle .rsSpeaker, article.snapArticle .rfCta",
           ),
         ]
           .filter((el) => {
@@ -117,7 +117,7 @@ test("reel text, rail, and top bar do not overlap", async () => {
           rail,
           header: box(document.querySelector("header")),
           progress: box(document.querySelector("article.snapArticle .reelProgress")),
-          study: document.querySelector("article.snapArticle .rsStudy")?.textContent || "",
+          study: document.querySelector("article.snapArticle .studyChip")?.textContent || "",
         };
       });
       expect(report.study.length).toBeGreaterThan(20);
