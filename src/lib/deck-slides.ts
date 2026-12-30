@@ -1,6 +1,7 @@
 import type { EngagementScope, ReelStats } from "./deck-engagement";
 import {
-  photoForReel,
+  deckPhoto,
+  photoForDeck,
   titlePhoto,
   type DeckPhoto,
 } from "./deck-photos";
@@ -71,6 +72,7 @@ export type EvidenceTile = {
 export type TitleSlide = {
   kind: "title";
   number: number;
+  deckTitle: string;
   title: string;
   subtitle: string;
   date: string;
@@ -78,30 +80,56 @@ export type TitleSlide = {
   photo: DeckPhoto;
 };
 
+export type SummaryInsight = {
+  id: string;
+  headline: string;
+  quote: string;
+  speaker: string;
+  study: string;
+  studyBg: string;
+  studyFg: string;
+  soWhat: string;
+};
+
 export type SummarySlide = {
   kind: "summary";
   number: number;
-  insights: {
-    headline: string;
-    quote: string;
-    speaker: string;
-    study: string;
-    studyBg: string;
-    studyFg: string;
-    evidence: EvidenceTile[];
-  }[];
+  deckTitle: string;
+  orderedBySignal: boolean;
+  insights: SummaryInsight[];
 };
 
 export type GlanceSlide = {
   kind: "glance";
   number: number;
+  deckTitle: string;
   tiles: MetricTile[];
   chart: GlanceChart | null;
+};
+
+export type SignalRow = {
+  rank: number;
+  insightIndex: number;
+  headline: string;
+  study: string;
+  studyBg: string;
+  heard: number;
+  agree: number;
+  score: number;
+};
+
+export type SignalSlide = {
+  kind: "signal";
+  number: number;
+  deckTitle: string;
+  heardLabel: string;
+  rows: SignalRow[];
 };
 
 export type SectionSlide = {
   kind: "section";
   number: number;
+  deckTitle: string;
   study: string;
   studyBg: string;
   studyFg: string;
@@ -113,43 +141,41 @@ export type SectionSlide = {
   photo: DeckPhoto;
 };
 
+export type ReactionPart = {
+  key: "agree" | "surprised" | "pushBack";
+  value: number;
+  label: string;
+};
+
 export type InsightSlide = {
   kind: "insight";
   number: number;
+  deckTitle: string;
   card: ExportCard;
   insightIndex: number;
   layout: 0 | 1 | 2;
   evidence: EvidenceTile[];
+  reactions: ReactionPart[];
   photo: DeckPhoto;
 };
 
 export type QuoteWallSlide = {
   kind: "quotes";
   number: number;
+  deckTitle: string;
   quotes: ExportCard[];
-};
-
-export type ThemesSlide = {
-  kind: "themes";
-  number: number;
-  groups: {
-    study: string;
-    studyBg: string;
-    studyFg: string;
-    headlines: string[];
-    quotes: string[];
-    speakers: string[];
-  }[];
 };
 
 export type NextStepsSlide = {
   kind: "next";
   number: number;
+  deckTitle: string;
 };
 
 export type AppendixSlide = {
   kind: "appendix";
   number: number;
+  deckTitle: string;
   date: string;
   reelCount: number;
   studies: { name: string; count: number }[];
@@ -159,16 +185,25 @@ export type AppendixSlide = {
   photoIds: string[];
 };
 
+export type CloseSlide = {
+  kind: "close";
+  number: number;
+  deckTitle: string;
+  studies: StudyRef[];
+  photo: DeckPhoto;
+};
+
 export type DeckSlide =
   | TitleSlide
   | SummarySlide
   | GlanceSlide
+  | SignalSlide
   | SectionSlide
   | InsightSlide
   | QuoteWallSlide
-  | ThemesSlide
   | NextStepsSlide
-  | AppendixSlide;
+  | AppendixSlide
+  | CloseSlide;
 
 export const NEXT_STEP_PROMPTS = [
   { step: "Add recommendation", owner: "Add owner", due: "Add due date" },
@@ -227,15 +262,61 @@ export function textBlockHeight(lines: number, fontPt: number, leading = 1.22) {
   return (Math.max(1, lines) * fontPt * leading) / 72;
 }
 
-/** Headline size that stays in the 32–40pt scale until a long line must shrink. */
+/** Headline size on the 36–44pt scale. Very long lines step down only to stay inside the slide. */
 export function headlinePointSize(headline: string) {
   const n = headline.trim().length;
-  if (n > 120) return 24;
+  if (n > 118) return 28;
+  if (n > 96) return 32;
+  if (n > 72) return 36;
+  if (n > 48) return 40;
+  return 44;
+}
+
+/** Quote size stays in the 24–28pt range the readout is set in. */
+export function quotePointSize(quote: string) {
+  const n = quote.trim().length;
+  if (n > 150) return 24;
   if (n > 96) return 26;
-  if (n > 78) return 28;
-  if (n > 58) return 32;
-  if (n > 40) return 34;
-  return 36;
+  return 28;
+}
+
+function wrapWords(text: string, widthIn: number, fontPt: number, em = 0.5) {
+  const chars = Math.max(8, Math.floor((widthIn * 72) / (fontPt * em)));
+  const lines: string[] = [];
+  let current = "";
+  for (const word of text.trim().split(/\s+/).filter(Boolean)) {
+    const next = current ? current + " " + word : word;
+    if (current && next.length > chars) {
+      lines.push(current);
+      current = word;
+    } else current = next;
+  }
+  if (current) lines.push(current);
+  return lines.length ? lines : [""];
+}
+
+/** Wrap a headline and pull a word down when the last line would be a single orphan. */
+export function balanceHeadline(text: string, widthIn: number, fontPt: number) {
+  const lines = wrapWords(text, widthIn, fontPt);
+  if (lines.length < 2) return lines;
+  const lastWords = lines[lines.length - 1].split(" ");
+  const prevWords = lines[lines.length - 2].split(" ");
+  if (lastWords.length === 1 && prevWords.length >= 3) {
+    const moved = prevWords.pop();
+    if (moved) {
+      lines[lines.length - 2] = prevWords.join(" ");
+      lines[lines.length - 1] = moved + " " + lastWords[0];
+    }
+  }
+  return lines;
+}
+
+export function shortHeadline(headline: string, max = 36) {
+  const text = headline.trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return (space > 14 ? cut.slice(0, space) : cut).trim() + "…";
 }
 
 export function titlePointSize(title: string) {
@@ -310,6 +391,85 @@ export function evidenceTiles(card: ExportCard): EvidenceTile[] {
   return tiles;
 }
 
+/** The three primary counts on an insight slide. Reactions are drawn separately. */
+export function primaryEvidence(card: ExportCard): EvidenceTile[] {
+  return evidenceTiles(card).filter((tile) =>
+    tile.key === "heard" || tile.key === "saves" || tile.key === "comments",
+  );
+}
+
+/** Reaction parts for the slim stacked bar. Omitted when every reaction is zero or missing. */
+export function reactionParts(card: ExportCard): ReactionPart[] {
+  const stats = card.stats;
+  if (!stats) return [];
+  const parts: ReactionPart[] = [];
+  const add = (key: ReactionPart["key"], label: string) => {
+    const value = stats[key];
+    if (positive(value ?? null)) parts.push({ key, value: value as number, label });
+  };
+  add("agree", "Agree");
+  add("surprised", "Surprised");
+  add("pushBack", "Push back");
+  return parts;
+}
+
+/**
+ * Rank insights by heard-this-before plus agree.
+ * Returns null unless every selected reel has both counts and at least one score is above zero.
+ */
+export function signalRows(cards: ExportCard[]): SignalRow[] | null {
+  if (!cards.length) return null;
+  const rows: SignalRow[] = [];
+  for (const [index, card] of cards.entries()) {
+    const heard = card.stats?.heard;
+    const agree = card.stats?.agree;
+    if (!known(heard) || !known(agree)) return null;
+    rows.push({
+      rank: 0,
+      insightIndex: index + 1,
+      headline: card.headline,
+      study: card.study,
+      studyBg: card.studyBg,
+      heard,
+      agree,
+      score: heard + agree,
+    });
+  }
+  if (!rows.some((row) => row.score > 0)) return null;
+  rows.sort((a, b) => b.score - a.score || a.insightIndex - b.insightIndex);
+  return rows.map((row, index) => ({ ...row, rank: index + 1 }));
+}
+
+/** One factual line from the counts on this reel. Empty when the counts cannot support a distinct point. */
+export function soWhatLine(card: ExportCard, cards: ExportCard[]) {
+  const ranked = cards.length > 1 ? signalRows(cards) : null;
+  if (ranked) {
+    const mine = ranked.find(
+      (row) => row.headline === card.headline && row.study === card.study,
+    );
+    const top = ranked[0];
+    const uniqueTop =
+      mine &&
+      top &&
+      mine.score === top.score &&
+      ranked.filter((row) => row.score === top.score).length === 1;
+    if (uniqueTop && mine && mine.score > 0) {
+      return "Strongest signal in this deck.";
+    }
+  }
+  const agree = card.stats?.agree;
+  const pushBack = card.stats?.pushBack;
+  if (known(agree) && known(pushBack) && pushBack > agree && pushBack > 0) {
+    return "Push back is higher than agree on this reel.";
+  }
+  const comments = card.stats?.comments;
+  const heard = card.stats?.heard;
+  if (known(comments) && known(heard) && comments > heard && comments > 0) {
+    return "Comments outnumber heard-this-before marks on this reel.";
+  }
+  return "";
+}
+
 export function glanceTiles(cards: ExportCard[]): MetricTile[] {
   const groups = groupCardsByStudy(cards);
   const quotes = cards.filter((card) => card.quote.trim()).length;
@@ -363,8 +523,8 @@ export function glanceTiles(cards: ExportCard[]): MetricTile[] {
   return tiles;
 }
 
-function shortLabel(_headline: string, index: number) {
-  return String(index + 1).padStart(2, "0");
+function insightLabel(headline: string, index: number) {
+  return String(index + 1).padStart(2, "0") + "  " + headline.trim();
 }
 
 function seriesIfAny(
@@ -417,8 +577,8 @@ export function glanceChart(cards: ExportCard[]): GlanceChart | null {
     const stats = card.stats;
     if (stats) {
       const pairs: [string, number | null | undefined][] = [
-        [heardLabel(card.heardScope), stats.heard],
-        [saveLabel(card.saveScope), stats.saves],
+        ["Heard before", stats.heard],
+        ["Saves", stats.saves],
         ["Comments", stats.comments],
         ["Agree", stats.agree],
         ["Surprised", stats.surprised],
@@ -436,7 +596,7 @@ export function glanceChart(cards: ExportCard[]): GlanceChart | null {
       }
     }
   }
-  const labels = cards.map((card, index) => shortLabel(card.headline, index));
+  const labels = cards.map((card, index) => insightLabel(card.headline, index));
   const heard = completeSeries(
     seriesIfAny(cards, "heard", heardLabel(cards[0]?.heardScope)),
   );
@@ -524,7 +684,7 @@ export function insightNotes(card: ExportCard, sample = false) {
     const attribution = [card.speaker, card.study].filter(Boolean).join(" · ");
     if (attribution) lines.push(attribution);
   }
-  const evidence = evidenceTiles(card);
+  const evidence = [...primaryEvidence(card), ...reactionParts(card)];
   if (evidence.length) {
     lines.push(
       "",
@@ -547,15 +707,16 @@ export type DeckPlanOptions = {
 };
 
 /**
- * Readout order: title, summary, at a glance, study sections only when a
- * study has two or more reels, insight slides, quote wall, themes when there
- * are three or more reels, editable next steps, then sources.
+ * Readout order: title, summary, at a glance, signal strength when the counts
+ * exist, study sections only when a study has two or more reels, insight
+ * slides, quote wall, editable next steps, sources, then the close.
  */
 export function deckPlan(
   title: string,
   cards: ExportCard[],
   date = formatDeckDate(),
 ): DeckSlide[] {
+  const deckTitle = title.trim() || "Research deck";
   const groups = groupCardsByStudy(cards);
   const studies = groups.map((group) => ({
     name: group.study,
@@ -563,14 +724,22 @@ export function deckPlan(
     fg: group.studyFg,
   }));
   const quotes = cards.filter((card) => card.quote.trim());
-  const summaryInsights = cards.slice(0, Math.min(5, cards.length)).map((card) => ({
+  const ranked = signalRows(cards);
+  const summarySource = ranked
+    ? ranked
+        .slice(0, 3)
+        .map((row) => cards[row.insightIndex - 1])
+        .filter((card): card is ExportCard => Boolean(card))
+    : cards.slice(0, Math.min(3, cards.length));
+  const summaryInsights = summarySource.map((card) => ({
+    id: card.id,
     headline: card.headline,
     quote: card.quote,
     speaker: card.speaker,
     study: card.study,
     studyBg: card.studyBg,
     studyFg: card.studyFg,
-    evidence: evidenceTiles(card),
+    soWhat: soWhatLine(card, cards),
   }));
   const slides: DeckSlide[] = [];
   const push = (slide: DeckSlide) => {
@@ -580,7 +749,8 @@ export function deckPlan(
   push({
     kind: "title",
     number: 0,
-    title: title.trim() || "Research deck",
+    deckTitle,
+    title: deckTitle,
     subtitle: "UX research readout",
     date,
     studies,
@@ -589,25 +759,40 @@ export function deckPlan(
   push({
     kind: "summary",
     number: 0,
+    deckTitle,
+    orderedBySignal: Boolean(ranked) && cards.length > 1,
     insights: summaryInsights,
   });
   push({
     kind: "glance",
     number: 0,
+    deckTitle,
     tiles: glanceTiles(cards),
     chart: glanceChart(cards),
   });
+  if (ranked && cards.length > 1) {
+    push({
+      kind: "signal",
+      number: 0,
+      deckTitle,
+      heardLabel: heardLabel(cards[0]?.heardScope),
+      rows: ranked,
+    });
+  }
 
   const multi = groups.filter((group) => group.cards.length >= 2);
   let insightIndex = 0;
-  const photoIds = [titlePhoto().id];
+  const closePhoto = deckPhoto("research-wall");
+  const usedPhotos = new Set<string>([titlePhoto().id, closePhoto.id]);
+  const photoIds = [titlePhoto().id, closePhoto.id];
   groups.forEach((group) => {
     if (group.cards.length >= 2) {
-      const sectionPhoto = photoForReel(group.cards[0], 0);
+      const sectionPhoto = photoForDeck(group.cards[0], 0, usedPhotos);
       photoIds.push(sectionPhoto.id);
       push({
         kind: "section",
         number: 0,
+        deckTitle,
         study: group.study,
         studyBg: group.studyBg,
         studyFg: group.studyFg,
@@ -620,40 +805,29 @@ export function deckPlan(
       });
     }
     for (const card of group.cards) {
-      const reelPhoto = photoForReel(card, insightIndex);
+      const reelPhoto = photoForDeck(card, insightIndex, usedPhotos);
       photoIds.push(reelPhoto.id);
       push({
         kind: "insight",
         number: 0,
+        deckTitle,
         card,
         insightIndex: insightIndex + 1,
         layout: (insightIndex % 3) as 0 | 1 | 2,
-        evidence: evidenceTiles(card),
+        evidence: primaryEvidence(card),
+        reactions: reactionParts(card),
         photo: reelPhoto,
       });
       insightIndex += 1;
     }
   });
 
-  push({ kind: "quotes", number: 0, quotes });
-  if (cards.length >= 3) {
-    push({
-      kind: "themes",
-      number: 0,
-      groups: groups.map((group) => ({
-        study: group.study,
-        studyBg: group.studyBg,
-        studyFg: group.studyFg,
-        headlines: group.cards.map((card) => card.headline),
-        quotes: group.cards.map((card) => card.quote),
-        speakers: group.cards.map((card) => card.speaker),
-      })),
-    });
-  }
-  push({ kind: "next", number: 0 });
+  push({ kind: "quotes", number: 0, deckTitle, quotes });
+  push({ kind: "next", number: 0, deckTitle });
   push({
     kind: "appendix",
     number: 0,
+    deckTitle,
     date,
     reelCount: cards.length,
     studies: groups.map((group) => ({
@@ -669,6 +843,13 @@ export function deckPlan(
     heardScope: cards[0]?.heardScope ?? "account",
     saveScope: cards[0]?.saveScope ?? "account",
     photoIds,
+  });
+  push({
+    kind: "close",
+    number: 0,
+    deckTitle,
+    studies,
+    photo: closePhoto,
   });
 
   return slides.map((slide, index) => ({ ...slide, number: index + 1 }));

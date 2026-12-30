@@ -1,12 +1,16 @@
 import { expect, test } from "vitest";
 import { seed } from "../data";
 import {
+  balanceHeadline,
   deckPlan,
   evidenceTiles,
   glanceChart,
   glanceTiles,
   groupCardsByStudy,
   insightNotes,
+  primaryEvidence,
+  reactionParts,
+  soWhatLine,
 } from "./deck-slides";
 import { photoForReel } from "./deck-photos";
 import { exportCard } from "./export-reel";
@@ -37,7 +41,7 @@ function withStats(
   };
 }
 
-test("deck plan skips one-reel dividers and adds glance, quotes, and sources", () => {
+test("deck plan skips one-reel dividers and adds glance, quotes, sources, and a close", () => {
   const slides = deckPlan(
     "Board readout",
     cards.slice(0, 3),
@@ -51,9 +55,9 @@ test("deck plan skips one-reel dividers and adds glance, quotes, and sources", (
     "insight",
     "insight",
     "quotes",
-    "themes",
     "next",
     "appendix",
+    "close",
   ]);
   expect(slides[0]).toMatchObject({
     kind: "title",
@@ -61,13 +65,17 @@ test("deck plan skips one-reel dividers and adds glance, quotes, and sources", (
     subtitle: "UX research readout",
     date: "December 30, 2026",
   });
-  expect(slides.at(-1)).toMatchObject({
+  expect(slides.at(-2)).toMatchObject({
     kind: "appendix",
     reelCount: 3,
   });
+  expect(slides.at(-1)).toMatchObject({
+    kind: "close",
+    photo: { id: "research-wall" },
+  });
 });
 
-test("a study with two reels gets a divider, and one reel skips themes", () => {
+test("a study with two reels gets a divider, and signal strength appears only with counts", () => {
   const pair = [
     exportCard({ ...seed[0], id: "a", study: "Checkout interviews" }),
     exportCard({ ...seed[2], id: "c", study: "Checkout interviews" }),
@@ -82,6 +90,7 @@ test("a study with two reels gets a divider, and one reel skips themes", () => {
     "quotes",
     "next",
     "appendix",
+    "close",
   ]);
   const divider = deckPlan("Pair", pair).find((slide) => slide.kind === "section");
   expect(divider).toMatchObject({
@@ -97,6 +106,22 @@ test("a study with two reels gets a divider, and one reel skips themes", () => {
     "quotes",
     "next",
     "appendix",
+    "close",
+  ]);
+  const ranked = [
+    withStats(cards[0], { heard: 4, agree: 2 }),
+    withStats(cards[1], { heard: 9, agree: 1 }),
+    withStats(cards[2], { heard: 3, agree: 3 }),
+  ];
+  expect(deckPlan("Ranked", ranked).map((slide) => slide.kind)).toContain("signal");
+  expect(
+    deckPlan("One ranked", [withStats(cards[0], { heard: 4, agree: 2 })]).map(
+      (slide) => slide.kind,
+    ),
+  ).not.toContain("signal");
+  const signal = deckPlan("Ranked", ranked).find((slide) => slide.kind === "signal");
+  expect(signal?.kind === "signal" && signal.rows.map((row) => row.score)).toEqual([
+    10, 6, 6,
   ]);
 });
 
@@ -131,9 +156,14 @@ test("zero engagement is omitted and a real count is kept", () => {
     "saves",
     "agree",
   ]);
+  expect(primaryEvidence(lively).map((tile) => tile.key)).toEqual([
+    "heard",
+    "saves",
+  ]);
+  expect(reactionParts(lively).map((part) => part.key)).toEqual(["agree"]);
   expect(glanceChart([lively])?.labels).toEqual([
-    "Heard this before",
-    "Your saves",
+    "Heard before",
+    "Saves",
     "Agree",
   ]);
   expect(glanceChart([lively])?.series[0]?.values).toEqual([4, 2, 3]);
@@ -180,6 +210,10 @@ test("complete heard and save counts still chart by insight", () => {
       { name: "Heard this before", values: [4, 3] },
       { name: "Your saves", values: [2, 1] },
     ],
+    labels: [
+      "01  " + cards[0].headline,
+      "02  " + cards[1].headline,
+    ],
   });
 });
 
@@ -197,9 +231,7 @@ test("reel photos follow study keywords and stay stable", () => {
     headline: "Customers want to see the total cost earlier",
   });
   expect(checkout.id).toBe(again.id);
-  expect(["checkout-counter", "furniture-shop", "living-room"]).toContain(
-    checkout.id,
-  );
+  expect(["phone-checkout", "phone-terminal"]).toContain(checkout.id);
   expect(
     photoForReel({
       id: "sample1",
@@ -218,11 +250,64 @@ test("reel photos follow study keywords and stay stable", () => {
       headline:
         "Customers still cannot tell the full repayment total until the very last checkout step",
     }).id,
-  ).toMatch(/checkout-counter|furniture-shop|living-room/);
+  ).toMatch(/phone-checkout|phone-terminal/);
+  expect(
+    photoForReel({
+      id: "support-1",
+      topic: "Support",
+      study: "Support diary study",
+      headline: "A reminder can prevent a support call",
+    }).id,
+  ).toMatch(/research-wall|workshop-notes/);
   const insight = plan.find((slide) => slide.kind === "insight");
   expect(insight?.kind === "insight" && insight.photo.src.startsWith("/deck-photos/")).toBe(
     true,
   );
+});
+
+test("a so-what line is written only from counts on the reel", () => {
+  expect(soWhatLine(cards[0], cards.slice(0, 3))).toBe("");
+  const ranked = cards.slice(0, 3).map((card, index) =>
+    withStats(card, { heard: 4 - index, agree: 2 }),
+  );
+  expect(soWhatLine(ranked[0], ranked)).toBe("Strongest signal in this deck.");
+  const quiet = withStats(cards[0], {});
+  expect(soWhatLine(quiet, [quiet])).toBe("");
+  const lively = withStats(cards[0], { agree: 4, pushBack: 1 });
+  expect(soWhatLine(lively, [lively])).toBe("");
+  const contested = withStats(cards[0], { agree: 1, pushBack: 3 });
+  expect(soWhatLine(contested, [contested])).toBe(
+    "Push back is higher than agree on this reel.",
+  );
+});
+
+test("a deck does not reuse the same study photo on consecutive checkout reels", () => {
+  const pair = [
+    exportCard({ ...seed[0], id: "checkout-a", study: "Checkout interviews", topic: "Checkout" }),
+    exportCard({ ...seed[1], id: "checkout-b", study: "Checkout interviews", topic: "Checkout" }),
+  ];
+  const photos = deckPlan("Pair", pair)
+    .filter((slide) => slide.kind === "insight")
+    .map((slide) => (slide.kind === "insight" ? slide.photo.id : ""));
+  expect(new Set(photos).size).toBe(photos.length);
+  expect(
+    photoForReel({
+      id: "merchant-1",
+      topic: "Checkout",
+      study: "Merchant interviews",
+      headline: "Store associates need simpler language",
+    }).id,
+  ).toMatch(/tech-store|phone-checkout|card-terminal/);
+});
+
+test("headline balancing keeps a short last word with the line before it", () => {
+  const lines = balanceHeadline(
+    "Customers want to see the total cost earlier",
+    3.2,
+    28,
+  );
+  expect(lines.at(-1)?.split(" ").length).toBeGreaterThan(1);
+  expect(lines.join(" ")).toBe("Customers want to see the total cost earlier");
 });
 
 test("insight notes keep the full detail and quote", () => {

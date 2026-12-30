@@ -735,10 +735,13 @@ article:has(.reelStory) .rfCta {
   opacity: 0.46;
 }
 .deckSection .deckPhotoScrim {
-  background: rgba(6, 45, 78, 0.28);
+  background: rgba(6, 45, 78, 0.52);
 }
-.deckSection .deckPhotoScrimStudy {
-  opacity: 0.5;
+.deckSectionRail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10px;
+  z-index: 1;
 }
 .deckLayout0 aside,
 .deckLayout2 aside {
@@ -750,7 +753,7 @@ article:has(.reelStory) .rfCta {
 }
 .deckLayout0 aside > :not(.deckPhotoFill):not(.deckPhotoScrim),
 .deckLayout2 aside > :not(.deckPhotoFill):not(.deckPhotoScrim),
-.deckSection > :not(.deckPhotoFill):not(.deckPhotoScrim) {
+.deckSection > :not(.deckPhotoFill):not(.deckPhotoScrim):not(.deckSectionRail) {
   position: relative;
   z-index: 1;
 }
@@ -865,11 +868,12 @@ article:has(.reelStory) .rfCta {
 }
 .deckSectionHeads li {
   display: grid;
+  align-content: center;
   gap: 4px;
-  padding: 12px 16px;
+  padding: 14px 18px;
   background: #fff;
   color: #12141a;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -1086,9 +1090,16 @@ article:has(.reelStory) .rfCta {
 .deckInsightCards .deckChip {
   grid-column: 1 / -1;
 }
-.deckInsightCards strong {
-  font-size: 22px;
-  line-height: 1.2;
+.deckInsightCards strong,
+.deckInsightCards h3 {
+  grid-column: 1 / -1;
+  font-size: 26px;
+  line-height: 1.12;
+  font-weight: 700;
+}
+.deckInsightCards h3 em {
+  color: #3d5ccf;
+  font-style: normal;
 }
 .deckInsightCards[data-count="4"] strong,
 .deckInsightCards[data-count="5"] strong {
@@ -1188,6 +1199,16 @@ article:has(.reelStory) .rfCta {
   font-size: 16px;
 }
 .deckTiles li.isDark span { color: #5fa4f9; }
+.deckTiles.isDense li {
+  padding: 8px 10px;
+  border-top: 3px solid #3d5ccf;
+}
+.deckTiles.isDense li:first-child { border-top-color: #062d4e; }
+.deckTiles.isDense strong { font-size: 26px; }
+.deckTiles.isDense span {
+  margin-top: 4px;
+  font-size: 12px;
+}
 .deckChart {
   display: flex;
   flex-direction: column;
@@ -2004,8 +2025,6 @@ article:has(.reelStory) .rfCta {
   color: #4e5563;
   font-size: 16px;
 }
-.deckLayout0 .deckFooter { left: calc(38% + 48px); }
-.deckLayout2 .deckFooter { left: calc(38% + 48px); }
 .deckFooter.isDark { color: #fff; }
 .deckEmpty,
 .deckEmptyQuotes {
@@ -2080,3 +2099,296 @@ article:has(.reelStory) .rfCta {
 .phoneFrame .rsBeat.snXDense .rsHeadline {
   font-size: 18px;
 }
+
+/* Pass 3 readout: quote panels, evidence strips, signal, and close. */
+.deckTiles li {
+  border-top: 6px solid #3d5ccf;
+}
+.deckTiles li:first-child { border-top-color: #062d4e; }
+.deckInsightCards[data-count="2"] em,
+.deckInsightCards[data-count="3"] em {
+  display: block;
+  margin-top: 10px;
+  padding: 0;
+  background: transparent;
+  color: #4e5563;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.deckInsightCards article p {
+  margin: 8px 0 0;
+  color: #062d4e;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.deckSoWhat {
+  margin: 16px 0 0;
+  color: #062d4e;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.deckInsight.deckLayout0,
+.deckInsight.deckLayout1 {
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  padding-bottom: 42px;
+}
+.deckInsight.deckLayout1 {
+  grid-template-columns: minmax(0, 1fr) 44%;
+}
+.deckInsight.deckLayout1 aside { order: 2; }
+.deckInsight.deckLayout1 .deckSlideCopy { order: 1; }
+.deckInsight aside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow: hidden;
+  background: #062d4e;
+}
+.deckInsight .deckPhotoScrim {
+  background: rgba(6, 45, 78, 0.34);
+}
+.deckInsightBody {
+  margin: 16px 0 0;
+  color: #5c6570;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.deckQuotePanel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 58%;
+  padding: 28px 32px 28px;
+  background: #062d4e;
+  color: #fff;
+}
+.deckQuotePanel blockquote {
+  margin: 0;
+  padding-left: 8px;
+  font-style: italic;
+  line-height: 1.28;
+}
+.deckQuotePanel .deckQuoteMark {
+  margin-left: -6px;
+  color: #5fa4f9;
+  font-size: 56px;
+  line-height: 0.7;
+}
+.deckInsight .deckSlideCopy {
+  padding: 36px 44px 64px;
+}
+.deckInsight h3 {
+  margin: 0;
+  line-height: 1.08;
+  font-weight: 700;
+}
+.deckStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+.deckStrip[data-count="1"] { grid-template-columns: 1fr; }
+.deckStrip[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.deckStrip li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 12px 12px 10px;
+  background: #fff;
+}
+.deckStrip i {
+  width: 10px;
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: #5fa4f9;
+}
+.deckStrip strong {
+  color: #062d4e;
+  font-size: 28px;
+  line-height: 1;
+}
+.deckStrip span {
+  grid-column: 2;
+  color: #4e5563;
+  font-size: 14px;
+}
+.deckReactions { margin-top: 12px; }
+.deckReactionTrack {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  background: #e1e4ea;
+}
+.deckReactionTrack i { display: block; height: 100%; }
+.deckReactionTrack i[data-key="agree"] { background: #5fa4f9; }
+.deckReactionTrack i[data-key="surprised"] { background: #3d5ccf; }
+.deckReactionTrack i[data-key="pushBack"] { background: #8aa0b8; }
+.deckReactions p {
+  margin: 6px 0 0;
+  color: #4e5563;
+  font-size: 14px;
+}
+.deckLayout2 {
+  position: relative;
+  background: #062d4e;
+}
+.deckLayout2 .deckPhotoScrim { background: rgba(6, 45, 78, 0.42); }
+.deckNavyCard {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 64%;
+  height: calc(100% - 72px);
+  margin: 28px 0 0 36px;
+  padding: 28px 32px 48px;
+  background: #062d4e;
+  color: #fff;
+}
+.deckNavyCard .deckKicker,
+.deckNavyCard .deckStudyName { color: #5fa4f9; }
+.deckNavyCard h3,
+.deckNavyCard blockquote { color: #fff; }
+.deckNavyCard h3 em { color: #5fa4f9; }
+.deckNavyCard blockquote {
+  margin: 0;
+  font-style: italic;
+  line-height: 1.28;
+}
+.deckNavyCard .deckStrip li { background: #123e66; }
+.deckNavyCard .deckStrip strong { color: #fff; }
+.deckNavyCard .deckStrip span,
+.deckNavyCard .deckReactions p { color: #fff; }
+.deckNavyCard .deckWho { margin-top: 0; }
+.deckSignal,
+.deckClose {
+  position: absolute;
+  padding: 36px 48px 64px;
+}
+.deckClose {
+  display: grid;
+  grid-template-columns: 54% minmax(0, 1fr);
+  padding: 0;
+  background: #062d4e;
+  color: #fff;
+}
+.deckCloseCopy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 40px 72px;
+  background: #062d4e;
+  box-shadow: inset 10px 0 0 #3d5ccf;
+}
+.deckClosePhoto {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+.deckClose .deckPhotoScrim { background: rgba(6, 45, 78, 0.32); }
+.deckClose h3 { font-size: 72px; }
+.deckClose .deckSubtitle { color: #5fa4f9; font-size: 32px; }
+.deckClose .deckKicker { color: #5fa4f9; }
+.deckClose .deckFooter { left: 40px; right: 40px; }
+.deckSignalRows {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.deckSignalRows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 72px;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+.deckSignalTrack {
+  display: flex;
+  height: 16px;
+  overflow: hidden;
+  background: #e7ebf1;
+}
+.deckSignalTrack i,
+.deckSignalTrack em {
+  display: block;
+  height: 100%;
+}
+.deckSignalTrack i { background: #3d5ccf; }
+.deckSignalTrack em { background: #062d4e; }
+.deckChart.isHorizontal .deckBars {
+  display: grid;
+  gap: 8px;
+}
+.deckChart.isHorizontal .deckBarGroup {
+  display: grid;
+  grid-template-columns: minmax(148px, 38%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.deckChart.isHorizontal .deckBarGroup span {
+  grid-column: 1;
+  grid-row: 1;
+  margin-top: 0;
+  overflow: visible;
+  white-space: normal;
+}
+.deckChart.isHorizontal .deckBarCols {
+  grid-column: 2;
+  grid-row: 1;
+}
+.deckChart.isHorizontal .deckBarTrack {
+  display: block;
+  width: 100%;
+  height: 16px;
+}
+.deckChart.isHorizontal .deckBarTrack i {
+  display: block;
+  height: 100%;
+}
+.deckFooter {
+  gap: 12px;
+  align-items: center;
+}
+.deckBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #062d4e;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.deckBrand i {
+  width: 10px;
+  height: 10px;
+  background: #062d4e;
+}
+.deckFooter.isDark .deckBrand,
+.deckFooter.isDark .deckBrand i { color: #5fa4f9; background: transparent; }
+.deckFooter.isDark .deckBrand i { background: #5fa4f9; }
+.deckFooterTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.deckLayout2 .deckFooter { color: #c5cad3; }
+.deckSummarySolo {
+  grid-template-columns: 40% minmax(0, 1fr);
+}
+.deckSummarySolo .deckQuotePanel { min-height: 100%; }

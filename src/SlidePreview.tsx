@@ -1,78 +1,142 @@
 import type { ReactNode } from "react";
-import type { DeckSlide, EvidenceTile } from "./lib/deck-slides";
-import { highlightRuns, NEXT_STEP_PROMPTS } from "./lib/deck-slides";
+import type { DeckSlide, InsightSlide } from "./lib/deck-slides";
+import {
+  balanceHeadline,
+  headlinePointSize,
+  highlightRuns,
+  NEXT_STEP_PROMPTS,
+  quotePointSize,
+} from "./lib/deck-slides";
 
 function Frame({ children }: { children: ReactNode }) {
   return <div className="deckSlideFrame">{children}</div>;
 }
 
-function Footer({ number, dark }: { number: number; dark?: boolean }) {
+function Footer({
+  number,
+  title,
+  dark,
+}: {
+  number: number;
+  title: string;
+  dark?: boolean;
+}) {
   return (
     <div className={"deckFooter" + (dark ? " isDark" : "")}>
-      <span>Snap Snacks</span>
+      <span className="deckBrand">
+        <i aria-hidden="true" />
+        Snap Snacks
+      </span>
+      <span className="deckFooterTitle">{title}</span>
       <span>{number}</span>
     </div>
   );
 }
 
-function Headline({ text }: { text: string }) {
+function Headline({
+  text,
+  widthIn,
+  fontPt,
+}: {
+  text: string;
+  widthIn: number;
+  fontPt: number;
+}) {
   const hit = highlightRuns(text);
+  const lines = balanceHeadline(text, widthIn, fontPt);
   return (
-    <h3>
-      {hit.before}
-      {hit.highlight ? <em>{hit.highlight}</em> : null}
-      {hit.after}
+    <h3 style={{ fontSize: fontPt }}>
+      {lines.map((line, index) => {
+        const words = line.split(" ");
+        const at = words.findIndex(
+          (word) =>
+            word.replace(/[^\p{L}\p{N}’']/gu, "") ===
+            hit.highlight.replace(/[^\p{L}\p{N}’']/gu, ""),
+        );
+        return (
+          <span key={line + index}>
+            {at < 0 ? (
+              line
+            ) : (
+              <>
+                {at ? words.slice(0, at).join(" ") + " " : ""}
+                <em>{words[at]}</em>
+                {at < words.length - 1 ? " " + words.slice(at + 1).join(" ") : ""}
+              </>
+            )}
+            {index < lines.length - 1 ? <br /> : null}
+          </span>
+        );
+      })}
     </h3>
   );
 }
 
-function Evidence({
-  tiles,
-  filler,
-}: {
-  tiles: EvidenceTile[];
-  filler?: { bg: string; fg: string; label: string };
-}) {
+function EvidenceStrip({ tiles }: { tiles: InsightSlide["evidence"] }) {
   if (!tiles.length) return null;
-  const shown = tiles.slice(0, 6);
-  const showFill = Boolean(filler) && shown.length === 5;
   return (
-    <ul
-      className="deckEvidence"
-      data-count={shown.length}
-      data-fill={showFill ? "study" : undefined}
-    >
-      {shown.map((tile) => (
-        <li key={tile.key} data-key={tile.key}>
+    <ul className="deckStrip" data-count={tiles.length}>
+      {tiles.map((tile) => (
+        <li key={tile.key}>
           <i aria-hidden="true" />
           <strong>{tile.value}</strong>
           <span>{tile.label}</span>
         </li>
       ))}
-      {showFill && filler ? (
-        <li
-          className="deckEvidenceFill"
-          style={{ background: filler.bg, color: filler.fg }}
-        >
-          <small>Study</small>
-          <b>{filler.label}</b>
-        </li>
-      ) : null}
     </ul>
   );
 }
 
-function Speaker({ speaker, study }: { speaker: string; study: string }) {
-  if (!speaker) return null;
+function ReactionBar({ parts }: { parts: InsightSlide["reactions"] }) {
+  if (!parts.length) return null;
+  const total = parts.reduce((sum, part) => sum + part.value, 0);
   return (
-    <p className="deckWho">
-      <i aria-hidden="true" />
-      <span>
-        <small>Who said it</small>
-        <b>{speaker}</b>
-        <em>{study}</em>
+    <div className="deckReactions">
+      <div className="deckReactionTrack">
+        {parts.map((part) => (
+          <i
+            key={part.key}
+            data-key={part.key}
+            style={{ width: (part.value / total) * 100 + "%" }}
+          />
+        ))}
+      </div>
+      <p>
+        {parts.map((part) => part.label + " " + part.value).join("   ")}
+      </p>
+    </div>
+  );
+}
+
+function QuotePanel({
+  quote,
+  speaker,
+  study,
+}: {
+  quote: string;
+  speaker: string;
+  study: string;
+}) {
+  return (
+    <div className="deckQuotePanel">
+      <span className="deckQuoteMark" aria-hidden="true">
+        “
       </span>
-    </p>
+      {quote ? (
+        <blockquote style={{ fontSize: quotePointSize(quote) }}>
+          {quote}”
+        </blockquote>
+      ) : null}
+      {speaker ? (
+        <p className="deckWho">
+          <i aria-hidden="true" />
+          <span>
+            <b>{speaker}</b>
+            <em>{study}</em>
+          </span>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -115,20 +179,17 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
         <div className="deckSlide deckSummary" aria-label="Executive summary">
           <p className="deckKicker">Executive summary</p>
           <h3>What we heard</h3>
+          {slide.orderedBySignal ? (
+            <p className="deckDate">Ordered by heard this before plus agree</p>
+          ) : null}
           {slide.insights.length === 1 ? (
             <div className="deckSummarySolo">
-              <aside>
-                <span className="deckQuoteMark">“</span>
-                {slide.insights[0].quote ? (
-                  <blockquote>{slide.insights[0].quote}</blockquote>
-                ) : null}
-                <Speaker
-                  speaker={slide.insights[0].speaker}
-                  study=""
-                />
-              </aside>
+              <QuotePanel
+                quote={slide.insights[0].quote}
+                speaker={slide.insights[0].speaker}
+                study={slide.insights[0].study}
+              />
               <div>
-                <b>01</b>
                 <span
                   className="deckChip"
                   style={{
@@ -138,69 +199,50 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
                 >
                   {slide.insights[0].study}
                 </span>
-                <strong>{slide.insights[0].headline}</strong>
-                {slide.insights[0].evidence.length ? (
-                  <Evidence
-                    tiles={slide.insights[0].evidence}
-                    filler={{
-                      bg: slide.insights[0].studyBg,
-                      fg: slide.insights[0].studyFg,
-                      label: slide.insights[0].study,
-                    }}
-                  />
-                ) : (
-                  <div className="deckSoloSpeaker">
-                    <Speaker speaker={slide.insights[0].speaker} study="" />
-                  </div>
-                )}
-                <span
-                  className="deckStudyBand"
-                  style={{
-                    background: slide.insights[0].studyBg,
-                    color: slide.insights[0].studyFg,
-                  }}
-                >
-                  {slide.insights[0].study}
-                </span>
+                <Headline
+                  text={slide.insights[0].headline}
+                  widthIn={7.2}
+                  fontPt={headlinePointSize(slide.insights[0].headline)}
+                />
+                {slide.insights[0].soWhat ? (
+                  <p className="deckSoWhat">{slide.insights[0].soWhat}</p>
+                ) : null}
               </div>
             </div>
           ) : (
             <div
               className="deckInsightCards"
-              data-count={Math.min(slide.insights.length, 5)}
+              data-count={Math.min(slide.insights.length, 3)}
             >
               {slide.insights.map((insight, index) => (
                 <article
-                  key={insight.headline + insight.study}
+                  key={insight.id}
                   style={{ borderTopColor: insight.studyBg }}
                 >
                   <b>{String(index + 1).padStart(2, "0")}</b>
-                  <i className="deckInsightIcon" aria-hidden="true">
-                    “
-                  </i>
-                  <strong>{insight.headline}</strong>
-                  {insight.quote ? (
-                    <em>{"“" + insight.quote + "”"}</em>
-                  ) : null}
-                  {insight.speaker ? <small>{insight.speaker}</small> : null}
                   <span
                     className="deckChip"
                     style={{ background: insight.studyBg, color: insight.studyFg }}
                   >
-                    {slide.insights.length <= 3 && insight.speaker ? (
-                      <>
-                        <b>{insight.speaker}</b>
-                        <span>{insight.study}</span>
-                      </>
-                    ) : (
-                      insight.study
-                    )}
+                    {insight.study}
                   </span>
+                  <Headline
+                    text={insight.headline}
+                    widthIn={slide.insights.length === 2 ? 5.4 : 3.5}
+                    fontPt={
+                      insight.headline.length > 96
+                        ? 22
+                        : insight.headline.length > 64
+                          ? 26
+                          : 30
+                    }
+                  />
+                  {insight.soWhat ? <p>{insight.soWhat}</p> : null}
                 </article>
               ))}
             </div>
           )}
-          <Footer number={slide.number} />
+          <Footer number={slide.number} title={slide.deckTitle} />
         </div>
       </Frame>
     );
@@ -211,6 +253,13 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
       1,
       ...(slide.chart?.series.flatMap((series) => series.values) ?? [1]),
     );
+    const horizontal = Boolean(
+      slide.chart?.labels.some((label) => label.length > 8),
+    );
+    const dense =
+      (slide.chart?.labels.length ?? 0) > 5 &&
+      Boolean(slide.chart?.labels.some((label) => /^\d{2}\s/.test(label)));
+    const primaryKeys = ["reels", "studies", "quotes", "speakers"];
     return (
       <Frame>
         <div className="deckSlide deckGlance" aria-label="At a glance">
@@ -218,41 +267,44 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
           <h3>The readout in numbers</h3>
           <div className="deckGlanceBody">
             <div className="deckGlanceStats">
-              <ul className="deckTiles">
-                {slide.tiles
-                  .filter((tile) =>
-                    ["reels", "studies", "quotes", "speakers"].includes(tile.key),
-                  )
-                  .map((tile, index) => (
-                    <li key={tile.key} className={index % 2 === 0 ? "isDark" : ""}>
+              {dense ? (
+                <ul className="deckTiles isDense">
+                  {slide.tiles.map((tile) => (
+                    <li key={tile.key}>
                       <strong>{tile.value}</strong>
                       <span>{tile.label}</span>
                     </li>
                   ))}
-              </ul>
-              {slide.tiles.some(
-                (tile) =>
-                  !["reels", "studies", "quotes", "speakers"].includes(tile.key),
-              ) ? (
-                <ul className="deckEngage">
-                  {slide.tiles
-                    .filter(
-                      (tile) =>
-                        !["reels", "studies", "quotes", "speakers"].includes(
-                          tile.key,
-                        ),
-                    )
-                    .map((tile) => (
-                      <li key={tile.key}>
-                        <strong>{tile.value}</strong>
-                        <span>{tile.label}</span>
-                      </li>
-                    ))}
                 </ul>
-              ) : null}
+              ) : (
+                <>
+                  <ul className="deckTiles">
+                    {slide.tiles
+                      .filter((tile) => primaryKeys.includes(tile.key))
+                      .map((tile) => (
+                        <li key={tile.key}>
+                          <strong>{tile.value}</strong>
+                          <span>{tile.label}</span>
+                        </li>
+                      ))}
+                  </ul>
+                  {slide.tiles.some((tile) => !primaryKeys.includes(tile.key)) ? (
+                    <ul className="deckEngage">
+                      {slide.tiles
+                        .filter((tile) => !primaryKeys.includes(tile.key))
+                        .map((tile) => (
+                          <li key={tile.key}>
+                            <strong>{tile.value}</strong>
+                            <span>{tile.label}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : null}
+                </>
+              )}
             </div>
             {slide.chart ? (
-              <div className="deckChart">
+              <div className={"deckChart" + (horizontal ? " isHorizontal" : "")}>
                 <p>{slide.chart.title}</p>
                 <div className="deckBars">
                   {slide.chart.labels.map((label, index) => (
@@ -268,15 +320,29 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
                               </b>
                               <i
                                 data-series={s}
-                                style={{
-                                  height:
-                                    series.values[index] > 0
-                                      ? Math.max(
-                                          8,
-                                          (series.values[index] / max) * 100,
-                                        ) + "%"
-                                      : "0%",
-                                }}
+                                style={
+                                  horizontal
+                                    ? {
+                                        width:
+                                          series.values[index] > 0
+                                            ? Math.max(
+                                                8,
+                                                (series.values[index] / max) *
+                                                  100,
+                                              ) + "%"
+                                            : "0%",
+                                      }
+                                    : {
+                                        height:
+                                          series.values[index] > 0
+                                            ? Math.max(
+                                                8,
+                                                (series.values[index] / max) *
+                                                  100,
+                                              ) + "%"
+                                            : "0%",
+                                      }
+                                }
                                 title={series.name + " " + series.values[index]}
                               />
                             </span>
@@ -287,17 +353,58 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
                     </div>
                   ))}
                 </div>
-                {slide.chart.series.length > 1 ? (
-                  <ul className="deckLegend">
-                    {slide.chart.series.map((series) => (
-                      <li key={series.name}>{series.name}</li>
-                    ))}
-                  </ul>
-                ) : null}
+                <ul className="deckLegend">
+                  {slide.chart.series.map((series) => (
+                    <li key={series.name}>{series.name}</li>
+                  ))}
+                </ul>
               </div>
             ) : null}
           </div>
-          <Footer number={slide.number} />
+          <Footer number={slide.number} title={slide.deckTitle} />
+        </div>
+      </Frame>
+    );
+  }
+
+  if (slide.kind === "signal") {
+    const max = Math.max(1, ...slide.rows.map((row) => row.score));
+    return (
+      <Frame>
+        <div className="deckSlide deckSignal" aria-label="Signal strength">
+          <p className="deckKicker">Signal strength</p>
+          <h3>Where the response is strongest</h3>
+          <p className="deckDate">
+            Ranked by {slide.heardLabel.toLowerCase()} plus agree. Counts come
+            only from this deck.
+          </p>
+          <ol className="deckSignalRows">
+            {slide.rows.map((row) => (
+              <li key={row.insightIndex}>
+                <span>
+                  {String(row.rank).padStart(2, "0")} {row.headline}
+                </span>
+                <div className="deckSignalTrack">
+                  <i
+                    style={{ width: (row.heard / max) * 100 + "%" }}
+                    title={slide.heardLabel + " " + row.heard}
+                  />
+                  <em
+                    style={{ width: (row.agree / max) * 100 + "%" }}
+                    title={"Agree " + row.agree}
+                  />
+                </div>
+                <small>
+                  {row.heard} · {row.agree}
+                </small>
+              </li>
+            ))}
+          </ol>
+          <ul className="deckLegend">
+            <li>{slide.heardLabel}</li>
+            <li>Agree</li>
+          </ul>
+          <Footer number={slide.number} title={slide.deckTitle} />
         </div>
       </Frame>
     );
@@ -312,8 +419,9 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
           style={{ background: slide.studyBg, color: slide.studyFg }}
         >
           <img className="deckPhotoFill" src={slide.photo.src} alt="" />
-          <div
-            className="deckPhotoScrim deckPhotoScrimStudy"
+          <div className="deckPhotoScrim" aria-hidden="true" />
+          <i
+            className="deckSectionRail"
             style={{ background: slide.studyBg }}
             aria-hidden="true"
           />
@@ -327,14 +435,11 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
           <h3>{slide.study}</h3>
           <p>{slide.reelCount} reels</p>
           <ol className="deckSectionHeads">
-            {slide.headlines.map((headline, index) => (
-              <li key={headline}>
-                {headline}
-                {slide.quotes[index] ? <em>“{slide.quotes[index]}”</em> : null}
-              </li>
+            {slide.headlines.map((headline) => (
+              <li key={headline}>{headline}</li>
             ))}
           </ol>
-          <Footer number={slide.number} dark />
+          <Footer number={slide.number} title={slide.deckTitle} dark />
         </div>
       </Frame>
     );
@@ -343,138 +448,90 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
   if (slide.kind === "insight") {
     const card = slide.card;
     const quote = card.quote.trim();
+    const photoSide = slide.layout === 1 ? " isRight" : "";
     return (
       <Frame>
         <div
-          className={"deckSlide deckInsight deckLayout" + slide.layout}
+          className={
+            "deckSlide deckInsight deckLayout" + slide.layout + photoSide
+          }
           aria-label={card.headline}
         >
-          {slide.layout === 0 ? (
+          {slide.layout === 2 ? (
+            <>
+              <img className="deckPhotoFill" src={slide.photo.src} alt="" />
+              <div className="deckPhotoScrim" aria-hidden="true" />
+              <article className="deckNavyCard">
+                <p className="deckKicker">
+                  Insight {String(slide.insightIndex).padStart(2, "0")}
+                </p>
+                <span className="deckStudyName">{card.study}</span>
+                <Headline
+                  text={card.headline}
+                  widthIn={7.9}
+                  fontPt={headlinePointSize(card.headline)}
+                />
+                {quote ? (
+                  <blockquote style={{ fontSize: quotePointSize(quote) }}>
+                    <span className="deckQuoteMark">“</span>
+                    {quote}”
+                  </blockquote>
+                ) : null}
+                {card.speaker ? (
+                  <p className="deckWho">
+                    <i aria-hidden="true" />
+                    <span>
+                      <b>{card.speaker}</b>
+                      <em>{card.study}</em>
+                    </span>
+                  </p>
+                ) : null}
+                <EvidenceStrip tiles={slide.evidence} />
+                <ReactionBar parts={slide.reactions} />
+              </article>
+            </>
+          ) : (
             <>
               <aside>
                 <img className="deckPhotoFill" src={slide.photo.src} alt="" />
                 <div className="deckPhotoScrim" aria-hidden="true" />
-                <span className="deckQuoteMark">“</span>
-                {quote ? <blockquote>“{quote}”</blockquote> : null}
-                <Speaker speaker={card.speaker} study={card.study} />
+                <QuotePanel
+                  quote={quote}
+                  speaker={card.speaker}
+                  study={card.study}
+                />
               </aside>
               <div className="deckSlideCopy">
+                <p className="deckKicker">
+                  Insight {String(slide.insightIndex).padStart(2, "0")}
+                </p>
                 <span
                   className="deckChip"
                   style={{ background: card.studyBg, color: card.studyFg }}
                 >
                   {card.study}
                 </span>
-                <p className="deckKicker">
-                  Insight {String(slide.insightIndex).padStart(2, "0")}
-                </p>
-                <Headline text={card.headline} />
-                {quote && !slide.evidence.length ? (
-                  <blockquote className="deckFillQuote">“{quote}”</blockquote>
-                ) : null}
-                {slide.evidence.length ? null : (
-                  <span
-                    className="deckStudyBand"
-                    style={{ background: card.studyBg, color: card.studyFg }}
-                  >
-                    {card.study}
-                  </span>
-                )}
-                <Evidence
-                  tiles={slide.evidence}
-                  filler={{
-                    bg: card.studyBg,
-                    fg: card.studyFg,
-                    label: card.study,
-                  }}
+                <Headline
+                  text={card.headline}
+                  widthIn={6.6}
+                  fontPt={headlinePointSize(card.headline)}
                 />
+                {!slide.evidence.length &&
+                !slide.reactions.length &&
+                card.insight.trim() &&
+                card.insight.trim() !== card.headline.trim() ? (
+                  <p className="deckInsightBody">{card.insight.trim()}</p>
+                ) : null}
+                <EvidenceStrip tiles={slide.evidence} />
+                <ReactionBar parts={slide.reactions} />
               </div>
             </>
-          ) : null}
-          {slide.layout === 1 ? (
-            <div className="deckSlideCopy">
-              <span
-                className="deckChip"
-                style={{ background: card.studyBg, color: card.studyFg }}
-              >
-                {card.study}
-              </span>
-              <Headline text={card.headline} />
-              <div
-                className={
-                  "deckLayout1Body" +
-                  (slide.evidence.length ? "" : " isSolo")
-                }
-              >
-                <img
-                  className="deckPhotoPanel"
-                  src={slide.photo.src}
-                  alt=""
-                />
-                {quote ? (
-                  <blockquote>
-                    <span className="deckQuoteMark">“</span>
-                    “{quote}”
-                    <Speaker speaker={card.speaker} study="" />
-                  </blockquote>
-                ) : (
-                  <Speaker speaker={card.speaker} study={card.study} />
-                )}
-                {slide.evidence.length ? (
-                  <div className="deckLayout1Side">
-                    <Evidence tiles={slide.evidence} />
-                    {slide.evidence.length === 1 ? (
-                      <div
-                        className="deckStudyPanel"
-                        style={{
-                          background: card.studyBg,
-                          color: card.studyFg,
-                        }}
-                      >
-                        <strong>{card.study}</strong>
-                        {card.speaker ? <span>{card.speaker}</span> : null}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-          {slide.layout === 2 ? (
-            <>
-              <aside style={{ background: card.studyBg, color: card.studyFg }}>
-                <img className="deckPhotoFill" src={slide.photo.src} alt="" />
-                <div
-                  className="deckPhotoScrim deckPhotoScrimStudy"
-                  style={{ background: card.studyBg }}
-                  aria-hidden="true"
-                />
-                <strong>{String(slide.insightIndex).padStart(2, "0")}</strong>
-                <p>{card.study}</p>
-                <span className="deckQuoteMark">“</span>
-                {quote ? <blockquote>“{quote}”</blockquote> : null}
-                <Speaker speaker={card.speaker} study="" />
-              </aside>
-              <div className="deckSlideCopy">
-                <Headline text={card.headline} />
-                {!slide.evidence.length ? (
-                  <blockquote className="deckFillQuote deckQuietQuote">
-                    {quote ? "“" + quote + "”" : card.insight}
-                    <span>{card.study}</span>
-                  </blockquote>
-                ) : null}
-                <Evidence
-                  tiles={slide.evidence}
-                  filler={{
-                    bg: card.studyBg,
-                    fg: card.studyFg,
-                    label: card.study,
-                  }}
-                />
-              </div>
-            </>
-          ) : null}
-          <Footer number={slide.number} />
+          )}
+          <Footer
+            number={slide.number}
+            title={slide.deckTitle}
+            dark={slide.layout === 2}
+          />
         </div>
       </Frame>
     );
@@ -491,22 +548,9 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
               <aside>
                 <span className="deckQuoteMark">“</span>
                 <strong>{slide.quotes[0].study}</strong>
-                <Speaker
-                  speaker={slide.quotes[0].speaker}
-                  study=""
-                />
               </aside>
               <blockquote>
-                <span>{slide.quotes[0].quote}</span>
-                <i
-                  className="deckChip"
-                  style={{
-                    background: slide.quotes[0].studyBg,
-                    color: slide.quotes[0].studyFg,
-                  }}
-                >
-                  {slide.quotes[0].study}
-                </i>
+                <span>{slide.quotes[0].quote.replace(/[”"]\s*$/, "")}”</span>
               </blockquote>
             </div>
           ) : slide.quotes.length ? (
@@ -518,7 +562,7 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
                 <figure key={card.id} style={{ borderColor: card.studyBg }}>
                   <blockquote>
                     <span className="deckQuoteMark">“</span>
-                    {card.quote}
+                    {card.quote.replace(/[”"]\s*$/, "")}”
                   </blockquote>
                   <figcaption
                     style={{ background: card.studyBg, color: card.studyFg }}
@@ -534,47 +578,7 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
               No participant quotes in this deck.
             </p>
           )}
-          <Footer number={slide.number} />
-        </div>
-      </Frame>
-    );
-  }
-
-  if (slide.kind === "themes") {
-    return (
-      <Frame>
-        <div className="deckSlide deckThemes" aria-label="Voice of the customer">
-          <p className="deckKicker">Voice of the customer</p>
-          <h3>Grouped by study</h3>
-          <div
-            className="deckThemeGrid"
-            data-count={Math.min(slide.groups.length, 6)}
-          >
-            {slide.groups.map((group) => (
-              <article key={group.study}>
-                <div
-                  className="deckThemeHead"
-                  style={{ background: group.studyBg, color: group.studyFg }}
-                >
-                  {group.study}
-                </div>
-                <ul>
-                  {group.headlines.map((headline, index) => (
-                    <li key={headline}>
-                      {headline}
-                      {group.quotes[index] ? (
-                        <em>“{group.quotes[index]}”</em>
-                      ) : null}
-                      {group.headlines.length === 1 && group.speakers[index] ? (
-                        <small>{group.speakers[index]}</small>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-          <Footer number={slide.number} />
+          <Footer number={slide.number} title={slide.deckTitle} />
         </div>
       </Frame>
     );
@@ -613,7 +617,37 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
               ))}
             </tbody>
           </table>
-          <Footer number={slide.number} />
+          <Footer number={slide.number} title={slide.deckTitle} />
+        </div>
+      </Frame>
+    );
+  }
+
+  if (slide.kind === "close") {
+    return (
+      <Frame>
+        <div className="deckSlide deckClose" aria-label="Thank you">
+          <div className="deckCloseCopy">
+            <p className="deckKicker">Snap Snacks</p>
+            <h3>Thank you</h3>
+            <p className="deckSubtitle">Questions</p>
+            <p className="deckDate">{slide.deckTitle}</p>
+            <ul className="deckStudyChips">
+              {slide.studies.map((study) => (
+                <li
+                  key={study.name}
+                  style={{ background: study.bg, color: study.fg }}
+                >
+                  {study.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="deckClosePhoto">
+            <img className="deckPhotoFill" src={slide.photo.src} alt="" />
+            <div className="deckPhotoScrim" aria-hidden="true" />
+          </div>
+          <Footer number={slide.number} title={slide.deckTitle} dark />
         </div>
       </Frame>
     );
@@ -670,7 +704,7 @@ export function SlidePreview({ slide }: { slide: DeckSlide }) {
             </p>
           </aside>
         </div>
-        <Footer number={slide.number} />
+        <Footer number={slide.number} title={slide.deckTitle} />
       </div>
     </Frame>
   );

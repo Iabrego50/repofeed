@@ -70,7 +70,7 @@ export const DECK_PHOTOS: DeckPhoto[] = [
   photo(
     "card-terminal",
     "card-terminal.jpg",
-    "A card inserted into a payment terminal",
+    "A phone payment beside a coffee on a cafe counter",
     "Clay Banks",
     "https://unsplash.com/photos/person-putting-magstripe-card-near-black-card-terminal-tgquMvhNLc4",
     "Unsplash License",
@@ -126,23 +126,23 @@ const RULES: { keys: string[]; ids: string[] }[] = [
   },
   {
     keys: ["approval", "application", "approved", "applicant"],
-    ids: ["phone-terminal", "phone-checkout"],
+    ids: ["phone-terminal", "card-terminal"],
   },
   {
     keys: ["support", "reminder", "diary"],
-    ids: ["phone-checkout", "research-wall"],
+    ids: ["research-wall", "workshop-notes"],
   },
   {
     keys: ["couch", "furniture", "living"],
-    ids: ["furniture-shop", "living-room"],
+    ids: ["living-room", "furniture-shop"],
   },
   {
     keys: ["checkout", "cashier", "total cost"],
-    ids: ["checkout-counter", "furniture-shop", "living-room"],
+    ids: ["phone-checkout", "phone-terminal"],
   },
   {
     keys: ["store", "merchant", "associate", "electronics", "retail"],
-    ids: ["tech-store", "checkout-counter", "furniture-shop"],
+    ids: ["tech-store", "phone-checkout", "card-terminal"],
   },
 ];
 
@@ -165,16 +165,59 @@ function hasKey(text: string, key: string) {
   return new RegExp("(?:^|[^a-z0-9])" + escaped + "(?:$|[^a-z0-9])").test(text);
 }
 
+function ruleFor(text: string) {
+  const lower = text.toLowerCase();
+  return RULES.find((item) => item.keys.some((key) => hasKey(lower, key)));
+}
+
+/** Study keywords win, then topic, then headline, so a merchant study is not filed as checkout. */
+export function photoChoices(card: {
+  topic: string;
+  study: string;
+  headline: string;
+}) {
+  const rule =
+    ruleFor(card.study) ??
+    ruleFor(card.topic) ??
+    ruleFor(card.headline) ??
+    ruleFor([card.topic, card.study, card.headline].join(" "));
+  return rule?.ids ?? DECK_PHOTOS.map((item) => item.id);
+}
+
 /** Pick a photograph from study, topic, and headline. Same input always returns the same photo. */
 export function photoForReel(
   card: { id: string; topic: string; study: string; headline: string },
   index = 0,
 ): DeckPhoto {
-  const text = [card.topic, card.study, card.headline].join(" ").toLowerCase();
-  const rule = RULES.find((item) => item.keys.some((key) => hasKey(text, key)));
-  const ids = rule?.ids ?? DECK_PHOTOS.map((item) => item.id);
-  const start = hash(card.id || text) % ids.length;
+  const ids = photoChoices(card);
+  const start = hash(card.id || card.headline) % ids.length;
   return deckPhoto(ids[(start + index) % ids.length]);
+}
+
+/** Prefer a photo that has not already been used on this deck, then fall back to the stable pick. */
+export function photoForDeck(
+  card: { id: string; topic: string; study: string; headline: string },
+  index: number,
+  used: Set<string>,
+): DeckPhoto {
+  const ids = photoChoices(card);
+  for (let step = 0; step < ids.length; step += 1) {
+    const photo = deckPhoto(ids[(index + step) % ids.length]);
+    if (!used.has(photo.id)) {
+      used.add(photo.id);
+      return photo;
+    }
+  }
+  const reserved = new Set(["workshop-table", "research-wall"]);
+  for (const item of DECK_PHOTOS) {
+    if (!used.has(item.id) && !reserved.has(item.id)) {
+      used.add(item.id);
+      return item;
+    }
+  }
+  const photo = photoForReel(card, index);
+  used.add(photo.id);
+  return photo;
 }
 
 export function photoCreditLine(item: DeckPhoto) {

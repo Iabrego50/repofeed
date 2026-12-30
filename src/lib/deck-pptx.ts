@@ -3,6 +3,7 @@ import {
   DECK_FONT,
   DECK_LAYOUT,
   NEXT_STEP_PROMPTS,
+  balanceHeadline,
   deckPlan,
   formatDeckDate,
   headlinePointSize,
@@ -10,17 +11,19 @@ import {
   hexColor,
   highlightRuns,
   insightNotes,
+  quotePointSize,
   saveLabel,
   studyPointSize,
   titlePointSize,
   type AppendixSlide,
+  type CloseSlide,
   type DeckSlide,
   type GlanceSlide,
   type InsightSlide,
   type QuoteWallSlide,
   type SectionSlide,
+  type SignalSlide,
   type SummarySlide,
-  type ThemesSlide,
   type TitleSlide,
 } from "./deck-slides";
 import { deckPhotoData } from "./deck-photo-data";
@@ -74,28 +77,166 @@ function chipWidth(label: string, max: number) {
   return Math.min(max, Math.max(1.35, label.length * 0.092 + 0.38));
 }
 
-function footer(slide: Slide, number: number, dark = false) {
-  const color = dark ? "C5CAD3" : MUTED;
-  slide.addText("Snap Snacks", {
-    x: M,
-    y: 7.16,
-    w: 4.2,
+function footer(
+  slide: Slide,
+  number: number,
+  deckTitle: string,
+  dark = false,
+  x: number = M,
+  right: number = W - M,
+) {
+  const color = dark ? WHITE : MUTED;
+  slide.addShape("rect", {
+    x,
+    y: 7.18,
+    w: 0.12,
+    h: 0.12,
+    fill: { color: dark ? ICE : NAVY },
+  });
+  slide.addText("SNAP SNACKS", {
+    x: x + 0.2,
+    y: 7.14,
+    w: 1.45,
     h: 0.22,
     fontFace: FONT,
-    fontSize: 11,
+    fontSize: 12,
+    bold: true,
+    color: dark ? ICE : NAVY,
+    margin: 0,
+    charSpacing: 0.6,
+  });
+  const titleX = x + 1.78;
+  const pageX = right - 0.55;
+  const titleW = Math.max(1.15, pageX - 0.12 - titleX);
+  slide.addText(deckTitle, {
+    x: titleX,
+    y: 7.12,
+    w: titleW,
+    h: 0.24,
+    fontFace: FONT,
+    fontSize: 12,
     color,
     margin: 0,
+    fit: "shrink",
   });
   slide.addText(String(number), {
-    x: W - M - 1.1,
-    y: 7.16,
-    w: 1.1,
-    h: 0.22,
+    x: pageX,
+    y: 7.12,
+    w: 0.55,
+    h: 0.24,
     fontFace: FONT,
-    fontSize: 11,
+    fontSize: 12,
     color,
     align: "right",
     margin: 0,
+  });
+}
+
+/** One series stays one color. Extra colors are only for extra series. */
+function seriesColors(count: number) {
+  if (count <= 1) return [BLUE];
+  if (count === 2) return [BLUE, NAVY];
+  return [BLUE, NAVY, ICE];
+}
+
+function gradePhoto(slide: Slide, x: number, y: number, w: number, h: number) {
+  slide.addShape("rect", {
+    x,
+    y,
+    w,
+    h,
+    fill: { color: NAVY, transparency: 32 },
+  });
+}
+
+/** Horizontal bars plot the first category at the bottom, so callers pass labels top-to-bottom. */
+function addRankedBarChart(
+  slide: Slide,
+  pptx: Pres,
+  series: { name: string; values: number[] }[],
+  captions: string[],
+  box: { x: number; y: number; w: number; h: number },
+  options: {
+    stacked?: boolean;
+    colors: string[];
+    labelColor: string;
+    valueLabels: "ctr" | "outEnd";
+    valueLabelColor: string;
+  },
+) {
+  const longest = Math.max(0, ...captions.map((caption) => caption.length));
+  const labelW = Math.min(
+    box.w - 6.2,
+    longest > 100 ? 5.45 : longest > 64 ? 4.95 : 4.25,
+  );
+  const gap = 0.14;
+  const chartX = box.x + labelW + gap;
+  const chartW = box.w - labelW - gap;
+  const rankedLabels = [...captions].reverse();
+  slide.addChart(
+    pptx.ChartType.bar,
+    series.map((item) => ({
+      name: item.name,
+      labels: rankedLabels,
+      values: [...item.values].reverse(),
+    })),
+    {
+      x: chartX,
+      y: box.y,
+      w: chartW,
+      h: box.h,
+      barDir: "bar",
+      barGrouping: options.stacked ? "stacked" : "clustered",
+      barGapWidthPct: options.stacked ? 40 : 50,
+      showLegend: true,
+      legendPos: "b",
+      legendFontSize: 12,
+      legendFontFace: FONT,
+      legendColor: MUTED,
+      showValue: true,
+      dataLabelPosition: options.valueLabels,
+      dataLabelColor: options.valueLabelColor,
+      dataLabelFontSize: 12,
+      dataLabelFontFace: FONT,
+      dataLabelFontBold: true,
+      showTitle: false,
+      chartColors: options.colors,
+      chartArea: { fill: { color: PAPER } },
+      plotArea: { fill: { color: PAPER } },
+      catAxisHidden: true,
+      catAxisLabelColor: options.labelColor,
+      valAxisLabelColor: MUTED,
+      catAxisLabelFontSize: 12,
+      valAxisLabelFontSize: 12,
+      catAxisLabelFontFace: FONT,
+      valAxisLabelFontFace: FONT,
+      valAxisMajorUnit: 1,
+      ...(Math.max(0, ...series.flatMap((item) => item.values)) <= 4
+        ? {
+            valAxisMaxVal:
+              Math.max(1, ...series.flatMap((item) => item.values)) + 1,
+          }
+        : {}),
+      dataBorder: { pt: 0, color: PAPER },
+      valGridLine: { color: LINE, size: 0.5 },
+      catGridLine: { style: "none" },
+    },
+  );
+  const plotTop = box.y + 0.02;
+  const plotBottom = box.y + box.h - 0.7;
+  const slot = (plotBottom - plotTop) / Math.max(1, captions.length);
+  captions.forEach((caption, index) => {
+    slide.addText(caption, {
+      x: box.x,
+      y: plotTop + index * slot,
+      w: labelW,
+      h: slot,
+      fontFace: FONT,
+      fontSize: 12,
+      color: options.labelColor,
+      margin: 0,
+      valign: "middle",
+    });
   });
 }
 
@@ -134,19 +275,13 @@ function addTitleSlide(pptx: Pres, spec: TitleSlide, photos: PhotoBank) {
   const slide = pptx.addSlide({ masterName: "SNAP_TITLE" });
   const hasPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, W, H);
   if (hasPhoto) {
+    gradePhoto(slide, 0, 0, W, H);
     slide.addShape("rect", {
       x: 0,
       y: 0,
-      w: W,
+      w: 8.55,
       h: H,
-      fill: { color: NAVY, transparency: 46 },
-    });
-    slide.addShape("rect", {
-      x: 0,
-      y: 0,
-      w: 8.35,
-      h: H,
-      fill: { color: NAVY, transparency: 28 },
+      fill: { color: NAVY, transparency: 34 },
     });
   }
   slide.addShape("rect", {
@@ -302,8 +437,8 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
   kicker(slide, "EXECUTIVE SUMMARY", M, 0.32, 8);
   slide.addText("What we heard", {
     x: M,
-    y: 0.58,
-    w: 12.3,
+    y: 0.56,
+    w: 9.4,
     h: 0.46,
     fontFace: FONT,
     fontSize: 32,
@@ -311,6 +446,19 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
     color: INK,
     margin: 0,
   });
+  if (spec.orderedBySignal) {
+    slide.addText("Ordered by heard this before plus agree", {
+      x: 8.3,
+      y: 0.66,
+      w: 4.5,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 12,
+      color: MUTED,
+      align: "right",
+      margin: 0,
+    });
+  }
 
   const cards = spec.insights;
   if (!cards.length) {
@@ -324,7 +472,7 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
       color: MUTED,
       margin: 0,
     });
-    footer(slide, spec.number);
+    footer(slide, spec.number, spec.deckTitle);
     return;
   }
 
@@ -332,36 +480,29 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
     const insight = cards[0];
     slide.addShape("rect", {
       x: 0,
-      y: 1.28,
-      w: 5.35,
-      h: 6.22,
+      y: 1.22,
+      w: 5.15,
+      h: 5.8,
       fill: { color: NAVY },
     });
-    slide.addShape("ellipse", {
-      x: -0.45,
-      y: 6.15,
-      w: 1.15,
-      h: 1.15,
-      fill: { color: BLUE },
-    });
     slide.addText("“", {
-      x: 0.42,
-      y: 1.5,
-      w: 1.2,
-      h: 0.7,
+      x: 0.38,
+      y: 1.42,
+      w: 0.7,
+      h: 0.62,
       fontFace: FONT,
-      fontSize: 60,
+      fontSize: 54,
       color: ICE,
       margin: 0,
     });
     if (insight.quote.trim()) {
-      slide.addText("“" + insight.quote.trim() + "”", {
-        x: 0.46,
-        y: 2.3,
-        w: 4.5,
-        h: 2.5,
+      slide.addText(insight.quote.trim() + "”", {
+        x: 0.72,
+        y: 2.15,
+        w: 4.05,
+        h: 3.15,
         fontFace: FONT,
-        fontSize: 26,
+        fontSize: quotePointSize(insight.quote),
         italic: true,
         color: WHITE,
         margin: 0,
@@ -370,24 +511,12 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
       });
     }
     if (insight.speaker) {
-      personMark(slide, 0.46, 5.12, ICE, 0.3);
-      slide.addText("WHO SAID IT", {
-        x: 0.88,
-        y: 5.08,
-        w: 4.0,
-        h: 0.16,
-        fontFace: FONT,
-        fontSize: 10,
-        bold: true,
-        color: ICE,
-        margin: 0,
-        charSpacing: 0.8,
-      });
+      personMark(slide, 0.42, 5.48, ICE, 0.28);
       slide.addText(insight.speaker, {
-        x: 0.88,
-        y: 5.24,
-        w: 4.0,
-        h: 0.26,
+        x: 0.82,
+        y: 5.42,
+        w: 3.9,
+        h: 0.28,
         fontFace: FONT,
         fontSize: 16,
         bold: true,
@@ -395,33 +524,32 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
         margin: 0,
         fit: "shrink",
       });
+      slide.addText(insight.study, {
+        x: 0.82,
+        y: 5.7,
+        w: 3.9,
+        h: 0.24,
+        fontFace: FONT,
+        fontSize: 12,
+        color: "C5CAD3",
+        margin: 0,
+        fit: "shrink",
+      });
     }
-    slide.addText("01", {
-      x: 5.7,
-      y: 1.48,
-      w: 1.4,
-      h: 0.42,
-      fontFace: FONT,
-      fontSize: 22,
-      bold: true,
-      color: BLUE,
-      margin: 0,
-    });
-    const chipW = Math.min(6.9, chipWidth(insight.study, 6.9));
-    const chipH = insight.study.length > 42 ? 0.58 : 0.36;
+    const chipW = Math.min(7.2, chipWidth(insight.study, 7.2));
     slide.addShape("roundRect", {
-      x: 5.7,
-      y: 2.02,
+      x: 5.5,
+      y: 1.42,
       w: chipW,
-      h: chipH,
+      h: 0.34,
       fill: { color: hexColor(insight.studyBg) },
       rectRadius: 0.08,
     });
     slide.addText(insight.study, {
-      x: 5.7,
-      y: 2.02,
+      x: 5.5,
+      y: 1.42,
       w: chipW,
-      h: chipH,
+      h: 0.34,
       fontFace: FONT,
       fontSize: 13,
       bold: true,
@@ -431,378 +559,106 @@ function addSummarySlide(pptx: Pres, spec: SummarySlide) {
       margin: 0,
       fit: "shrink",
     });
-    const soloHeadSize = insight.headline.length > 90 ? 30 : 40;
-    const soloHeadLines = quoteLineCount(insight.headline, 7.05, soloHeadSize);
-    const soloHeadH = Math.min(
-      1.85,
-      Math.max(0.7, soloHeadLines * (soloHeadSize / 72) * 1.16 + 0.06),
-    );
-    slide.addText(insight.headline, {
-      x: 5.7,
-      y: 2.74,
-      w: 7.05,
-      h: soloHeadH,
-      fontFace: FONT,
-      fontSize: soloHeadSize,
-      bold: true,
-      color: INK,
-      margin: 0,
-      fit: "shrink",
-      valign: "top",
-    });
-    const evidenceTop = 2.74 + soloHeadH + 0.18;
-    if (insight.evidence.length) {
-      evidenceGrid(
-        slide,
-        insight.evidence,
-        5.7,
-        evidenceTop,
-        7.05,
-        Math.max(1.2, 5.82 - evidenceTop),
-        insight.evidence.length > 3 ? 3 : insight.evidence.length,
-        {
-          bg: insight.studyBg,
-          fg: insight.studyFg,
-          title: insight.study,
-        },
-      );
-    } else if (insight.speaker) {
-      const speakerTop = Math.min(evidenceTop + 0.12, 4.7);
-      const speakerH = Math.max(1.15, 5.82 - speakerTop);
-      slide.addShape("rect", {
-        x: 5.7,
-        y: speakerTop,
-        w: 7.05,
-        h: speakerH,
-        fill: { color: PAPER },
-      });
-      slide.addShape("rect", {
-        x: 5.7,
-        y: speakerTop,
-        w: 0.1,
-        h: speakerH,
-        fill: { color: BLUE },
-      });
-      const whoTop = speakerTop + Math.max(0.22, (speakerH - 1.2) / 2);
-      personMark(slide, 6.02, whoTop + 0.28, BLUE, 0.36);
-      slide.addText("WHO SAID IT", {
-        x: 6.56,
-        y: whoTop,
-        w: 5.9,
-        h: 0.2,
+    addBalancedHeadline(slide, insight.headline, 5.5, 1.96, 7.25, 2.4, false);
+    if (insight.soWhat) {
+      slide.addText(insight.soWhat, {
+        x: 5.5,
+        y: 4.55,
+        w: 7.25,
+        h: 0.7,
         fontFace: FONT,
-        fontSize: 12,
-        bold: true,
-        color: BLUE,
+        fontSize: 16,
+        color: NAVY,
         margin: 0,
-        charSpacing: 0.8,
-      });
-      slide.addText(insight.speaker, {
-        x: 6.56,
-        y: whoTop + 0.26,
-        w: 5.9,
-        h: 0.46,
-        fontFace: FONT,
-        fontSize: 26,
-        bold: true,
-        color: INK,
-        margin: 0,
-        fit: "shrink",
       });
     }
-    slide.addShape("rect", {
-      x: 5.35,
-      y: 5.92,
-      w: 7.98,
-      h: 0.88,
-      fill: { color: hexColor(insight.studyBg) },
-    });
-    slide.addText(insight.study, {
-      x: 5.58,
-      y: 6.02,
-      w: 7.5,
-      h: 0.66,
-      fontFace: FONT,
-      fontSize: 16,
-      bold: true,
-      color: hexColor(insight.studyFg),
-      margin: 0,
-      valign: "middle",
-      fit: "shrink",
-    });
-    slide.addText("Snap Snacks", {
-      x: 5.7,
-      y: 7.16,
-      w: 3.2,
-      h: 0.22,
-      fontFace: FONT,
-      fontSize: 11,
-      color: MUTED,
-      margin: 0,
-    });
-    slide.addText(String(spec.number), {
-      x: W - M - 1.1,
-      y: 7.16,
-      w: 1.1,
-      h: 0.22,
-      fontFace: FONT,
-      fontSize: 11,
-      color: MUTED,
-      align: "right",
-      margin: 0,
-    });
+    footer(slide, spec.number, spec.deckTitle);
     return;
   }
 
-  const cols = cards.length <= 3 ? cards.length : cards.length === 4 ? 2 : 3;
-  const rows = Math.ceil(cards.length / cols);
-  const gap = 0.14;
+  const cols = cards.length;
+  const gap = 0.16;
   const top = 1.22;
-  const areaW = W - M * 2;
-  const areaH = 5.72;
-  const cardH = (areaH - gap * (rows - 1)) / rows;
-  const compact = cardH < 3.2;
-
+  const cardW = (W - M * 2 - gap * (cols - 1)) / cols;
+  const cardH = 5.68;
   cards.forEach((insight, index) => {
-    const col = index % cols;
-    const row = Math.floor(index / cols);
-    const inRow = row === rows - 1 ? cards.length - row * cols : cols;
-    const cardW = (areaW - gap * (inRow - 1)) / inRow;
-    const x = M + col * (cardW + gap);
-    const y = top + row * (cardH + gap);
-    const accent = hexColor(insight.studyBg);
+    const x = M + index * (cardW + gap);
     slide.addShape("rect", {
       x,
-      y,
+      y: top,
       w: cardW,
       h: cardH,
       fill: { color: WHITE },
     });
     slide.addShape("rect", {
       x,
-      y,
+      y: top,
       w: cardW,
       h: 0.08,
-      fill: { color: accent },
-    });
-    slide.addShape("ellipse", {
-      x: x + 0.18,
-      y: y + 0.22,
-      w: 0.42,
-      h: 0.42,
-      fill: { color: NAVY },
+      fill: { color: hexColor(insight.studyBg) },
     });
     slide.addText(String(index + 1).padStart(2, "0"), {
-      x: x + 0.18,
-      y: y + 0.22,
-      w: 0.42,
-      h: 0.42,
-      fontFace: FONT,
-      fontSize: 12,
-      bold: true,
-      color: WHITE,
-      align: "center",
-      valign: "middle",
-      margin: 0,
-    });
-    slide.addShape("ellipse", {
-      x: x + 0.72,
-      y: y + 0.28,
-      w: 0.28,
-      h: 0.28,
-      fill: { color: ICE },
-    });
-    slide.addText("“", {
-      x: x + 0.72,
-      y: y + 0.26,
-      w: 0.28,
+      x: x + 0.2,
+      y: top + 0.24,
+      w: 0.7,
       h: 0.28,
       fontFace: FONT,
       fontSize: 14,
       bold: true,
-      color: NAVY,
+      color: BLUE,
+      margin: 0,
+    });
+    const chipW = Math.min(cardW - 0.4, chipWidth(insight.study, cardW - 0.4));
+    slide.addShape("roundRect", {
+      x: x + 0.2,
+      y: top + 0.6,
+      w: chipW,
+      h: insight.study.length > 28 ? 0.46 : 0.32,
+      fill: { color: hexColor(insight.studyBg) },
+      rectRadius: 0.08,
+    });
+    slide.addText(insight.study, {
+      x: x + 0.2,
+      y: top + 0.6,
+      w: chipW,
+      h: insight.study.length > 28 ? 0.46 : 0.32,
+      fontFace: FONT,
+      fontSize: 12,
+      bold: true,
+      color: hexColor(insight.studyFg),
       align: "center",
       valign: "middle",
       margin: 0,
-    });
-    const quote = insight.quote.trim();
-    const headWidth = cardW - 0.36;
-    let headFont = compact
-      ? insight.headline.length > 78
-        ? 13
-        : 15
-      : insight.headline.length > 90
-        ? 16
-        : 18;
-    const bandH = compact ? 0 : 1.02;
-    const chipH = compact
-      ? insight.study.length > 36
-        ? 0.46
-        : 0.3
-      : bandH;
-    const chipY = compact ? y + cardH - chipH - 0.1 : y + cardH - bandH;
-    const headTop = y + (compact ? 0.66 : 0.74);
-    const quoteNeed = quote ? (compact ? 1.05 : 1.35) : 0.08;
-    const maxHead = Math.max(
-      0.36,
-      Math.min(compact ? 1.18 : 1.7, chipY - 0.08 - quoteNeed - headTop),
-    );
-    if (compact || insight.headline.length > 70) {
-      for (let size = headFont; size >= 12; size -= 1) {
-        const lines = quoteLineCount(insight.headline, headWidth, size);
-        const need = lines * (size / 72) * 1.22 + 0.04;
-        headFont = size;
-        if (need <= maxHead) break;
-      }
-    }
-    const headLines = quoteLineCount(insight.headline, headWidth, headFont);
-    const headlineH = Math.min(
-      maxHead,
-      Math.max(0.36, headLines * (headFont / 72) * 1.22 + 0.04),
-    );
-    slide.addText(insight.headline, {
-      x: x + 0.18,
-      y: headTop,
-      w: cardW - 0.36,
-      h: headlineH,
-      fontFace: FONT,
-      fontSize: headFont,
-      bold: true,
-      color: INK,
-      margin: 0,
-      valign: "top",
       fit: "shrink",
     });
-    const quoteTop = headTop + headlineH + 0.1;
-    const quoteBottom = chipY - 0.1;
-    const quoteRoom = quoteBottom - quoteTop;
-    if (quote && quoteRoom >= 0.32) {
-      const quoteW = cardW - (compact ? 0.52 : 0.68);
-      let quoteFont = compact
-        ? quoteRoom > 1.15
-          ? 22
-          : 18
-        : quote.length > 110
-          ? 20
-          : quoteRoom > 2.1
-            ? 28
-            : 24;
-      const quoteFloor = compact ? 15 : 15;
-      for (let size = quoteFont; size >= quoteFloor; size -= 1) {
-        const lines = quoteLineCount(
-          quote,
-          quoteW,
-          size,
-          compact ? 0.5 : 0.46,
-        );
-        quoteFont = size;
-        if (lines * (size / 72) * 1.28 + (compact ? 0.2 : 0.5) <= quoteRoom) {
-          break;
-        }
-      }
-      const quoteLines = quoteLineCount(quote, quoteW, quoteFont, compact ? 0.5 : 0.46);
-      const textH = quoteLines * (quoteFont / 72) * 1.28;
-      const panelH = quoteRoom;
-      const panelY = quoteTop;
-      const quoteBoxH = Math.min(
-        Math.max(0.32, panelH - (compact ? 0.16 : 0.5)),
-        Math.max(textH + 0.08, panelH - (compact ? 0.16 : 0.5)),
-      );
-      slide.addShape("rect", {
-        x: x + (compact ? 0.16 : 0.18),
-        y: panelY,
-        w: cardW - (compact ? 0.32 : 0.36),
-        h: panelH,
-        fill: { color: PAPER },
-      });
-      if (!compact) {
-        slide.addText("“", {
-          x: x + 0.28,
-          y: panelY + 0.06,
-          w: 0.46,
-          h: 0.34,
-          fontFace: FONT,
-          fontSize: 28,
-          color: BLUE,
-          margin: 0,
-        });
-      }
-      slide.addText(compact ? "“" + quote + "”" : quote, {
-        x: x + (compact ? 0.26 : 0.32),
-        y: compact
-          ? panelY + 0.08
-          : panelY + 0.4,
-        w: quoteW,
-        h: compact ? Math.max(0.32, panelH - 0.16) : Math.max(0.4, panelH - 0.5),
-        fontFace: FONT,
-        fontSize: quoteFont,
-        italic: true,
-        color: INK,
-        margin: 0,
-        valign: "middle",
-        fit: "shrink",
-      });
-    }
-    if (compact) {
-      const chipW = cardW - 0.36;
-      slide.addShape("roundRect", {
-        x: x + 0.18,
-        y: chipY,
-        w: chipW,
-        h: chipH,
-        fill: { color: accent },
-        rectRadius: 0.08,
-      });
-      slide.addText(insight.study, {
-        x: x + 0.22,
-        y: chipY,
-        w: chipW - 0.08,
-        h: chipH,
-        fontFace: FONT,
-        fontSize: insight.study.length > 28 ? 10 : 11,
-        bold: true,
-        color: hexColor(insight.studyFg),
-        align: "center",
-        valign: "middle",
-        margin: 0,
-        fit: "shrink",
-      });
-    } else {
-      slide.addShape("rect", {
-        x,
-        y: chipY,
-        w: cardW,
-        h: bandH,
-        fill: { color: accent },
-      });
-      if (insight.speaker) {
-        slide.addText(insight.speaker, {
-          x: x + 0.18,
-          y: chipY + 0.12,
-          w: cardW - 0.36,
-          h: 0.28,
-          fontFace: FONT,
-          fontSize: 14,
-          bold: true,
-          color: hexColor(insight.studyFg),
-          margin: 0,
-          fit: "shrink",
-        });
-      }
-      slide.addText(insight.study, {
-        x: x + 0.18,
-        y: chipY + (insight.speaker ? 0.42 : 0.28),
-        w: cardW - 0.36,
+    const headTop = top + (insight.study.length > 28 ? 1.2 : 1.06);
+    const reserve = insight.soWhat ? 0.78 : 0.28;
+    const headMax = Math.max(1.6, top + cardH - reserve - headTop);
+    addBalancedHeadline(
+      slide,
+      insight.headline,
+      x + 0.2,
+      headTop,
+      cardW - 0.4,
+      headMax,
+      false,
+      32,
+    );
+    if (insight.soWhat) {
+      slide.addText(insight.soWhat, {
+        x: x + 0.2,
+        y: top + cardH - 0.62,
+        w: cardW - 0.4,
         h: 0.48,
         fontFace: FONT,
-        fontSize: insight.study.length > 28 ? 12 : 14,
-        color: hexColor(insight.studyFg),
+        fontSize: 12,
+        color: NAVY,
         margin: 0,
         fit: "shrink",
       });
     }
   });
-  footer(slide, spec.number);
+  footer(slide, spec.number, spec.deckTitle);
 }
 
 function addGlanceSlide(pptx: Pres, spec: GlanceSlide) {
@@ -823,97 +679,151 @@ function addGlanceSlide(pptx: Pres, spec: GlanceSlide) {
   const primaryKeys = new Set(["reels", "studies", "quotes", "speakers"]);
   const primary = spec.tiles.filter((tile) => primaryKeys.has(tile.key));
   const secondary = spec.tiles.filter((tile) => !primaryKeys.has(tile.key));
+  const dense =
+    (spec.chart?.labels.length ?? 0) > 5 &&
+    Boolean(spec.chart?.labels.some((label) => /^\d{2}\s/.test(label)));
   const tileGap = 0.12;
   const tileTop = 1.16;
-  const tileH = 1.42;
-  const tileW =
-    (W - M * 2 - tileGap * (Math.max(1, primary.length) - 1)) /
-    Math.max(1, primary.length);
-
-  primary.forEach((tile, index) => {
-    const x = M + index * (tileW + tileGap);
-    const onDark = index % 2 === 0;
-    slide.addShape("rect", {
-      x,
-      y: tileTop,
-      w: tileW,
-      h: tileH,
-      fill: { color: onDark ? NAVY : WHITE },
-    });
-    slide.addText(String(tile.value), {
-      x: x + 0.2,
-      y: tileTop + 0.18,
-      w: tileW - 0.32,
-      h: 0.7,
-      fontFace: FONT,
-      fontSize: 36,
-      bold: true,
-      color: onDark ? WHITE : NAVY,
-      margin: 0,
-    });
-    slide.addText(tile.label, {
-      x: x + 0.2,
-      y: tileTop + 0.92,
-      w: tileW - 0.32,
-      h: 0.32,
-      fontFace: FONT,
-      fontSize: 14,
-      color: onDark ? ICE : MUTED,
-      margin: 0,
-      fit: "shrink",
-    });
-  });
-
   let chartTop = 2.78;
-  if (secondary.length) {
-    const stripY = 2.7;
-    const stripH = 0.62;
-    const stripGap = 0.1;
-    const stripW =
-      (W - M * 2 - stripGap * (secondary.length - 1)) / secondary.length;
-    secondary.forEach((tile, index) => {
-      const x = M + index * (stripW + stripGap);
+
+  if (dense) {
+    const band = [...primary, ...secondary];
+    const bandH = 0.7;
+    const bandW =
+      (W - M * 2 - tileGap * (Math.max(1, band.length) - 1)) /
+      Math.max(1, band.length);
+    band.forEach((tile, index) => {
+      const x = M + index * (bandW + tileGap);
       slide.addShape("rect", {
         x,
-        y: stripY,
-        w: stripW,
-        h: stripH,
+        y: tileTop,
+        w: bandW,
+        h: bandH,
         fill: { color: WHITE },
       });
+      slide.addShape("rect", {
+        x,
+        y: tileTop,
+        w: bandW,
+        h: 0.05,
+        fill: { color: index < primary.length ? (index === 0 ? NAVY : BLUE) : NAVY },
+      });
       slide.addText(String(tile.value), {
-        x: x + 0.14,
-        y: stripY + 0.08,
-        w: 0.7,
-        h: 0.46,
+        x: x + 0.1,
+        y: tileTop + 0.1,
+        w: bandW - 0.18,
+        h: 0.34,
         fontFace: FONT,
         fontSize: 22,
         bold: true,
         color: NAVY,
         margin: 0,
-        valign: "middle",
       });
       slide.addText(tile.label, {
-        x: x + 0.86,
-        y: stripY + 0.08,
-        w: stripW - 1.0,
-        h: 0.46,
+        x: x + 0.1,
+        y: tileTop + 0.42,
+        w: bandW - 0.18,
+        h: 0.22,
         fontFace: FONT,
-        fontSize: 13,
+        fontSize: 12,
         color: MUTED,
         margin: 0,
-        valign: "middle",
         fit: "shrink",
       });
     });
-    chartTop = 3.48;
+    chartTop = 2.02;
+  } else {
+    const tileH = 1.42;
+    const tileW =
+      (W - M * 2 - tileGap * (Math.max(1, primary.length) - 1)) /
+      Math.max(1, primary.length);
+
+    primary.forEach((tile, index) => {
+      const x = M + index * (tileW + tileGap);
+      slide.addShape("rect", {
+        x,
+        y: tileTop,
+        w: tileW,
+        h: tileH,
+        fill: { color: WHITE },
+      });
+      slide.addShape("rect", {
+        x,
+        y: tileTop,
+        w: tileW,
+        h: 0.06,
+        fill: { color: index === 0 ? NAVY : BLUE },
+      });
+      slide.addText(String(tile.value), {
+        x: x + 0.2,
+        y: tileTop + 0.22,
+        w: tileW - 0.32,
+        h: 0.66,
+        fontFace: FONT,
+        fontSize: 36,
+        bold: true,
+        color: NAVY,
+        margin: 0,
+      });
+      slide.addText(tile.label, {
+        x: x + 0.2,
+        y: tileTop + 0.94,
+        w: tileW - 0.32,
+        h: 0.32,
+        fontFace: FONT,
+        fontSize: 14,
+        color: MUTED,
+        margin: 0,
+        fit: "shrink",
+      });
+    });
+
+    if (secondary.length) {
+      const stripY = 2.7;
+      const stripH = 0.62;
+      const stripGap = 0.1;
+      const stripW =
+        (W - M * 2 - stripGap * (secondary.length - 1)) / secondary.length;
+      secondary.forEach((tile, index) => {
+        const x = M + index * (stripW + stripGap);
+        slide.addShape("rect", {
+          x,
+          y: stripY,
+          w: stripW,
+          h: stripH,
+          fill: { color: WHITE },
+        });
+        slide.addText(String(tile.value), {
+          x: x + 0.14,
+          y: stripY + 0.08,
+          w: 0.7,
+          h: 0.46,
+          fontFace: FONT,
+          fontSize: 22,
+          bold: true,
+          color: NAVY,
+          margin: 0,
+          valign: "middle",
+        });
+        slide.addText(tile.label, {
+          x: x + 0.86,
+          y: stripY + 0.08,
+          w: stripW - 1.0,
+          h: 0.46,
+          fontFace: FONT,
+          fontSize: 13,
+          color: MUTED,
+          margin: 0,
+          valign: "middle",
+          fit: "shrink",
+        });
+      });
+      chartTop = 3.48;
+    }
   }
 
   if (spec.chart) {
-    slide.addText(
-      spec.chart.labels.every((label) => /^\d+$/.test(label))
-        ? spec.chart.title + "   ·   01 is the first insight"
-        : spec.chart.title,
-      {
+    slide.addText(spec.chart.title, {
       x: M,
       y: chartTop,
       w: W - M * 2,
@@ -921,83 +831,112 @@ function addGlanceSlide(pptx: Pres, spec: GlanceSlide) {
       fontFace: FONT,
       fontSize: 14,
       bold: true,
-        color: NAVY,
-        margin: 0,
-      },
-    );
-    slide.addChart(
-      pptx.ChartType.bar,
-      spec.chart.series.map((series) => ({
-        name: series.name,
-        labels: spec.chart!.labels,
-        values: series.values,
-      })),
-      {
-        x: M,
-        y: chartTop + 0.28,
-        w: W - M * 2,
-        h: 6.95 - (chartTop + 0.28),
-        barGrouping: "clustered",
-        barGapWidthPct: 50,
-        showLegend: spec.chart.series.length > 1,
-        legendPos: "b",
-        showValue: true,
-        dataLabelPosition: "outEnd",
-        dataLabelColor: NAVY,
-        dataLabelFontSize: 10,
-        dataLabelFontFace: FONT,
-        dataLabelFontBold: true,
-        showTitle: false,
-        chartColors: [BLUE, NAVY, ICE],
-        chartArea: { fill: { color: PAPER } },
-        plotArea: { fill: { color: PAPER } },
-        catAxisLabelColor: MUTED,
-        valAxisLabelColor: MUTED,
-        catAxisLabelFontSize: 11,
-        valAxisLabelFontSize: 11,
-        catAxisLabelFontFace: FONT,
-        valAxisLabelFontFace: FONT,
-        ...(Math.max(
-          0,
-          ...spec.chart.series.flatMap((series) => series.values),
-        ) <= 4
-          ? {
-              valAxisMaxVal:
-                Math.max(
-                  1,
-                  ...spec.chart.series.flatMap((series) => series.values),
-                ) + 1,
-            }
-          : {}),
-        dataBorder: { pt: 0, color: PAPER },
-        valGridLine: { color: LINE, size: 0.5 },
-        catGridLine: { style: "none" },
-      },
-    );
+      color: NAVY,
+      margin: 0,
+    });
+    const horizontal = spec.chart.labels.some((label) => label.length > 8);
+    const chartBox = {
+      x: M,
+      y: chartTop + 0.28,
+      w: W - M * 2,
+      h: 6.98 - (chartTop + 0.28),
+    };
+    if (horizontal && spec.chart.labels.some((label) => label.length > 28)) {
+      addRankedBarChart(
+        slide,
+        pptx,
+        spec.chart.series,
+        spec.chart.labels,
+        chartBox,
+        {
+          colors: seriesColors(spec.chart.series.length),
+          labelColor: INK,
+          valueLabels: "outEnd",
+          valueLabelColor: NAVY,
+        },
+      );
+    } else {
+      const chartLabels = horizontal
+        ? [...spec.chart.labels].reverse()
+        : spec.chart.labels;
+      slide.addChart(
+        pptx.ChartType.bar,
+        spec.chart.series.map((series) => ({
+          name: series.name,
+          labels: chartLabels,
+          values: horizontal ? [...series.values].reverse() : series.values,
+        })),
+        {
+          x: chartBox.x,
+          y: chartBox.y,
+          w: chartBox.w,
+          h: chartBox.h,
+          barDir: horizontal ? "bar" : "col",
+          barGrouping: "clustered",
+          barGapWidthPct: 50,
+          showLegend: true,
+          legendPos: "b",
+          legendFontSize: 12,
+          legendFontFace: FONT,
+          legendColor: MUTED,
+          showValue: true,
+          dataLabelPosition: "outEnd",
+          dataLabelColor: NAVY,
+          dataLabelFontSize: 12,
+          dataLabelFontFace: FONT,
+          dataLabelFontBold: true,
+          showTitle: false,
+          chartColors: seriesColors(spec.chart.series.length),
+          chartArea: { fill: { color: PAPER } },
+          plotArea: { fill: { color: PAPER } },
+          catAxisLabelColor: MUTED,
+          valAxisLabelColor: MUTED,
+          catAxisLabelFontSize: 12,
+          valAxisLabelFontSize: 12,
+          catAxisLabelFontFace: FONT,
+          valAxisLabelFontFace: FONT,
+          valAxisMajorUnit: 1,
+          ...(Math.max(
+            0,
+            ...spec.chart.series.flatMap((series) => series.values),
+          ) <= 4
+            ? {
+                valAxisMaxVal:
+                  Math.max(
+                    1,
+                    ...spec.chart.series.flatMap((series) => series.values),
+                  ) + 1,
+              }
+            : {}),
+          dataBorder: { pt: 0, color: PAPER },
+          valGridLine: { color: LINE, size: 0.5 },
+          catGridLine: { style: "none" },
+        },
+      );
+    }
   }
-  footer(slide, spec.number);
+  footer(slide, spec.number, spec.deckTitle);
 }
 
 function addSectionSlide(pptx: Pres, spec: SectionSlide, photos: PhotoBank) {
   const slide = pptx.addSlide({ masterName: "SNAP_SECTION" });
   const accent = hexColor(spec.studyBg);
   const hasPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, W, H);
+  if (hasPhoto) gradePhoto(slide, 0, 0, W, H);
   slide.addShape("rect", {
     x: 0,
     y: 0,
     w: W,
     h: H,
-      fill: { color: hasPhoto ? NAVY : accent, transparency: hasPhoto ? 42 : 0 },
+    fill: { color: hasPhoto ? NAVY : accent, transparency: hasPhoto ? 42 : 0 },
   });
-  if (hasPhoto) {
-    slide.addShape("rect", {
-      x: 0,
-      y: 0,
-      w: W,
-      h: H,
-      fill: { color: accent, transparency: 58 },
-    });
-  }
+  slide.addShape("rect", {
+    x: 0,
+    y: 0,
+    w: 0.16,
+    h: H,
+    fill: { color: accent },
+  });
   slide.addShape("ellipse", {
     x: 11.55,
     y: -1.7,
@@ -1067,15 +1006,14 @@ function addSectionSlide(pptx: Pres, spec: SectionSlide, photos: PhotoBank) {
   const heads = spec.headlines.slice(0, 4);
   const listTop = 3.62;
   const listBottom = 6.92;
-  const cardGap = 0.1;
+  const cardGap = 0.12;
   const cardH = Math.max(
-    0.7,
+    0.78,
     (listBottom - listTop - cardGap * Math.max(0, heads.length - 1)) /
       Math.max(1, heads.length),
   );
   heads.forEach((headline, index) => {
     const y = listTop + index * (cardH + cardGap);
-    const quote = spec.quotes[index]?.trim() ?? "";
     slide.addShape("rect", {
       x: 0.7,
       y,
@@ -1084,173 +1022,32 @@ function addSectionSlide(pptx: Pres, spec: SectionSlide, photos: PhotoBank) {
       fill: { color: WHITE },
     });
     slide.addText(String(index + 1).padStart(2, "0"), {
-      x: 0.86,
+      x: 0.9,
       y,
-      w: 0.5,
+      w: 0.56,
       h: cardH,
       fontFace: FONT,
-      fontSize: 14,
+      fontSize: 16,
       bold: true,
       color: hexColor(spec.studyBg),
       margin: 0,
       valign: "middle",
     });
     slide.addText(headline, {
-      x: 1.42,
-      y: y + (quote && cardH > 0.9 ? 0.12 : 0),
-      w: 10.15,
-      h: quote && cardH > 0.9 ? Math.min(0.7, cardH * 0.48) : cardH,
+      x: 1.56,
+      y: y + 0.1,
+      w: 10.0,
+      h: cardH - 0.2,
       fontFace: FONT,
-      fontSize: headline.length > 78 ? 14 : 16,
+      fontSize: headline.length > 110 ? 16 : headline.length > 78 ? 18 : 20,
       bold: true,
       color: INK,
       margin: 0,
-      valign: quote && cardH > 0.9 ? "bottom" : "middle",
-      fit: "shrink",
-    });
-    if (quote && cardH > 0.9) {
-      slide.addText("“" + quote + "”", {
-        x: 1.42,
-        y: y + Math.min(0.78, cardH * 0.5),
-        w: 10.15,
-        h: Math.max(0.36, cardH - Math.min(0.78, cardH * 0.5) - 0.1),
-        fontFace: FONT,
-        fontSize: 13,
-        italic: true,
-        color: MUTED,
-        margin: 0,
-        fit: "shrink",
-      });
-    }
-  });
-  footer(slide, spec.number, true);
-}
-
-type EvidenceFiller = {
-  bg: string;
-  fg: string;
-  title: string;
-};
-
-function evidenceGrid(
-  slide: Slide,
-  tiles: InsightSlide["evidence"],
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  cols: number,
-  filler?: EvidenceFiller,
-) {
-  if (!tiles.length || h < 0.6) return;
-  const shown = tiles.slice(0, 6);
-  const columns =
-    shown.length === 4
-      ? 2
-      : Math.max(1, Math.min(cols, shown.length));
-  const rows = Math.ceil(shown.length / columns);
-  const gap = 0.1;
-  const tileW = (w - gap * (columns - 1)) / columns;
-  const tileH = (h - gap * (rows - 1)) / rows;
-  const lastRowCount = shown.length - (rows - 1) * columns;
-  const fillGap = Boolean(filler) && lastRowCount < columns;
-  shown.forEach((tile, index) => {
-    const row = Math.floor(index / columns);
-    const rowCount =
-      row === rows - 1 && !fillGap ? shown.length - row * columns : columns;
-    const rowTileW = fillGap
-      ? tileW
-      : (w - gap * (rowCount - 1)) / rowCount;
-    const col = index - row * columns;
-    const tx = x + col * (rowTileW + gap);
-    const ty = y + row * (tileH + gap);
-    slide.addShape("rect", {
-      x: tx,
-      y: ty,
-      w: rowTileW,
-      h: tileH,
-      fill: { color: WHITE },
-    });
-    slide.addShape("rect", {
-      x: tx,
-      y: ty,
-      w: 0.08,
-      h: tileH,
-      fill: { color: BLUE },
-    });
-    const tall = tileH >= 1.2;
-    const valueH = tall ? 0.62 : 0.4;
-    const labelH = tall ? 0.32 : 0.26;
-    const blockTop = ty + Math.max(0.1, (tileH - valueH - labelH) / 2);
-    metricMark(
-      slide,
-      tile.key,
-      tx + 0.18,
-      blockTop + (tall ? 0.16 : 0.08),
-      tall ? 0.26 : 0.2,
-      ICE,
-    );
-    slide.addText(String(tile.value), {
-      x: tx + (tall ? 0.52 : 0.44),
-      y: blockTop,
-      w: rowTileW - 0.64,
-      h: valueH,
-      fontFace: FONT,
-      fontSize: tall ? 36 : 22,
-      bold: true,
-      color: NAVY,
-      margin: 0,
       valign: "middle",
-    });
-    slide.addText(tile.label, {
-      x: tx + 0.2,
-      y: blockTop + valueH,
-      w: rowTileW - 0.32,
-      h: labelH,
-      fontFace: FONT,
-      fontSize: tall ? 14 : 12,
-      color: MUTED,
-      margin: 0,
       fit: "shrink",
     });
   });
-  if (fillGap && filler) {
-    const fx = x + lastRowCount * (tileW + gap);
-    const fw = w - (fx - x);
-    const fy = y + (rows - 1) * (tileH + gap);
-    slide.addShape("rect", {
-      x: fx,
-      y: fy,
-      w: fw,
-      h: tileH,
-      fill: { color: hexColor(filler.bg) },
-    });
-    slide.addText("STUDY", {
-      x: fx + 0.18,
-      y: fy + Math.max(0.16, tileH * 0.22),
-      w: fw - 0.36,
-      h: 0.22,
-      fontFace: FONT,
-      fontSize: 11,
-      bold: true,
-      color: hexColor(filler.fg),
-      margin: 0,
-      charSpacing: 0.6,
-    });
-    slide.addText(filler.title, {
-      x: fx + 0.18,
-      y: fy + Math.max(0.4, tileH * 0.22 + 0.26),
-      w: fw - 0.36,
-      h: Math.max(0.4, tileH - 0.7),
-      fontFace: FONT,
-      fontSize: filler.title.length > 36 ? 14 : 16,
-      bold: true,
-      color: hexColor(filler.fg),
-      margin: 0,
-      fit: "shrink",
-      valign: "top",
-    });
-  }
+  footer(slide, spec.number, spec.deckTitle, true);
 }
 
 /** Small geometric mark for one evidence metric. Shapes only. */
@@ -1397,7 +1194,7 @@ function speakerBadge(
     w: w - 0.4,
     h: 0.16,
     fontFace: FONT,
-    fontSize: 10,
+    fontSize: 12,
     bold: true,
     color: dark ? ICE : BLUE,
     margin: 0,
@@ -1417,6 +1214,224 @@ function speakerBadge(
   });
 }
 
+function addBalancedHeadline(
+  slide: Slide,
+  text: string,
+  x: number,
+  y: number,
+  w: number,
+  maxH: number,
+  onDark: boolean,
+  maxSize = 44,
+) {
+  let size = Math.min(maxSize, headlinePointSize(text));
+  let lines = balanceHeadline(text, w, size);
+  while (size > 16 && lines.length * (size / 72) * 1.16 > maxH) {
+    size -= 1;
+    lines = balanceHeadline(text, w, size);
+  }
+  const highlight = highlightRuns(text).highlight;
+  const runs: { text: string; options: { color: string; bold: boolean; breakLine?: boolean } }[] = [];
+  lines.forEach((line, lineIndex) => {
+    const words = line.split(" ");
+    const hitAt = words.findIndex(
+      (word) => word.replace(/[^\p{L}\p{N}’']/gu, "") === highlight.replace(/[^\p{L}\p{N}’']/gu, ""),
+    );
+    const pieces =
+      hitAt < 0
+        ? [{ text: line, hit: false }]
+        : [
+            hitAt ? { text: words.slice(0, hitAt).join(" ") + " ", hit: false } : null,
+            { text: words[hitAt], hit: true },
+            hitAt < words.length - 1
+              ? { text: " " + words.slice(hitAt + 1).join(" "), hit: false }
+              : null,
+          ].filter((piece): piece is { text: string; hit: boolean } => Boolean(piece));
+    pieces.forEach((piece, pieceIndex) => {
+      runs.push({
+        text: piece.text,
+        options: {
+          color: piece.hit ? (onDark ? ICE : BLUE) : onDark ? WHITE : INK,
+          bold: true,
+          breakLine: pieceIndex === pieces.length - 1 && lineIndex < lines.length - 1,
+        },
+      });
+    });
+  });
+  const h = Math.min(maxH, Math.max(0.42, lines.length * (size / 72) * 1.16 + 0.06));
+  slide.addText(runs, {
+    x,
+    y,
+    w,
+    h,
+    fontFace: FONT,
+    fontSize: size,
+    margin: 0,
+    valign: "top",
+    fit: "shrink",
+  });
+  return h;
+}
+
+function evidenceStrip(
+  slide: Slide,
+  tiles: InsightSlide["evidence"],
+  x: number,
+  y: number,
+  w: number,
+  dark = false,
+) {
+  if (!tiles.length) return 0;
+  const gap = 0.1;
+  const h = 0.86;
+  const tileW = (w - gap * (tiles.length - 1)) / tiles.length;
+  tiles.forEach((tile, index) => {
+    const tx = x + index * (tileW + gap);
+    slide.addShape("rect", {
+      x: tx,
+      y,
+      w: tileW,
+      h,
+      fill: { color: dark ? "123E66" : WHITE },
+    });
+    metricMark(slide, tile.key, tx + 0.12, y + 0.16, 0.2, ICE);
+    slide.addText(String(tile.value), {
+      x: tx + 0.38,
+      y: y + 0.08,
+      w: tileW - 0.48,
+      h: 0.4,
+      fontFace: FONT,
+      fontSize: 22,
+      bold: true,
+      color: dark ? WHITE : NAVY,
+      margin: 0,
+      valign: "middle",
+    });
+    slide.addText(tile.label, {
+      x: tx + 0.12,
+      y: y + 0.5,
+      w: tileW - 0.22,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 12,
+      color: dark ? WHITE : MUTED,
+      margin: 0,
+      fit: "shrink",
+    });
+  });
+  return h;
+}
+
+function reactionBar(
+  slide: Slide,
+  parts: InsightSlide["reactions"],
+  x: number,
+  y: number,
+  w: number,
+  dark = false,
+) {
+  if (!parts.length) return 0;
+  const total = parts.reduce((sum, part) => sum + part.value, 0);
+  const colors = { agree: ICE, surprised: BLUE, pushBack: "8AA0B8" };
+  let cursor = x;
+  parts.forEach((part) => {
+    const pw = Math.max(0.12, (part.value / total) * w);
+    slide.addShape("rect", {
+      x: cursor,
+      y,
+      w: Math.min(pw, x + w - cursor),
+      h: 0.16,
+      fill: { color: colors[part.key] },
+    });
+    cursor += pw;
+  });
+  slide.addText(
+    parts.map((part) => part.label + " " + part.value).join("    "),
+    {
+      x,
+      y: y + 0.22,
+      w,
+      h: 0.24,
+      fontFace: FONT,
+      fontSize: 12,
+      color: dark ? WHITE : MUTED,
+      margin: 0,
+      fit: "shrink",
+    },
+  );
+  return 0.5;
+}
+
+function quoteOnNavy(
+  slide: Slide,
+  quote: string,
+  speaker: string,
+  study: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  slide.addShape("rect", {
+    x,
+    y,
+    w,
+    h,
+    fill: { color: NAVY },
+  });
+  slide.addText("“", {
+    x: x + 0.18,
+    y: y + 0.16,
+    w: 0.48,
+    h: 0.56,
+    fontFace: FONT,
+    fontSize: 48,
+    color: ICE,
+    margin: 0,
+  });
+  if (quote) {
+    slide.addText(quote + "”", {
+      x: x + 0.62,
+      y: y + 0.28,
+      w: w - 0.9,
+      h: Math.max(1.1, h - 1.2),
+      fontFace: FONT,
+      fontSize: quotePointSize(quote),
+      italic: true,
+      color: WHITE,
+      margin: 0,
+      fit: "shrink",
+      valign: "middle",
+    });
+  }
+  if (speaker) {
+    personMark(slide, x + 0.28, y + h - 0.58, ICE, 0.26);
+    slide.addText(speaker, {
+      x: x + 0.64,
+      y: y + h - 0.62,
+      w: w - 0.92,
+      h: 0.24,
+      fontFace: FONT,
+      fontSize: 14,
+      bold: true,
+      color: WHITE,
+      margin: 0,
+      fit: "shrink",
+    });
+    slide.addText(study, {
+      x: x + 0.64,
+      y: y + h - 0.38,
+      w: w - 0.92,
+      h: 0.22,
+      fontFace: FONT,
+      fontSize: 12,
+      color: "C5CAD3",
+      margin: 0,
+      fit: "shrink",
+    });
+  }
+}
+
 function addInsightSlide(
   pptx: Pres,
   spec: InsightSlide,
@@ -1426,135 +1441,124 @@ function addInsightSlide(
   const card = spec.card;
   const slide = pptx.addSlide({ masterName: "SNAP_INSIGHT" });
   const quote = card.quote.trim();
-  const support = quote || card.insight.trim();
+  const chip = card.study || "Study";
 
-  if (spec.layout === 0) {
-    const photoPanel = coverPhoto(slide, photos, spec.photo, 0, 0, 5.15, H);
+  if (spec.layout === 2) {
+    const hasPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, W, H);
+    if (hasPhoto) gradePhoto(slide, 0, 0, W, H);
     slide.addShape("rect", {
       x: 0,
       y: 0,
-      w: 5.15,
+      w: W,
       h: H,
-      fill: { color: NAVY, transparency: photoPanel ? 36 : 0 },
+      fill: { color: NAVY, transparency: hasPhoto ? 28 : 0 },
     });
-    slide.addShape("ellipse", {
-      x: -1.05,
-      y: 6.42,
-      w: 1.7,
-      h: 1.7,
-      fill: { color: BLUE },
+    slide.addShape("rect", {
+      x: 0.48,
+      y: 0.36,
+      w: 8.55,
+      h: 6.58,
+      fill: { color: NAVY },
     });
-    slide.addText("“", {
-      x: 0.38,
-      y: 0.28,
-      w: 1.4,
-      h: 0.9,
+    slide.addText("INSIGHT  " + String(spec.insightIndex).padStart(2, "0"), {
+      x: 0.78,
+      y: 0.54,
+      w: 5.2,
+      h: 0.24,
       fontFace: FONT,
-      fontSize: 72,
+      fontSize: 12,
+      bold: true,
       color: ICE,
       margin: 0,
+      charSpacing: 1,
     });
-    if (support) {
-      slide.addText(quote ? "“" + quote + "”" : support, {
-        x: 0.42,
-        y: 1.28,
-        w: 4.35,
-        h: 3.35,
+    slide.addText(chip, {
+      x: 0.78,
+      y: 0.84,
+      w: 7.9,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 14,
+      bold: true,
+      color: ICE,
+      margin: 0,
+      fit: "shrink",
+    });
+    const headH = addBalancedHeadline(slide, card.headline, 0.78, 1.22, 7.95, 1.85, true);
+    let y = 1.22 + headH + 0.16;
+    if (quote) {
+      slide.addText("“", {
+        x: 0.7,
+        y: y - 0.06,
+        w: 0.4,
+        h: 0.4,
         fontFace: FONT,
-        fontSize: quote && quote.length > 140 ? 20 : quote && quote.length > 90 ? 24 : 30,
-        italic: Boolean(quote),
+        fontSize: 36,
+        color: ICE,
+        margin: 0,
+      });
+      slide.addText(quote + "”", {
+        x: 1.12,
+        y,
+        w: 7.5,
+        h: 1.45,
+        fontFace: FONT,
+        fontSize: quotePointSize(quote),
+        italic: true,
         color: WHITE,
         margin: 0,
         fit: "shrink",
-        valign: "middle",
       });
+      y += 1.72;
     }
-    speakerBadge(slide, card, 0.42, 4.62, 4.3, true);
-    slide.addText(card.study, {
-      x: 0.42,
-      y: 5.22,
-      w: 4.3,
-      h: 0.92,
-      fontFace: FONT,
-      fontSize: card.study.length > 42 ? 12 : 13,
-      color: "C5CAD3",
-      margin: 0,
-      fit: "shrink",
-      valign: "top",
-    });
-
-    const chip = card.study || "Study";
-    const longChip = chip.length > 42;
-    const chipH = longChip ? 0.62 : 0.34;
-    const chipW = longChip ? 7.15 : chipWidth(chip, 7.15);
-    const detail = supportingDetail(card);
-    const headTop = 0.28;
-    const headSize = spec.evidence.length
-      ? headlinePointSize(card.headline)
-      : Math.min(44, headlinePointSize(card.headline) + (card.headline.length > 58 ? 0 : 6));
-    const headLines = quoteLineCount(card.headline, 7.15, headSize);
-    const headlineNeed = Math.max(
-      (headSize / 72) * 1.28,
-      headLines * (headSize / 72) * 1.28 + 0.1,
+    if (card.speaker) {
+      slide.addText(card.speaker + (card.study ? "  ·  " + card.study : ""), {
+        x: 0.78,
+        y,
+        w: 7.9,
+        h: 0.26,
+        fontFace: FONT,
+        fontSize: 13,
+        color: "C5CAD3",
+        margin: 0,
+        fit: "shrink",
+      });
+      y += 0.34;
+    }
+    const block = (spec.evidence.length ? 0.98 : 0) + (spec.reactions.length ? 0.5 : 0);
+    const pinned = Math.max(y, 6.42 - block);
+    const stripH = evidenceStrip(slide, spec.evidence, 0.78, pinned, 7.9, true);
+    reactionBar(
+      slide,
+      spec.reactions,
+      0.78,
+      pinned + (stripH ? stripH + 0.12 : 0),
+      7.9,
+      true,
     );
-    const stackH =
-      0.16 + chipH + 0.1 + 0.22 + 0.12 + headlineNeed + (detail ? 1.02 : 0.16);
-    const evidenceRows =
-      spec.evidence.length > 3 ? 2 : spec.evidence.length > 0 ? 1 : 0;
-    const minEvidence = evidenceRows === 0 ? 0 : evidenceRows === 1 ? 1.85 : 2.45;
-    const maxHead = spec.evidence.length
-      ? 6.95 - headTop - 0.12 - minEvidence
-      : 6.67;
-    const headH = spec.evidence.length
-      ? Math.min(maxHead, Math.max(2.2, stackH + 0.28))
-      : 6.67;
-    const evidenceBand = spec.evidence.length
-      ? 6.95 - (headTop + headH + 0.12)
-      : 0;
-    slide.addShape("rect", {
-      x: 5.35,
-      y: headTop,
-      w: 7.6,
-      h: headH,
-      fill: { color: WHITE },
-    });
-    slide.addShape("rect", {
-      x: 5.35,
-      y: headTop,
-      w: 0.1,
-      h: headH,
-      fill: { color: hexColor(card.studyBg) },
-    });
-    const shift =
-      headH > stackH + 1.1 ? 0.12 : Math.max(0, (headH - stackH) / 2);
-    const chipY = 0.42 + shift;
-    slide.addShape("roundRect", {
-      x: 5.58,
-      y: chipY,
-      w: chipW,
-      h: chipH,
-      fill: { color: hexColor(card.studyBg) },
-      rectRadius: 0.08,
-    });
-    slide.addText(chip, {
-      x: 5.58,
-      y: chipY,
-      w: chipW,
-      h: chipH,
-      fontFace: FONT,
-      fontSize: longChip ? 11 : 12,
-      bold: true,
-      color: hexColor(card.studyFg),
-      align: "center",
-      valign: "middle",
-      margin: 0,
-      fit: "shrink",
-    });
-    const kickerY = chipY + chipH + 0.12;
+  } else {
+    const photoLeft = spec.layout === 0;
+    const photoX = photoLeft ? 0 : 7.55;
+    const photoW = 5.78;
+    const photoH = 7.02;
+    const hasPhoto = coverPhoto(slide, photos, spec.photo, photoX, 0, photoW, photoH);
+    if (hasPhoto) gradePhoto(slide, photoX, 0, photoW, photoH);
+    quoteOnNavy(
+      slide,
+      quote,
+      card.speaker,
+      card.study,
+      photoX,
+      3.05,
+      photoW,
+      photoH - 3.05,
+    );
+    const copyX = photoLeft ? 6.08 : 0.48;
+    const copyW = 6.7;
     slide.addText("INSIGHT  " + String(spec.insightIndex).padStart(2, "0"), {
-      x: 5.58,
-      y: kickerY,
-      w: 7.15,
+      x: copyX,
+      y: 0.32,
+      w: copyW,
       h: 0.22,
       fontFace: FONT,
       fontSize: 12,
@@ -1563,142 +1567,23 @@ function addInsightSlide(
       margin: 0,
       charSpacing: 1,
     });
-    const headlineY = kickerY + 0.28;
-    const tallCard = !spec.evidence.length;
-    const headlineH = Math.min(
-      Math.max(1.05, headTop + headH - headlineY - (tallCard ? 2.15 : detail ? 0.92 : 0.16)),
-      headlineNeed + 0.16,
-    );
-    slide.addText(headlineRuns(card.headline), {
-      x: 5.58,
-      y: headlineY,
-      w: 7.15,
-      h: headlineH,
-      fontFace: FONT,
-      fontSize: headSize,
-      margin: 0,
-      valign: "top",
-      fit: "shrink",
-    });
-    const bandReserve = spec.evidence.length ? 0.14 : 0.9;
-    const detailReserve = detail ? 0.92 : 0;
-    const fillTop = headlineY + headlineH + 0.16;
-    const fillBottom = headTop + headH - bandReserve - detailReserve;
-    const fillH = fillBottom - fillTop;
-    if (support && tallCard && fillH > 1.05) {
-      slide.addShape("rect", {
-        x: 5.58,
-        y: fillTop,
-        w: 7.15,
-        h: fillH,
-        fill: { color: PAPER },
-      });
-      slide.addText("“", {
-        x: 5.74,
-        y: fillTop + 0.08,
-        w: 0.5,
-        h: 0.36,
-        fontFace: FONT,
-        fontSize: 28,
-        color: BLUE,
-        margin: 0,
-      });
-      slide.addText(quote ? "“" + quote + "”" : support, {
-        x: 5.78,
-        y: fillTop + 0.4,
-        w: 6.75,
-        h: Math.max(0.5, fillH - 0.52),
-        fontFace: FONT,
-        fontSize: fillH > 2.1 ? 28 : 18,
-        italic: Boolean(quote),
-        color: INK,
-        margin: 0,
-        fit: "shrink",
-        valign: "middle",
-      });
-    }
-    if (detail) {
-      slide.addText(detail, {
-        x: 5.58,
-        y: spec.evidence.length
-          ? headlineY + headlineH + 0.08
-          : headTop + headH - bandReserve - 0.82,
-        w: 7.15,
-        h: 0.74,
-        fontFace: FONT,
-        fontSize: spec.evidence.length ? 14 : 16,
-        color: MUTED,
-        margin: 0,
-        fit: "shrink",
-        valign: "top",
-      });
-    }
-    if (!spec.evidence.length) {
-      slide.addShape("rect", {
-        x: 5.35,
-        y: headTop + headH - 0.78,
-        w: 7.6,
-        h: 0.78,
-        fill: { color: hexColor(card.studyBg) },
-      });
-      slide.addText(card.study, {
-        x: 5.58,
-        y: headTop + headH - 0.78,
-        w: 7.15,
-        h: 0.78,
-        fontFace: FONT,
-        fontSize: card.study.length > 42 ? 13 : 16,
-        bold: true,
-        color: hexColor(card.studyFg),
-        margin: 0,
-        valign: "middle",
-        fit: "shrink",
-      });
-    }
-    if (spec.evidence.length) {
-      const evidenceTop = headTop + headH + 0.12;
-      evidenceGrid(
-        slide,
-        spec.evidence,
-        5.5,
-        evidenceTop,
-        7.3,
-        evidenceBand,
-        spec.evidence.length > 3 ? 3 : spec.evidence.length,
-        {
-          bg: card.studyBg,
-          fg: card.studyFg,
-          title: card.study,
-        },
-      );
-    }
-  } else if (spec.layout === 1) {
-    slide.addShape("rect", {
-      x: 0,
-      y: 0,
-      w: W,
-      h: 0.12,
-      fill: { color: hexColor(card.studyBg) },
-    });
-    const chip = card.study || "Study";
-    const longChip = chip.length > 42;
-    const chipH = longChip ? 0.5 : 0.34;
-    const chipW = longChip ? 8.4 : chipWidth(chip, 8.4);
+    const chipW = Math.min(copyW, chipWidth(chip, copyW));
+    const chipH = chip.length > 36 ? 0.46 : 0.32;
     slide.addShape("roundRect", {
-      x: M,
-      y: 0.32,
+      x: copyX,
+      y: 0.6,
       w: chipW,
       h: chipH,
       fill: { color: hexColor(card.studyBg) },
       rectRadius: 0.08,
     });
     slide.addText(chip, {
-      x: M,
-      y: 0.32,
+      x: copyX,
+      y: 0.6,
       w: chipW,
       h: chipH,
       fontFace: FONT,
-      fontSize: longChip ? 12 : 13,
+      fontSize: 12,
       bold: true,
       color: hexColor(card.studyFg),
       align: "center",
@@ -1706,385 +1591,35 @@ function addInsightSlide(
       margin: 0,
       fit: "shrink",
     });
-    slide.addText(String(spec.insightIndex).padStart(2, "0"), {
-      x: W - M - 1.2,
-      y: 0.28,
-      w: 1.2,
-      h: 0.46,
-      fontFace: FONT,
-      fontSize: 22,
-      bold: true,
-      color: BLUE,
-      align: "right",
-      margin: 0,
-    });
-    const headSize = headlinePointSize(card.headline);
-    const headLines = quoteLineCount(card.headline, W - M * 2, headSize);
-    const headH = Math.min(
-      1.72,
-      Math.max(0.62, headLines * (headSize / 72) * 1.2 + 0.06),
-    );
-    const headY = 0.32 + chipH + 0.14;
-    slide.addText(headlineRuns(card.headline), {
-      x: M,
-      y: headY,
-      w: W - M * 2,
-      h: headH,
-      fontFace: FONT,
-      fontSize: headSize,
-      margin: 0,
-      fit: "shrink",
-      valign: "top",
-    });
-    const bodyTop = headY + headH + 0.14;
-    const bodyH = 6.95 - bodyTop;
-    const photoW = 3.55;
-    const photoPanel = coverPhoto(slide, photos, spec.photo, M, bodyTop, photoW, bodyH);
-    const quoteX = photoPanel ? M + photoW + 0.14 : M;
-    const quoteW = spec.evidence.length
-      ? (photoPanel ? 4.55 : 7.55)
-      : W - M - quoteX;
-    slide.addShape("rect", {
-      x: quoteX,
-      y: bodyTop,
-      w: quoteW,
-      h: bodyH,
-      fill: { color: NAVY },
-    });
-    slide.addText("“", {
-      x: quoteX + 0.22,
-      y: bodyTop + 0.12,
-      w: 0.8,
-      h: 0.55,
-      fontFace: FONT,
-      fontSize: 40,
-      color: ICE,
-      margin: 0,
-    });
-    if (support) {
-      slide.addText(quote ? "“" + quote + "”" : support, {
-        x: quoteX + 0.28,
-        y: bodyTop + 0.7,
-        w: quoteW - 0.5,
-        h: Math.max(1.4, bodyH - 1.7),
-        fontFace: FONT,
-        fontSize: photoPanel
-          ? quote && quote.length > 120
-            ? 16
-            : quote && quote.length > 80
-              ? 18
-              : 22
-          : spec.evidence.length
-            ? quote && quote.length > 140
-              ? 20
-              : quote && quote.length > 90
-                ? 24
-                : 32
-            : quote && quote.length > 140
-              ? 26
-              : quote && quote.length > 90
-                ? 32
-                : 40,
-        italic: Boolean(quote),
-        color: WHITE,
-        margin: 0,
-        fit: "shrink",
-        valign: "middle",
-      });
-    }
-    speakerBadge(slide, card, quoteX + 0.28, bodyTop + bodyH - 0.7, quoteW - 0.6, true);
-    if (spec.evidence.length) {
-      const tiles = spec.evidence.slice(0, 6);
-      const gap = 0.1;
-      const gridLeft = quoteX + quoteW + 0.16;
-      const gridWidth = W - M - gridLeft;
-      const tileH =
-        tiles.length === 1
-          ? Math.min(1.35, bodyH)
-          : (bodyH - gap * (tiles.length - 1)) / tiles.length;
-      tiles.forEach((tile, index) => {
-        const y = bodyTop + index * (tileH + gap);
-        slide.addShape("rect", {
-          x: gridLeft,
-          y,
-          w: gridWidth,
-          h: tileH,
-          fill: { color: WHITE },
-        });
-        slide.addShape("rect", {
-          x: gridLeft,
-          y,
-          w: 0.08,
-          h: tileH,
-          fill: { color: BLUE },
-        });
-        metricMark(
-          slide,
-          tile.key,
-          gridLeft + 0.2,
-          y + Math.max(0.12, (tileH - 0.22) / 2),
-          0.22,
-          ICE,
-        );
-        slide.addText(String(tile.value), {
-          x: gridLeft + 0.5,
-          y,
-          w: 0.8,
-          h: tileH,
-          fontFace: FONT,
-          fontSize: tileH > 1.4 ? 32 : tileH > 0.7 ? 24 : 18,
-          bold: true,
-          color: NAVY,
-          margin: 0,
-          valign: "middle",
-        });
-        slide.addText(tile.label, {
-          x: gridLeft + 1.32,
-          y,
-          w: gridWidth - 1.46,
-          h: tileH,
-          fontFace: FONT,
-          fontSize: 13,
-          color: MUTED,
-          margin: 0,
-          valign: "middle",
-          fit: "shrink",
-        });
-      });
-      if (tiles.length === 1) {
-        const panelTop = bodyTop + tileH + gap;
-        const panelH = bodyTop + bodyH - panelTop;
-        if (panelH > 0.8) {
-          slide.addShape("rect", {
-            x: gridLeft,
-            y: panelTop,
-            w: gridWidth,
-            h: panelH,
-            fill: { color: hexColor(card.studyBg) },
-          });
-          slide.addText(card.study, {
-            x: gridLeft + 0.18,
-            y: panelTop + 0.22,
-            w: gridWidth - 0.36,
-            h: Math.min(1.4, panelH - 0.9),
-            fontFace: FONT,
-            fontSize: card.study.length > 28 ? 16 : 20,
-            bold: true,
-            color: hexColor(card.studyFg),
-            margin: 0,
-            fit: "shrink",
-            valign: "top",
-          });
-          if (card.speaker) {
-            slide.addText(card.speaker, {
-              x: gridLeft + 0.18,
-              y: panelTop + panelH - 0.52,
-              w: gridWidth - 0.36,
-              h: 0.32,
-              fontFace: FONT,
-              fontSize: 15,
-              bold: true,
-              color: hexColor(card.studyFg),
-              margin: 0,
-              fit: "shrink",
-            });
-          }
-        }
-      }
-    }
-  } else {
-    const rail = hexColor(card.studyBg);
-    const railW = 4.85;
-    const railPhoto = coverPhoto(slide, photos, spec.photo, 0, 0, railW, H);
-    slide.addShape("rect", {
-      x: 0,
-      y: 0,
-      w: railW,
-      h: H,
-      fill: { color: railPhoto ? NAVY : rail, transparency: railPhoto ? 48 : 0 },
-    });
-    if (railPhoto) {
-      slide.addShape("rect", {
-        x: 0,
-        y: 0,
-        w: railW,
-        h: H,
-        fill: { color: rail, transparency: 58 },
-      });
-    }
-    slide.addText(String(spec.insightIndex).padStart(2, "0"), {
-      x: 0.36,
-      y: 0.32,
-      w: 4.1,
-      h: 0.7,
-      fontFace: FONT,
-      fontSize: 36,
-      bold: true,
-      color: hexColor(card.studyFg),
-      margin: 0,
-    });
-    slide.addText(card.study, {
-      x: 0.36,
-      y: 1.05,
-      w: 4.15,
-      h: 0.7,
-      fontFace: FONT,
-      fontSize: card.study.length > 42 ? 14 : 16,
-      bold: true,
-      color: hexColor(card.studyFg),
-      margin: 0,
-      fit: "shrink",
-    });
-    slide.addText("“", {
-      x: 0.32,
-      y: 1.78,
-      w: 1.2,
-      h: 0.62,
-      fontFace: FONT,
-      fontSize: 52,
-      color: hexColor(card.studyFg),
-      margin: 0,
-    });
-    if (support) {
-      slide.addText(quote ? "“" + quote + "”" : support, {
-        x: 0.36,
-        y: 2.42,
-        w: 4.15,
-        h: 2.85,
-        fontFace: FONT,
-        fontSize: quote.length > 140 ? 16 : quote.length > 90 ? 18 : 22,
-        italic: Boolean(quote),
-        color: hexColor(card.studyFg),
-        margin: 0,
-        fit: "shrink",
-        valign: "middle",
-      });
-    }
-    speakerBadge(slide, card, 0.36, 5.55, 4.15, true);
-    const copyX = railW + 0.28;
-    const copyW = W - M - copyX;
-    const headSize = headlinePointSize(card.headline);
-    const headLines = quoteLineCount(card.headline, copyW, headSize);
-    const headH = Math.min(
-      2.35,
-      Math.max(0.9, headLines * (headSize / 72) * 1.22 + 0.08),
-    );
-    slide.addText(headlineRuns(card.headline), {
-      x: copyX,
-      y: 0.36,
-      w: copyW,
-      h: headH,
-      fontFace: FONT,
-      fontSize: headSize,
-      margin: 0,
-      fit: "shrink",
-      valign: "top",
-    });
-    const detail = supportingDetail(card);
-    let bodyTop = 0.36 + headH + 0.12;
-    if (detail) {
-      slide.addText(detail, {
+    const headTop = 0.6 + chipH + 0.16;
+    const headH = addBalancedHeadline(slide, card.headline, copyX, headTop, copyW, 2.35, false);
+    const afterHead = headTop + headH + 0.22;
+    const block = (spec.evidence.length ? 0.98 : 0) + (spec.reactions.length ? 0.5 : 0);
+    let y = Math.max(afterHead, 6.48 - block);
+    const stripH = evidenceStrip(slide, spec.evidence, copyX, y, copyW);
+    if (stripH) y += stripH + 0.14;
+    reactionBar(slide, spec.reactions, copyX, y, copyW);
+    if (
+      !spec.evidence.length &&
+      !spec.reactions.length &&
+      card.insight.trim() &&
+      card.insight.trim() !== card.headline.trim()
+    ) {
+      slide.addText(card.insight.trim(), {
         x: copyX,
-        y: bodyTop,
+        y: afterHead,
         w: copyW,
-        h: 0.7,
+        h: 1.4,
         fontFace: FONT,
         fontSize: 15,
         color: MUTED,
         margin: 0,
         fit: "shrink",
-        valign: "top",
       });
-      bodyTop += 0.78;
-    }
-    const bodyH = 6.95 - bodyTop;
-    if (!spec.evidence.length) {
-      slide.addShape("rect", {
-        x: copyX,
-        y: bodyTop,
-        w: copyW,
-        h: bodyH,
-        fill: { color: NAVY },
-      });
-      slide.addText("“", {
-        x: copyX + 0.28,
-        y: bodyTop + 0.16,
-        w: 0.7,
-        h: 0.5,
-        fontFace: FONT,
-        fontSize: 40,
-        color: ICE,
-        margin: 0,
-      });
-      const panelText = quote ? "“" + quote + "”" : detail || support;
-      if (panelText) {
-        slide.addText(panelText, {
-          x: copyX + 0.36,
-          y: bodyTop + 0.7,
-          w: copyW - 0.72,
-          h: Math.max(1.2, bodyH - 1.5),
-          fontFace: FONT,
-          fontSize: panelText.length > 140 ? 24 : panelText.length > 80 ? 30 : 36,
-          italic: Boolean(quote) && !detail,
-          color: WHITE,
-          margin: 0,
-          fit: "shrink",
-          valign: "middle",
-        });
-      }
-      slide.addText(card.study, {
-        x: copyX + 0.36,
-        y: bodyTop + bodyH - 0.58,
-        w: copyW - 0.72,
-        h: 0.4,
-        fontFace: FONT,
-        fontSize: card.study.length > 42 ? 12 : 15,
-        bold: true,
-        color: ICE,
-        margin: 0,
-        valign: "middle",
-        fit: "shrink",
-      });
-    }
-    if (spec.evidence.length) {
-      evidenceGrid(
-        slide,
-        spec.evidence,
-        copyX,
-        bodyTop,
-        copyW,
-        bodyH,
-        spec.evidence.length > 3 ? 3 : spec.evidence.length,
-        {
-          bg: card.studyBg,
-          fg: card.studyFg,
-          title: card.study,
-        },
-      );
     }
   }
 
-  slide.addText("Snap Snacks", {
-    x: spec.layout === 0 ? 5.5 : spec.layout === 2 ? 5.13 : M,
-    y: 7.16,
-    w: 3.2,
-    h: 0.22,
-    fontFace: FONT,
-    fontSize: 11,
-    color: MUTED,
-    margin: 0,
-  });
-  slide.addText(String(spec.number), {
-    x: W - M - 1.1,
-    y: 7.16,
-    w: 1.1,
-    h: 0.22,
-    fontFace: FONT,
-    fontSize: 11,
-    color: MUTED,
-    align: "right",
-    margin: 0,
-  });
+  footer(slide, spec.number, spec.deckTitle, spec.layout === 2);
   slide.addNotes(
     insightNotes(card, sample) +
       "\n\nPhoto\n" +
@@ -2096,19 +1631,6 @@ function addInsightSlide(
       "\n" +
       spec.photo.source,
   );
-}
-
-function supportingDetail(card: ExportCard) {
-  let detail = card.insight.trim();
-  if (!detail || detail === card.headline.trim()) return "";
-  if (card.quote.trim()) {
-    detail = detail
-      .replace("“" + card.quote.trim() + "”", "")
-      .replace(card.quote.trim(), "")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-  return detail;
 }
 
 function quoteLineCount(
@@ -2158,7 +1680,7 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
       color: MUTED,
       margin: 0,
     });
-    footer(slide, spec.number);
+    footer(slide, spec.number, spec.deckTitle);
     return;
   }
 
@@ -2250,7 +1772,7 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
       color: BLUE,
       margin: 0,
     });
-    slide.addText(card.quote, {
+    slide.addText(card.quote.replace(/[”"]\s*$/, "") + "”", {
       x: 5.58,
       y: 2.15,
       w: 6.9,
@@ -2302,27 +1824,7 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
       margin: 0,
       fit: "shrink",
     });
-    slide.addText("Snap Snacks", {
-      x: 5.25,
-      y: 7.16,
-      w: 3.2,
-      h: 0.22,
-      fontFace: FONT,
-      fontSize: 11,
-      color: MUTED,
-      margin: 0,
-    });
-    slide.addText(String(spec.number), {
-      x: W - M - 1.1,
-      y: 7.16,
-      w: 1.1,
-      h: 0.22,
-      fontFace: FONT,
-      fontSize: 11,
-      color: MUTED,
-      align: "right",
-      margin: 0,
-    });
+    footer(slide, spec.number, spec.deckTitle, false, 5.25);
     return;
   }
 
@@ -2364,14 +1866,9 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
   const natural =
     naturalHeights.reduce((sum, height) => sum + height, 0) + gap * (rows - 1);
   const spare = Math.max(0, areaH - natural);
-  const stretch = rows > 1 || spare / rows < 0.42;
-  const heights = naturalHeights.map((height) =>
-    stretch ? height + spare / rows : height,
-  );
-  const blockH =
-    heights.reduce((sum, height) => sum + height, 0) + gap * (rows - 1);
+  const heights = naturalHeights.map((height) => height + spare / rows);
   const rowGap = gap;
-  const cursor = stretch ? top : top + Math.max(0, (areaH - blockH) / 2);
+  const cursor = top;
 
   spec.quotes.forEach((card, index) => {
     const col = index % cols;
@@ -2380,9 +1877,7 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
     let y = cursor;
     for (let r = 0; r < row; r += 1) y += heights[r] + rowGap;
     const bandH = bandHFor(row);
-    const ownLines = quoteLineCount(card.quote, textW, fontPt, 0.46);
-    const ownH = 0.52 + ownLines * (fontPt / 72) * 1.28 + bandH;
-    const h = stretch ? heights[row] : Math.min(heights[row], Math.max(ownH, 1.7));
+    const h = heights[row];
     slide.addShape("rect", {
       x,
       y,
@@ -2425,7 +1920,7 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
       quoteAreaH,
       quoteLines * (cardFont / 72) * 1.28 + 0.08,
     );
-    slide.addText(card.quote, {
+    slide.addText(card.quote.replace(/[”"]\s*$/, "") + "”", {
       x: x + 0.22,
       y: y + 0.5 + Math.max(0, (quoteAreaH - quoteTextH) / 2),
       w: textW,
@@ -2463,21 +1958,21 @@ function addQuoteWall(pptx: Pres, spec: QuoteWallSlide) {
       w: colW - 0.28,
       h: bandH - 0.38,
       fontFace: FONT,
-      fontSize: 11,
+      fontSize: 12,
       color: hexColor(card.studyFg),
       margin: 0,
       fit: "shrink",
     });
   });
-  footer(slide, spec.number);
+  footer(slide, spec.number, spec.deckTitle);
 }
 
-function addThemesSlide(pptx: Pres, spec: ThemesSlide) {
+function addSignalSlide(pptx: Pres, spec: SignalSlide) {
   const slide = pptx.addSlide({ masterName: "SNAP_CONTENT" });
-  kicker(slide, "VOICE OF THE CUSTOMER", M, 0.32, 10);
-  slide.addText("Grouped by study", {
+  kicker(slide, "SIGNAL STRENGTH", M, 0.32, 8);
+  slide.addText("Where the response is strongest", {
     x: M,
-    y: 0.58,
+    y: 0.56,
     w: 12.3,
     h: 0.42,
     fontFace: FONT,
@@ -2486,226 +1981,141 @@ function addThemesSlide(pptx: Pres, spec: ThemesSlide) {
     color: INK,
     margin: 0,
   });
-
-  const groups = spec.groups;
-  const gap = 0.1;
-  const top = 1.2;
-  const areaH = 5.72;
-
-  if (groups.length > 0 && groups.length <= 3) {
-    const cols = groups.length;
-    const cardGap = 0.14;
-    const cardW = (W - M * 2 - cardGap * (cols - 1)) / cols;
-    const cardH = areaH;
-    groups.forEach((group, index) => {
-      const x = M + index * (cardW + cardGap);
-      slide.addShape("rect", {
-        x,
-        y: top,
-        w: cardW,
-        h: cardH,
-        fill: { color: WHITE },
-      });
-      slide.addShape("rect", {
-        x,
-        y: top,
-        w: cardW,
-        h: 1.28,
-        fill: { color: hexColor(group.studyBg) },
-      });
-      slide.addText(group.study, {
-        x: x + 0.18,
-        y: top + 0.22,
-        w: cardW - 0.36,
-        h: 0.78,
-        fontFace: FONT,
-        fontSize: group.study.length > 36 ? 16 : 20,
-        bold: true,
-        color: hexColor(group.studyFg),
-        margin: 0,
-        fit: "shrink",
-        valign: "middle",
-      });
-      const count = Math.max(1, group.headlines.length);
-      const headFont = count === 1 ? 36 : cols === 1 ? 18 : 17;
-      const quoteFont = count === 1 ? 28 : 16;
-      const bodyTop = top + 1.4;
-      const bodyH = cardH - 1.56;
-      const itemGap = 0.12;
-      const itemH = (bodyH - itemGap * (count - 1)) / count;
-      group.headlines.forEach((headline, hi) => {
-        const quote = group.quotes[hi]?.trim() ?? "";
-        const itemY = bodyTop + hi * (itemH + itemGap);
-        slide.addShape("rect", {
-          x: x + 0.14,
-          y: itemY,
-          w: cardW - 0.28,
-          h: itemH,
-          fill: { color: PAPER },
-        });
-        slide.addShape("rect", {
-          x: x + 0.14,
-          y: itemY,
-          w: 0.08,
-          h: itemH,
-          fill: { color: hexColor(group.studyBg) },
-        });
-        const headLines = quoteLineCount(headline, cardW - 0.62, headFont);
-        const headH = Math.min(
-          itemH * (quote ? (count === 1 ? 0.38 : 0.48) : 0.8),
-          Math.max(0.4, headLines * (headFont / 72) * 1.22 + 0.06),
-        );
-        const quoteLines = quote
-          ? quoteLineCount(quote, cardW - 0.62, quoteFont)
-          : 0;
-        const speaker = group.speakers[hi]?.trim() ?? "";
-        const speakerReserve = count === 1 && speaker ? 0.62 : 0.16;
-        const quoteH = quote
-          ? count === 1
-            ? Math.max(1.1, itemH - 0.28 - headH - 0.36 - speakerReserve)
-            : Math.min(
-                Math.max(0.4, itemH - headH - 0.7),
-                quoteLines * (quoteFont / 72) * 1.28 + 0.08,
-              )
-          : 0;
-        const blockH = headH + (quote ? 0.42 + quoteH : 0.08);
-        const blockY =
-          count === 1
-            ? itemY + 0.28
-            : itemY + Math.max(0.12, (itemH - blockH) / 2);
-        slide.addText(headline, {
-          x: x + 0.34,
-          y: blockY,
-          w: cardW - 0.58,
-          h: headH,
-          fontFace: FONT,
-          fontSize: headFont,
-          bold: true,
-          color: INK,
-          margin: 0,
-          fit: "shrink",
-          valign: "top",
-        });
-        if (quote) {
-          slide.addText("“", {
-            x: x + 0.32,
-            y: blockY + headH - 0.02,
-            w: 0.36,
-            h: 0.32,
-            fontFace: FONT,
-            fontSize: count === 1 ? 32 : 20,
-            color: hexColor(group.studyBg),
-            margin: 0,
-          });
-          slide.addText(quote, {
-            x: x + 0.34,
-            y: blockY + headH + 0.28,
-            w: cardW - 0.58,
-            h: quoteH,
-            fontFace: FONT,
-            fontSize: quoteFont,
-            italic: true,
-            color: INK,
-            margin: 0,
-            fit: "shrink",
-            valign: count === 1 ? "middle" : "top",
-          });
-        }
-        if (count === 1 && speaker) {
-          slide.addText(speaker, {
-            x: x + 0.34,
-            y: itemY + itemH - 0.48,
-            w: cardW - 0.58,
-            h: 0.3,
-            fontFace: FONT,
-            fontSize: 14,
-            bold: true,
-            color: MUTED,
-            margin: 0,
-            fit: "shrink",
-          });
-        }
-      });
-    });
-    footer(slide, spec.number);
-    return;
-  }
-
-  const weights = groups.map((group) => (group.headlines.length > 1 ? 1.7 : 1));
-  const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
-  const bandGaps = gap * Math.max(0, groups.length - 1);
-  const bandUnit = (areaH - bandGaps) / Math.max(1, weightSum);
-
-  groups.forEach((group, index) => {
-    const bandH = bandUnit * weights[index];
-    const y =
-      top +
-      weights.slice(0, index).reduce((sum, weight) => sum + weight, 0) * bandUnit +
-      index * gap;
-    slide.addShape("rect", {
+  slide.addText(
+    "Ranked by " + spec.heardLabel.toLowerCase() + " plus agree. Counts come only from this deck.",
+    {
       x: M,
-      y,
-      w: W - M * 2,
-      h: bandH,
-      fill: { color: WHITE },
-    });
-    slide.addShape("rect", {
-      x: M,
-      y,
-      w: 3.35,
-      h: bandH,
-      fill: { color: hexColor(group.studyBg) },
-    });
-    slide.addText(group.study, {
-      x: 0.64,
-      y,
-      w: 3.05,
-      h: bandH,
+      y: 1.04,
+      w: 12.3,
+      h: 0.26,
       fontFace: FONT,
-      fontSize: group.study.length > 42 ? 12 : 14,
-      bold: true,
-      color: hexColor(group.studyFg),
+      fontSize: 14,
+      color: MUTED,
       margin: 0,
-      valign: "middle",
-      fit: "shrink",
-    });
-    const lineH = bandH / Math.max(1, group.headlines.length);
-    group.headlines.forEach((headline, hi) => {
-      const quote = group.quotes[hi]?.trim() ?? "";
-      const showQuote = Boolean(quote) && lineH >= 0.52;
-      slide.addText(headline, {
-        x: 4.05,
-        y: y + hi * lineH + 0.04,
-        w: 8.6,
-        h: showQuote ? lineH * 0.52 : lineH - 0.06,
-        fontFace: FONT,
-        fontSize: bandH > 1.4 ? 16 : 13,
-        bold: true,
-        color: INK,
-        margin: 0,
-        fit: "shrink",
-        valign: showQuote ? "bottom" : "middle",
-      });
-      if (showQuote) {
-        slide.addText("“" + quote + "”", {
-          x: 4.05,
-          y: y + hi * lineH + lineH * 0.52,
-          w: 8.6,
-          h: lineH * 0.42,
-          fontFace: FONT,
-          fontSize: 12,
-          italic: true,
-          color: MUTED,
-          margin: 0,
-          fit: "shrink",
-        });
-      }
-    });
-  });
-  footer(slide, spec.number);
+    },
+  );
+  addRankedBarChart(
+    slide,
+    pptx,
+    [
+      { name: spec.heardLabel, values: spec.rows.map((row) => row.heard) },
+      { name: "Agree", values: spec.rows.map((row) => row.agree) },
+    ],
+    spec.rows.map(
+      (row) => String(row.rank).padStart(2, "0") + "  " + row.headline,
+    ),
+    { x: M, y: 1.42, w: W - M * 2, h: 5.52 },
+    {
+      stacked: true,
+      colors: [BLUE, NAVY],
+      labelColor: INK,
+      valueLabels: "ctr",
+      valueLabelColor: WHITE,
+    },
+  );
+  footer(slide, spec.number, spec.deckTitle);
 }
 
-function addNextSlide(pptx: Pres, number: number) {
+function addCloseSlide(pptx: Pres, spec: CloseSlide, photos: PhotoBank) {
+  const slide = pptx.addSlide({ masterName: "SNAP_TITLE" });
+  const panelW = 7.15;
+  const hasPhoto = coverPhoto(slide, photos, spec.photo, panelW, 0, W - panelW, H);
+  if (hasPhoto) gradePhoto(slide, panelW, 0, W - panelW, H);
+  slide.addShape("rect", {
+    x: 0,
+    y: 0,
+    w: panelW,
+    h: H,
+    fill: { color: NAVY },
+  });
+  slide.addShape("rect", {
+    x: 0,
+    y: 0,
+    w: 0.16,
+    h: H,
+    fill: { color: BLUE },
+  });
+  slide.addText("SNAP SNACKS", {
+    x: 0.62,
+    y: 0.48,
+    w: 6,
+    h: 0.24,
+    fontFace: FONT,
+    fontSize: 13,
+    bold: true,
+    color: ICE,
+    margin: 0,
+    charSpacing: 1.4,
+  });
+  slide.addText("Thank you", {
+    x: 0.62,
+    y: 1.7,
+    w: 6.2,
+    h: 0.9,
+    fontFace: FONT,
+    fontSize: 54,
+    bold: true,
+    color: WHITE,
+    margin: 0,
+  });
+  slide.addText("Questions", {
+    x: 0.62,
+    y: 2.62,
+    w: 6.2,
+    h: 0.5,
+    fontFace: FONT,
+    fontSize: 28,
+    color: ICE,
+    margin: 0,
+  });
+  slide.addText(spec.deckTitle, {
+    x: 0.62,
+    y: 3.28,
+    w: 6.2,
+    h: 0.56,
+    fontFace: FONT,
+    fontSize: 16,
+    color: "C5CAD3",
+    margin: 0,
+    fit: "shrink",
+  });
+  let x = 0.62;
+  let y = 4.12;
+  for (const study of spec.studies) {
+    const w = chipWidth(study.name, 4.2);
+    if (x + w > 6.85) {
+      x = 0.62;
+      y += 0.44;
+    }
+    if (y > 6.5) break;
+    slide.addShape("roundRect", {
+      x,
+      y,
+      w,
+      h: 0.34,
+      fill: { color: hexColor(study.bg) },
+      rectRadius: 0.08,
+    });
+    slide.addText(study.name, {
+      x,
+      y,
+      w,
+      h: 0.34,
+      fontFace: FONT,
+      fontSize: 12,
+      bold: true,
+      color: hexColor(study.fg),
+      align: "center",
+      valign: "middle",
+      margin: 0,
+      fit: "shrink",
+    });
+    x += w + 0.12;
+  }
+  footer(slide, spec.number, spec.deckTitle, true, 0.62);
+}
+
+function addNextSlide(pptx: Pres, number: number, deckTitle: string) {
   const slide = pptx.addSlide({ masterName: "SNAP_CONTENT" });
   kicker(slide, "IMPLICATIONS & NEXT STEPS", M, 0.32, 12);
   slide.addText("Fill these in with the room", {
@@ -2796,7 +2206,7 @@ function addNextSlide(pptx: Pres, number: number) {
     valign: "middle",
     align: "left",
   });
-  footer(slide, number);
+  footer(slide, number, deckTitle);
 }
 
 function addAppendixSlide(pptx: Pres, spec: AppendixSlide) {
@@ -2880,7 +2290,7 @@ function addAppendixSlide(pptx: Pres, spec: AppendixSlide) {
     w: 6.9,
     h: 0.22,
     fontFace: FONT,
-    fontSize: 11,
+    fontSize: 12,
     bold: true,
     color: BLUE,
     margin: 0,
@@ -3005,7 +2415,7 @@ function addAppendixSlide(pptx: Pres, spec: AppendixSlide) {
     w: 4.2,
     h: 0.22,
     fontFace: FONT,
-    fontSize: 11,
+    fontSize: 12,
     bold: true,
     color: BLUE,
     margin: 0,
@@ -3023,7 +2433,7 @@ function addAppendixSlide(pptx: Pres, spec: AppendixSlide) {
       { pt: 0, color: WHITE },
     ],
     fontFace: FONT,
-    fontSize: 11,
+    fontSize: 12,
     color: INK,
     valign: "middle",
   });
@@ -3034,7 +2444,7 @@ function addAppendixSlide(pptx: Pres, spec: AppendixSlide) {
     w: 4.2,
     h: 0.22,
     fontFace: FONT,
-    fontSize: 11,
+    fontSize: 12,
     bold: true,
     color: BLUE,
     margin: 0,
@@ -3059,7 +2469,7 @@ function addAppendixSlide(pptx: Pres, spec: AppendixSlide) {
     margin: 0,
     valign: "top",
   });
-  footer(slide, spec.number);
+  footer(slide, spec.number, spec.deckTitle);
 }
 
 function defineMasters(pptx: Pres) {
@@ -3131,14 +2541,15 @@ function slideNotes(slide: DeckSlide, sample: boolean) {
       lines.push([card.speaker, card.study].filter(Boolean).join(" · "));
       lines.push("");
     }
-  } else if (slide.kind === "themes") {
-    for (const group of slide.groups) {
-      lines.push(group.study);
-      for (const headline of group.headlines) lines.push(headline);
-      lines.push("");
+  } else if (slide.kind === "signal") {
+    lines.push(slide.heardLabel + " plus agree");
+    for (const row of slide.rows) {
+      lines.push(row.rank + ". " + row.headline + " · " + row.score);
     }
   } else if (slide.kind === "next") {
     lines.push("Editable prompts. Add the recommendation, owner, and due date in the room.");
+  } else if (slide.kind === "close") {
+    lines.push("Thank you", "Questions", slide.deckTitle, photoCreditNotes([slide.photo.id]));
   } else if (slide.kind === "appendix") {
     lines.push(
       slide.reelCount + " reels",
@@ -3157,11 +2568,12 @@ function addSlide(pptx: Pres, slide: DeckSlide, sample: boolean, photos: PhotoBa
   if (slide.kind === "title") addTitleSlide(pptx, slide, photos);
   else if (slide.kind === "summary") addSummarySlide(pptx, slide);
   else if (slide.kind === "glance") addGlanceSlide(pptx, slide);
+  else if (slide.kind === "signal") addSignalSlide(pptx, slide);
   else if (slide.kind === "section") addSectionSlide(pptx, slide, photos);
   else if (slide.kind === "insight") addInsightSlide(pptx, slide, sample, photos);
   else if (slide.kind === "quotes") addQuoteWall(pptx, slide);
-  else if (slide.kind === "themes") addThemesSlide(pptx, slide);
-  else if (slide.kind === "next") addNextSlide(pptx, slide.number);
+  else if (slide.kind === "next") addNextSlide(pptx, slide.number, slide.deckTitle);
+  else if (slide.kind === "close") addCloseSlide(pptx, slide, photos);
   else addAppendixSlide(pptx, slide);
   if (slide.kind !== "insight") {
     const slides = (pptx as Pres & { slides: Slide[] }).slides;
@@ -3172,7 +2584,12 @@ function addSlide(pptx: Pres, slide: DeckSlide, sample: boolean, photos: PhotoBa
 async function loadPhotoBank(plan: DeckSlide[]): Promise<PhotoBank> {
   const photos: PhotoBank = new Map();
   for (const slide of plan) {
-    if (slide.kind !== "title" && slide.kind !== "section" && slide.kind !== "insight") {
+    if (
+      slide.kind !== "title" &&
+      slide.kind !== "section" &&
+      slide.kind !== "insight" &&
+      slide.kind !== "close"
+    ) {
       continue;
     }
     if (photos.has(slide.photo.id)) continue;
