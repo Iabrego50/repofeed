@@ -1,0 +1,33 @@
+import { expect, test } from "vitest";
+import { seed } from "../data";
+import { buildSavedPdf, exportCard, safeFilename } from "./export-reel";
+
+test("export card uses the reel headline, quote, speaker, and study", () => {
+  const card = exportCard(seed[0], "data:image/jpeg;base64,abc");
+  expect(card.headline).toBe(seed[0].title);
+  expect(card.quote).toContain("couch");
+  expect(card.speaker).toBe("Participant");
+  expect(card.study).toBe("Checkout interviews");
+  expect(card.image).toContain("data:image/jpeg");
+});
+
+test("a reel without a curly quote exports no quote", () => {
+  const card = exportCard({
+    ...seed[0],
+    detail: "No quotation in this finding.",
+  });
+  expect(card.quote).toBe("");
+  expect(card.speaker).toBe("");
+});
+
+test("saved digest is a PDF", async () => {
+  const bytes = await buildSavedPdf([exportCard(seed[0]), exportCard(seed[1])]);
+  expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("%PDF");
+  expect(bytes.byteLength).toBeGreaterThan(400);
+});
+
+test("filenames stay short and safe", () => {
+  expect(safeFilename("Customers want to see the total cost earlier")).toBe(
+    "customers-want-to-see-the-total-cost-earlier",
+  );
+});

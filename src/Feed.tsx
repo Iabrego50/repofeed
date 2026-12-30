@@ -16,8 +16,6 @@ import {
   X,
   Clapperboard,
   LogOut,
-  Check,
-  BookOpen,
   RotateCcw,
   UserRound,
   Info,
@@ -34,6 +32,14 @@ import { useSnapFeedIndex } from "./lib/use-snap-feed-index";
 import { FeedSlide } from "./FeedSlide";
 import { CaughtUp } from "./CaughtUp";
 import { Art } from "./Art";
+import { EvidencePanel, EvidenceSheet } from "./EvidencePanel";
+import {
+  downloadPptx,
+  downloadSavedPdf,
+  exportCard,
+  posterDataUrl,
+} from "./lib/export-reel";
+import "./desktop.css";
 import {
   loadLibrary,
   persistHeard,
@@ -98,6 +104,11 @@ export default function Feed({
   const [heard, setHeard] = useState<string[]>(() => readHeard(user));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+  const [desk, setDesk] = useState(
+    () => matchMedia("(min-width: 831px)").matches,
+  );
+  const [exporting, setExporting] = useState(false);
+  const [insightOpen, setInsightOpen] = useState(false);
   const [tab, view] = useState(false),
     [query, search] = useState(""),
     [topic, filter] = useState(""),
@@ -196,10 +207,18 @@ export default function Feed({
     };
   }, [user]);
   useEffect(() => {
-    if (paused || modal || tab) return;
+    const mq = matchMedia("(min-width: 831px)");
+    const sync = () => setDesk(mq.matches);
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", sync);
+      return () => mq.removeEventListener("change", sync);
+    }
+  }, []);
+  useEffect(() => {
+    if (paused || modal || tab || desk) return;
     const timer = window.setTimeout(() => setChromeHidden(true), 2200);
     return () => window.clearTimeout(timer);
-  }, [paused, modal, tab, activeIdx]);
+  }, [paused, modal, tab, activeIdx, desk]);
   const [clips, setClips] = useState<Record<string, string>>({});
   const [stills, setStills] = useState<Record<string, string>>({});
   /** Session-only likes — not persisted (no server like). */
@@ -394,7 +413,11 @@ export default function Feed({
       }
       if ((e.key === "c" || e.key === "C") && r) {
         e.preventDefault();
-        show("comments");
+        if (desk) {
+          document
+            .querySelector<HTMLTextAreaElement>(".evidencePanel textarea")
+            ?.focus();
+        } else show("comments");
       }
     }
     window.addEventListener("keydown", keys);
@@ -459,6 +482,42 @@ export default function Feed({
       ))}
     </>
   );
+  async function stillFor(item: Snack) {
+    const still =
+      item.image_path && !item.media
+        ? item.image_path.startsWith("/")
+          ? item.image_path
+          : stills[item.id] ?? ""
+        : "";
+    return posterDataUrl({
+      stillSrc: still,
+      clipSrc: item.media ? clips[item.id] : "",
+      posterSrc: item.clip ? "/story/reel-" + item.clip + ".jpg" : "",
+    });
+  }
+  async function exportSlide() {
+    if (!r || exporting) return;
+    setExporting(true);
+    try {
+      await downloadPptx(exportCard(r, await stillFor(r)));
+    } finally {
+      setExporting(false);
+    }
+  }
+  async function exportSaved() {
+    const savedItems = items.filter((item) => saved.includes(item.id));
+    if (!savedItems.length || exporting) return;
+    setExporting(true);
+    try {
+      const cards = [];
+      for (const item of savedItems) {
+        cards.push(exportCard(item, await stillFor(item)));
+      }
+      await downloadSavedPdf(cards);
+    } finally {
+      setExporting(false);
+    }
+  }
   const queue = (
     <div className="queue">
       {list.map((a, n) => (
@@ -530,6 +589,16 @@ export default function Feed({
             <span>Search reels</span>
             <kbd>/</kbd>
           </button>
+          {tab && saved.length ? (
+            <button
+              type="button"
+              className="exportSaved"
+              onClick={() => void exportSaved()}
+              disabled={exporting}
+            >
+              {exporting ? "Preparing PDF…" : "PDF of saved"}
+            </button>
+          ) : null}
           <button
             className="icon tourInfo"
             aria-label="How Snap Snacks works"
@@ -596,8 +665,14 @@ export default function Feed({
         </div>
       </header>
       {filtersOpen ? <div className="segmentBar compactFilters">{segments}</div> : null}
-      <main className="feed">
+      <main className={"feed" + (desk ? " deskFeed" : "")}>
         {list.length ? (
+          <>
+          <aside className="studyRail" aria-label="Studies and topics">
+            <h2>Studies</h2>
+            {segments}
+            {queue}
+          </aside>
           <div className="stage snapStage">
             <div
               ref={scrollerRef}
@@ -639,15 +714,26 @@ export default function Feed({
                         heard={heard.includes(item.id)}
                         onToggleHeard={() => toggleHeard(item.id)}
                         commentsOpen={modal === "comments" && n === activeIdx}
-                        onOpenComments={() => {
-                          if (n !== activeIdx) jump(n, "auto");
-                          show("comments");
-                        }}
                         onCloseComments={() => show("")}
                         user={user}
                         onOpenDetail={() => {
                           if (n !== activeIdx) jump(n, "auto");
-                          show("detail");
+                          setInsightOpen(false);
+                          if (desk) {
+                            document
+                              .querySelector(".evidencePanel")
+                              ?.scrollIntoView({ block: "nearest" });
+                          } else show("detail");
+                        }}
+                        onOpenComments={() => {
+                          if (n !== activeIdx) jump(n, "auto");
+                          if (desk) {
+                            document
+                              .querySelector<HTMLTextAreaElement>(
+                                ".evidencePanel textarea",
+                              )
+                              ?.focus();
+                          } else show("comments");
                         }}
                         onEnded={() => {
                           // Ignore auto-advance mid-gesture or if user already moved on.
@@ -691,6 +777,17 @@ export default function Feed({
               </button>
             </div>
           </div>
+          {r ? (
+            <EvidencePanel
+              item={r}
+              user={user}
+              saved={pinned}
+              onSave={toggle}
+              onExport={() => void exportSlide()}
+              exporting={exporting}
+            />
+          ) : null}
+          </>
         ) : (
           <div className="empty">
             <Bookmark />
@@ -728,29 +825,19 @@ export default function Feed({
           finish={completeTour}
         />
       )}
-      {modal && modal !== "tour" && modal !== "comments" && (
+      {modal === "detail" && r ? (
+        <EvidenceSheet
+          item={r}
+          expanded={insightOpen}
+          onExpand={() => setInsightOpen((open) => !open)}
+          onExport={() => void exportSlide()}
+          exporting={exporting}
+          close={() => show("")}
+        />
+      ) : null}
+      {modal && modal !== "tour" && modal !== "comments" && modal !== "detail" && (
         <Modal close={() => show("")}>
-          {modal === "detail" && r ? (
-            <>
-              <small>{r.study}</small>
-              <h2>{r.title}</h2>
-              <p className="evidence">{r.detail}</p>
-              {story(r).quote ? (
-                <blockquote className="pulledQuote">
-                  “{story(r).quote}”
-                  <cite>{story(r).speaker}</cite>
-                </blockquote>
-              ) : null}
-              <div className="source">
-                <BookOpen />
-                {r.study}
-              </div>
-              <button className="primary" onClick={toggle}>
-                {pinned ? <Check /> : <Bookmark />}
-                {pinned ? "Saved" : "Save"}
-              </button>
-            </>
-          ) : (
+          {(
             <>
               <h2>Search reels</h2>
               <input

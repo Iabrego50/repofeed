@@ -4,7 +4,7 @@ export function Brand() {
       <img src="/mark.svg" alt="" />
       <span className="wordmark">
         Snap<span>Snacks</span>
-        <small>Bite-size research feed</small>
+        <small>Research digest</small>
       </span>
     </a>
   );

@@ -47,3 +47,5 @@ A scrim (`--scrim`) sits over stills and video so overlay text stays at least 4.
 - One progress bar per reel.
 - Insight holds at least 4 seconds; a quote holds at least 5 seconds. Video plays at 1× and loops until that reading window ends.
 - Save and Heard this before are separate actions, each with one name everywhere.
+- Desktop (1100px and up): studies on the left, a larger reel in the center, evidence and comments on the right.
+- Add to PPT exports the current reel. PDF of saved exports the saved set. Both are generated in the browser.
